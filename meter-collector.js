@@ -4519,6 +4519,8 @@ function savePluginSettings(payload = {}, options = {}) {
   }
   const validPanelLanguages = new Set(['zh-CN', 'zh-TW', 'en']);
   const validDockPositions = new Set(['flow', 'compact', 'fixed', 'aux', 'page', 'hide']);
+  const validTopbarModes = new Set(['full', 'compact', 'hidden']);
+  const validPanelDockModes = new Set(['popover', 'aux', 'page']);
   const validQuotaWindowModes = new Set(['auto', '5h', 'weekly', 'both']);
   const validQuickMenuStyles = new Set(['floating', 'topbar', 'bottombar', 'classic']);
   if (typeof payload.autoCheckUpdate === 'boolean') {

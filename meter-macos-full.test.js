@@ -297,4 +297,14 @@ test('macOS 免 TUN 独立启动器生成可执行 .command 脚本', (t) => {
   assert.match(launcherContent, /--proxy-server='http:\/\/127\.0\.0\.1:7890'|--proxy-server=http:\/\/127\.0\.0\.1:7890/);
   const mode = fs.statSync(res.shortcutPath).mode & 0o111;
   assert.notEqual(mode, 0, '.command 启动器必须带可执行权限');
+
+  // 验证 savePluginSettings 保存 topbarMode / panelDockMode / panelLanguage 不抛 ReferenceError
+  const { savePluginSettings, getPluginSettings } = require('./meter-collector');
+  const stDir = path.join(tmpDir, 'settings-state');
+  const saveRes = savePluginSettings({ topbarMode: 'compact', panelDockMode: 'aux', panelLanguage: 'zh-CN' }, { stateDir: stDir });
+  assert.equal(saveRes.ok, true);
+  const loaded = getPluginSettings({ stateDir: stDir });
+  assert.equal(loaded.topbarMode, 'compact');
+  assert.equal(loaded.panelDockMode, 'aux');
+  assert.equal(loaded.panelLanguage, 'zh-CN');
 });
