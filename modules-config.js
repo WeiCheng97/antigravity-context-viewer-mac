@@ -560,7 +560,15 @@ async function testProxyHealth(proxyUrlStr) {
  * 针对目标文件的跨进程互斥文件锁
  */
 function acquireFileLock(targetPath, timeoutMs = 6000) {
-  const lockFile = targetPath + '.lock';
+  const normTarget = path.resolve(String(targetPath)).replace(/\\/g, '/');
+  let lockFile = targetPath + '.lock';
+  if (/\.app\/Contents(?:\/|$)/i.test(normTarget)) {
+    // 严禁在 macOS .app/Contents/ 内部写入临时 .lock 文件，避免污染或破坏 codesign CodeResources 封签清单
+    const lockDir = path.join(getStateDir(), 'locks');
+    try { fs.mkdirSync(lockDir, { recursive: true }); } catch { }
+    const hash = crypto.createHash('sha256').update(normTarget).digest('hex').slice(0, 16);
+    lockFile = path.join(lockDir, `app-${hash}.lock`);
+  }
   const start = Date.now();
   while (true) {
     try {

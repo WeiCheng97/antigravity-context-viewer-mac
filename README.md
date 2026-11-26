@@ -21,11 +21,13 @@
 
 免 TUN 功能需要可用的本地代理. 不是免费网络服务.
 
-目前主要在 Windows 桌面客户端实机验证. macOS 兼容与完整性校验边界如下:
+已在 macOS (Apple Silicon `arm64`) 与 Windows 桌面客户端完成实机验证，macOS 原生适配特性如下：
 
-- **2.34.0 窗口加载锚点 (`loadHubWindowUrl`)**: 已同步适配并通过跨平台安装/升级/还原自动化测试验证.
-- **macOS `ElectronAsarIntegrity` 与应用包签名**: `node cli.js check` 会预检签名和 ASAR 完整性. 对启用 `ElectronAsarIntegrity` 或带发行方签名的 `.app`，`install` 和 `recover` 默认拦截改盘并推荐免改盘 **`node cli.js watch`**. 改写 `app.asar` 会影响签名验证，可能导致客户端或定时任务的 `language_server` 无法启动.
-- **实机未覆盖说明**: 本版构建期无 macOS 物理实机, macOS 上真实冷启动、Keychain/TCC 系统签名表现与真机 `watch` 交互仍待社区实际反馈核实. IDE 专属支持正在规划开发.
+- **macOS `ElectronAsarIntegrity` 与应用包签名自动同步**：`node cli.js check` 自动预检 `.app` 签名与 ASAR 完整性；执行 `install`、`restore`、`chinese:enable/disable`、`proxy:enable/disable`、`unlock` 或 `enhance` 时，会自动重算 `app.asar` 头部 SHA-256 同步更新 `Contents/Info.plist`（`ElectronAsarIntegrity`），并在完整保留外层 Entitlements（不加 `--deep`，不触碰内层 `Frameworks` / `Helper` 官方签名）的前提下重签外层 `.app`，通过 `codesign --verify --deep --strict` 校验并保持 `ELECTRON_RUN_AS_NODE` 与 `language_server` 正常启动。若希望严格保留官方原始签名不改盘，可加 `--strict-mac-signature` 并使用免改盘守护 **`node cli.js watch`**。
+- **客户端简体中文化**：支持持久化汉化（`node cli.js install --enable-chinese` 或 `node cli.js chinese:enable`）与免改盘 `live` / `watch` 动态汉化热注入，支持 `--lang zh-CN|en` 切换。
+- **CLI 与二进制内核增强**：`node cli.js install-cli` 自动识别 macOS Mach-O 原生二进制，无损备份至 `.orig-bin` / `.bak` 并生成 POSIX `#!/bin/sh` 包装脚本，`restore-cli` 逐字节精确还原；`unlock` / `enhance` 及 `unlock/` Python 脚本完整支持 macOS `arm64` Mach-O（含全零 `LC_UUID` 构建指纹区分与外层 `.app` 自动重签）。
+- **macOS 系统集成**：支持 `LaunchAgents` 登录自启（`autostart:enable`）、双击免 TUN 启动器（`Antigravity (No-TUN).command`）、OAuth 系统默认浏览器登录唤起及会话脱水续接（`rehydrate:enable`）。
+- **2.34.0+ 窗口加载锚点 (`loadHubWindowUrl`)**：已同步适配 `v2.34.0` / `v2.35.2+` 并通过跨平台安装、升级与无损还原自动化测试验证。
 
 ## 界面语言
 
@@ -41,10 +43,10 @@
 AI 智能体只需在仓库根目录执行以下命令完成持久化安装，**涉及主进程/预加载/新模块升级（如 0.8.5）必须完全重启客户端**：
 
 ```bash
-# 1. 持久化写入 ASAR 与全部插件模块
-node cli.js install
+# 1. 持久化写入 ASAR 与全部插件模块（如需同时启用客户端简体中文，可加 --enable-chinese）
+node cli.js install --enable-chinese
 
-# 2. 完全退出所有 Antigravity 窗口（含系统托盘图标中的“退出”）并重新打开
+# 2. 完全退出所有 Antigravity 窗口（macOS 按 Cmd+Q，Windows 含系统托盘图标中的“退出”）并重新打开
 
 # 3. 重启后验证安装与模块运行状态
 node cli.js status

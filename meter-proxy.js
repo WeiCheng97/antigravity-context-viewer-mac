@@ -665,7 +665,12 @@ function requestWithProxyTunnel(urlStr, options = {}) {
           tunnelAgent.createConnection = () => {
             tunnelConsumed = true;
             if (!isHttps) return tunnelSocket;
-            const tlsOpts = { socket: tunnelSocket, servername: parsedUrl.hostname };
+            const net = require('net');
+            const cleanHost = String(parsedUrl.hostname || '').replace(/^\[|\]$/g, '');
+            const tlsOpts = { socket: tunnelSocket };
+            if (cleanHost && net.isIP(cleanHost) === 0) {
+              tlsOpts.servername = cleanHost;
+            }
             if (options.ca) tlsOpts.ca = options.ca;
             if (typeof options.rejectUnauthorized === 'boolean') tlsOpts.rejectUnauthorized = options.rejectUnauthorized;
             return tls.connect(tlsOpts);
@@ -1113,6 +1118,28 @@ function createStandaloneNoTunLauncher(options = {}) {
       })
     });
     shortcutPath = String(out || '').trim() || null;
+  } else if (platform === 'darwin' && options.createShortcut !== false) {
+    const rawName = String(options.shortcutName || 'Antigravity (No-TUN)').replace(/[<>:"/\\|?*\r\n\0]/g, '').trim() || 'Antigravity (No-TUN)';
+    const cmdFileName = rawName.toLowerCase().endsWith('.command') ? rawName : `${rawName}.command`;
+    const targetShortcutDir = options.desktopDir
+      ? path.resolve(String(options.desktopDir))
+      : (options.createShortcut === true && (options.outputDir || options.outDir)
+        ? path.resolve(String(options.outputDir || options.outDir))
+        : ((process.env.AG_METER_TEST_MODE !== '1' && process.env.NODE_ENV !== 'test' && !options.outDir && !options.stateDir && fsImpl.existsSync(path.join(os.homedir(), 'Desktop')))
+          ? path.join(os.homedir(), 'Desktop')
+          : null));
+    if (targetShortcutDir) {
+      try {
+        fsImpl.mkdirSync(targetShortcutDir, { recursive: true });
+        const candShortcut = path.join(targetShortcutDir, cmdFileName);
+        const cmdWrapper = `#!/bin/sh\nexec ${escapePosixSingleQuote(launcherPath)} "$@"\n`;
+        fsImpl.writeFileSync(candShortcut, cmdWrapper, 'utf8');
+        if (typeof fsImpl.chmodSync === 'function') {
+          fsImpl.chmodSync(candShortcut, 0o755);
+        }
+        shortcutPath = candShortcut;
+      } catch { }
+    }
   }
 
   return {

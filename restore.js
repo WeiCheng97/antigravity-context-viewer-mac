@@ -5,9 +5,15 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
-const { getStateDir, getAppDataDir, isIsolatedTestPath, builtinAsar, collectUnpackedPaths, loadAsarEngine } = require('./asar-engine');
+const { findAsarPath, getStateDir, getAppDataDir, isIsolatedTestPath, builtinAsar, collectUnpackedPaths, loadAsarEngine } = require('./asar-engine');
 const { discoverAntigravityCdp, createCdpClient } = require('./local-api');
-const { inspectMacAsarIntegrity } = require('./macos-binary-utils');
+const {
+  inspectMacAsarIntegrity,
+  computeAsarHeaderIntegrityHash,
+  updateMacInfoPlistAsarIntegritySync,
+  extractMachOEntitlementsXmlSync,
+  resignMacAppBundleSync
+} = require('./macos-binary-utils');
 const { acquireFileLock } = require('./modules-config');
 const {
   TAGS,
@@ -88,10 +94,19 @@ async function restore(options = {}) {
     throw new Error('installation.json not found; nothing to restore.');
   }
 
+  let resolvedCustomTarget = null;
+  if (customPath) {
+    const absCustom = path.resolve(customPath);
+    if (fs.existsSync(absCustom) && fs.statSync(absCustom).isDirectory()) {
+      try { resolvedCustomTarget = findAsarPath(absCustom); } catch { resolvedCustomTarget = absCustom; }
+    } else {
+      resolvedCustomTarget = absCustom;
+    }
+  }
   const info = hasManifest
     ? JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
-    : { installed: path.resolve(customPath) };
-  const targetFile = customPath ? path.resolve(customPath) : (info.installed ? path.resolve(info.installed) : null);
+    : { installed: resolvedCustomTarget };
+  const targetFile = resolvedCustomTarget || (info.installed ? path.resolve(info.installed) : null);
   if (!targetFile || !fs.existsSync(targetFile)) {
     throw new Error(`Target file not found: ${targetFile || info.installed}`);
   }
@@ -201,10 +216,45 @@ async function restore(options = {}) {
       _platform: options._platform,
       _existsSync: options._existsSync,
       _readFileSync: options._readFileSync,
-      _execFileSync: options._execFileSync
+      _execFileSync: options._execFileSync,
+      enforceMacIntegrityCheck: options.enforceMacIntegrityCheck,
+      disableAutoMacResign: options.disableAutoMacResign,
+      allowAutoResign: options.allowAutoResign
     });
     const effectivePlatform = options._platform || process.platform;
     const allowMacOverride = Boolean(options.allowIntegrityOverride || process.argv.includes('--force-mac-asar'));
+    const shouldSyncMacBundle = Boolean(
+      macIntegrity.isMacAppBundle &&
+      macIntegrity.plistPath &&
+      fs.existsSync(macIntegrity.plistPath) &&
+      (macIntegrity.canAutoSyncMacBundle || (
+        allowMacOverride &&
+        process.platform === 'darwin' &&
+        macIntegrity.bundleExecutableExists &&
+        typeof options._execFileSync !== 'function'
+      ))
+    );
+    const syncMacBundleAfterRestore = (mode = 'backup') => {
+      if (!shouldSyncMacBundle) return null;
+      const savedEntPath = info?.macBundleSync?.entitlementsBackup;
+      const entXml = (savedEntPath && fs.existsSync(savedEntPath))
+        ? fs.readFileSync(savedEntPath, 'utf8')
+        : extractMachOEntitlementsXmlSync(macIntegrity.appBundlePath);
+      const savedPlistBackup = info?.macBundleSync?.infoPlistBackup;
+      let integrityHash = null;
+      if (mode === 'backup' && savedPlistBackup && fs.existsSync(savedPlistBackup)) {
+        fs.copyFileSync(savedPlistBackup, macIntegrity.plistPath);
+      } else if (macIntegrity.hasAsarIntegrity === true) {
+        integrityHash = computeAsarHeaderIntegrityHash(targetFile);
+        updateMacInfoPlistAsarIntegritySync(macIntegrity.plistPath, integrityHash);
+      }
+      if (integrityHash === null && macIntegrity.hasAsarIntegrity === true) {
+        // 确保恢复后的 Info.plist 哈希与当前恢复的 app.asar 实际 Header 完全匹配
+        integrityHash = computeAsarHeaderIntegrityHash(targetFile);
+        updateMacInfoPlistAsarIntegritySync(macIntegrity.plistPath, integrityHash);
+      }
+      return resignMacAppBundleSync(macIntegrity.appBundlePath, { entitlementsXml: entXml });
+    };
     const removeStaleResHelper = () => {
       try {
         const resHelper = path.join(path.dirname(targetFile), 'bin', 'cli-window-helper.exe');
@@ -217,12 +267,17 @@ async function restore(options = {}) {
       if (!(macIntegrity.isMacAppBundle && effectivePlatform === 'darwin' && (macIntegrity.patchRisk === 'blocked_integrity' || macIntegrity.patchRisk === 'blocked_signature'))) {
         removeStaleResHelper();
       }
+      if (shouldSyncMacBundle) {
+        try { syncMacBundleAfterRestore('backup'); } catch {}
+      }
       await tryHotDispose();
       return { restored: targetFile, fromBackup: validBackup, alreadyRestored: true };
     }
 
     // 5. 若非强制原位模式，且存在匹配的完整备份及精确匹配的补丁哈希，走标准无损整包覆盖还原
     if (!inPlaceExplicit && validBackup && versionMatches && currentInstalledSha === info.patchedSha256 && !force) {
+      const preRestoreAsar = shouldSyncMacBundle ? fs.readFileSync(targetFile) : null;
+      const preRestorePlist = shouldSyncMacBundle ? fs.readFileSync(macIntegrity.plistPath) : null;
       try {
         fs.copyFileSync(validBackup, targetFile);
         clearAsarCache(targetFile);
@@ -234,6 +289,18 @@ async function restore(options = {}) {
       }
       if (sha(targetFile) !== validExpectedSha) {
         throw new Error('Restored file checksum mismatch');
+      }
+      try {
+        syncMacBundleAfterRestore('backup');
+      } catch (macSyncErr) {
+        if (preRestoreAsar && preRestorePlist) {
+          try {
+            fs.writeFileSync(targetFile, preRestoreAsar);
+            fs.writeFileSync(macIntegrity.plistPath, preRestorePlist);
+            clearAsarCache(targetFile);
+          } catch {}
+        }
+        throw macSyncErr;
       }
       removeStaleResHelper();
       await tryHotDispose();
@@ -363,6 +430,12 @@ async function restore(options = {}) {
           fs.mkdirSync(snapshotDir, { recursive: true });
           const snapshotFile = path.join(snapshotDir, `app-${targetHostVer || 'unknown'}-prerestore-${stamp}-${currentInstalledSha.slice(0, 8)}.asar`);
           fs.copyFileSync(targetFile, snapshotFile);
+          const snapshotPlistFile = shouldSyncMacBundle
+            ? path.join(snapshotDir, `Info-${targetHostVer || 'unknown'}-prerestore-${stamp}.plist`)
+            : null;
+          if (snapshotPlistFile) {
+            fs.copyFileSync(macIntegrity.plistPath, snapshotPlistFile);
+          }
 
           const unpackedPaths = collectUnpackedPaths(asar, targetFile);
           if (unpackedPaths.size > 0) {
@@ -393,6 +466,8 @@ async function restore(options = {}) {
               throw new Error('原位解构写回后校验失败：文件结构不合规或仍残留插件标记，中止并回滚。');
             }
 
+            syncMacBundleAfterRestore('in_place');
+
             console.log('[Restore] 已通过原位解构精准移除插件挂载，并完整保留宿主现有修改与构建内容。');
             removeStaleResHelper();
             const hotDisposed = await tryHotDispose();
@@ -408,6 +483,10 @@ async function restore(options = {}) {
               try {
                 fs.copyFileSync(snapshotFile, targetFile);
                 clearAsarCache(targetFile);
+                if (shouldSyncMacBundle && snapshotPlistFile && fs.existsSync(snapshotPlistFile)) {
+                  fs.copyFileSync(snapshotPlistFile, macIntegrity.plistPath);
+                  try { syncMacBundleAfterRestore('in_place'); } catch {}
+                }
                 console.error(`[Failure-Rollback] 原位卸载过程异常中断，已自动从改写前快照完整还原目标文件: ${targetFile}`);
               } catch (rollbackErr) {
                 console.error(`[Fatal Rollback Error] 卸载快照回滚失败: ${rollbackErr.message}`);
@@ -450,6 +529,9 @@ async function restore(options = {}) {
     if (sha(targetFile) !== validExpectedSha) {
       throw new Error('Restored file checksum mismatch');
     }
+
+    syncMacBundleAfterRestore('backup');
+    removeStaleResHelper();
 
     const hotDisposed = await tryHotDispose();
     if (hasManifest) {

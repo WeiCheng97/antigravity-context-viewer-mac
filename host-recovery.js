@@ -154,7 +154,10 @@ function runPreflightChecks(asarPath, options = {}) {
     _platform: options._platform,
     _existsSync: options._existsSync,
     _readFileSync: options._readFileSync,
-    _execFileSync: options._execFileSync
+    _execFileSync: options._execFileSync,
+    enforceMacIntegrityCheck: options.enforceMacIntegrityCheck,
+    disableAutoMacResign: options.disableAutoMacResign,
+    allowAutoResign: options.allowAutoResign
   });
   if (macCheck.isMacAppBundle) {
     preflight.macAsarIntegrity = macCheck;

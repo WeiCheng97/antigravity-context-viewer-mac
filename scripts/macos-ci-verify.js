@@ -310,7 +310,14 @@ async function main() {
     const asarFixtureDir = path.join(workDir, 'asar_src');
     fs.mkdirSync(path.join(asarFixtureDir, 'dist'), { recursive: true });
     fs.writeFileSync(path.join(asarFixtureDir, 'package.json'), JSON.stringify({ name: 'antigravity', version: '2.99.0' }));
-    fs.writeFileSync(path.join(asarFixtureDir, 'dist', 'utils.js'), '// dummy');
+    fs.writeFileSync(
+      path.join(asarFixtureDir, 'dist', 'utils.js'),
+      'function setupNodeWrapper(env) { return env; }\nasync function createWindow(url) {\n    const win = { webContents: { on(){} } };\n    void loadHubWindowUrl(win, url);\n    return win;\n}\nmodule.exports = { setupNodeWrapper, createWindow };\n'
+    );
+    fs.writeFileSync(
+      path.join(asarFixtureDir, 'dist', 'preload.js'),
+      'const { contextBridge } = require("electron");\ncontextBridge.exposeInMainWorld("hostAPI", {});\n'
+    );
     await asar.builtinAsar.createPackage(asarFixtureDir, dummyAsar);
 
     const checkRun = spawnSync(process.execPath, [cli, 'check', '--path', dummyAsar], {

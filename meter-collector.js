@@ -10318,11 +10318,17 @@ function requestGithubUrl(rawUrl, options = {}) {
         }
         if (tunnelSocket) {
           const tls = require('tls');
+          const net = require('net');
           // Node https.request 在 agent:false 时会忽略 reqOpts.createConnection，必须绑定带 createConnection 的专属 Agent
+          // 注意：RFC 6066 严禁将 IP 字面量传入 TLS SNI servername（Node 24+ 会同步抛出 ERR_INVALID_ARG_VALUE）
           const tunnelAgent = new https.Agent({ keepAlive: false, proxyEnv: {} });
           tunnelAgent.createConnection = () => {
             tunnelConsumed = true;
-            const tlsOpts = { socket: tunnelSocket, servername: parsedUrl.hostname };
+            const cleanHost = String(parsedUrl.hostname || '').replace(/^\[|\]$/g, '');
+            const tlsOpts = { socket: tunnelSocket };
+            if (cleanHost && net.isIP(cleanHost) === 0) {
+              tlsOpts.servername = cleanHost;
+            }
             if (options.ca) tlsOpts.ca = options.ca;
             if (typeof options.rejectUnauthorized === 'boolean') {
               tlsOpts.rejectUnauthorized = options.rejectUnauthorized;
@@ -11585,7 +11591,10 @@ async function applyUpdateAsync(options = {}) {
           _platform: effectivePlatform,
           _existsSync: options._existsSync,
           _readFileSync: options._readFileSync,
-          _execFileSync: options._execFileSync
+          _execFileSync: options._execFileSync,
+          enforceMacIntegrityCheck: options.enforceMacIntegrityCheck,
+          disableAutoMacResign: options.disableAutoMacResign,
+          allowAutoResign: options.allowAutoResign
         });
         if (
           macCheck.isMacAppBundle &&

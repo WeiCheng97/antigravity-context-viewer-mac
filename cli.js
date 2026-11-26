@@ -1911,16 +1911,17 @@ async function runLiveCommand(cdpOptions = {}, customPath = null) {
 
 const CLI_VALUE_FLAGS = new Set([
   '--path', '--backup', '--port', '--proxy-url', '--bypass', '--out', '--name',
-  '--mode', '--limit', '--tier', '--title', '--context', '--brand', '--lang',
+  '--mode', '--limit', '--tier', '--title', '--chinese-title', '--context', '--brand', '--brand-title', '--lang',
   '--account', '-a', '--model', '--session', '--cwd', '--interval', '--cli-path',
-  '--ag-dir', '--cli-dir', '--state-dir'
+  '--ag-dir', '--cli-dir', '--state-dir', '--proxy-script', '--target-pid'
 ]);
 
 const CLI_BOOLEAN_FLAGS = new Set([
   '--force', '--all', '--cli', '--no-cli-sync', '--no-sync', '--previous', '--in-place', '--no-shortcut',
   '--today', '--week', '--month', '--json', '--compact', '--once', '--dry-run',
   '--clear', '--sync-cli-settings', '--no-open', '--relaunch', '--no-launch', '--force-mac-asar', '--disk-only',
-  '--check-only', '--beta', '--silent'
+  '--check-only', '--beta', '--silent',
+  '--enable-chinese', '--disable-chinese', '--enable-proxy', '--disable-proxy', '--strict-mac-signature'
 ]);
 
 const CLI_KNOWN_COMMANDS = new Set([
@@ -2036,7 +2037,12 @@ async function main() {
     process.exitCode = parsedArgs.exitCode || 1;
     return;
   }
-  const cmd = parsedArgs.cmd;
+  let cmd = parsedArgs.cmd;
+  if (args.includes('--cli')) {
+    if (cmd === 'install') cmd = 'install-cli';
+    else if (cmd === 'restore' || cmd === 'uninstall') cmd = 'restore-cli';
+    else if (cmd === 'status') cmd = 'status-cli';
+  }
   if (cmd === 'live' || cmd === 'watch') {
     const staged = getStagedLiveRuntime();
     if (staged && compareVersions(staged.version, PROJECT_VERSION) > 0) {
@@ -2063,6 +2069,7 @@ async function main() {
   const isRelaunch = args.includes('--relaunch');
   const isNoLaunch = args.includes('--no-launch');
   const isForceMacAsar = args.includes('--force-mac-asar');
+  const isStrictMacSig = args.includes('--strict-mac-signature');
   const isCliTarget = args.includes('--cli');
 
   const resolveUnlockCliOrCustomTarget = () => {
@@ -2092,6 +2099,8 @@ async function main() {
     const meterVersion = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version;
     console.log(`🚀 [Antigravity 对话上下文查看器 v${meterVersion}] 正在安装上下文可视化组件...`);
     const diskOnly = args.includes('--disk-only') || process.env.AG_EMIT_INSTALL_META === '1';
+    const langIdx = args.indexOf('--lang');
+    const explicitLang = langIdx >= 0 ? args[langIdx + 1] : null;
     const liveBefore = diskOnly ? {} : await queryLiveWindow(cdpOptions);
     const bridgePrep = diskOnly ? {} : await ensureLiveBridgeIfNeeded(liveBefore, cdpOptions);
     const hotInjectOptions = {
@@ -2108,7 +2117,9 @@ async function main() {
         path: customPath,
         backup: customBackup,
         force: isForce,
+        lang: explicitLang,
         allowIntegrityOverride: isForceMacAsar,
+        enforceMacIntegrityCheck: isStrictMacSig,
         hotInjectOptions,
         noHotInject: diskOnly
       });
@@ -2137,6 +2148,9 @@ async function main() {
     );
     console.log(`✅ 插件 v${manifest.meterVersion} 安装完成 (Antigravity 宿主 v${manifest.version})`);
     console.log(`✅ ASAR 持久化注入完成: ${manifest.installed} (校验 ${manifest.originalFilesVerified} 个原文件)`);
+    if (manifest.macBundleSync?.synced) {
+      console.log(`✅ macOS 应用包完整性与重签同步完成: Info.plist SHA256=${(manifest.macBundleSync.patchedIntegrityHash || '').slice(0, 16)}... (${manifest.macBundleSync.entitlementsPreserved ? '已保留外层 entitlements' : 'ad-hoc 签名'})`);
+    }
     const { loadModulesConfig, inspectDiskModules } = require('./modules-config');
     const cfg = loadModulesConfig();
     const disk = inspectDiskModules(manifest.installed);
@@ -2292,9 +2306,17 @@ async function main() {
         if (res.command) console.log(`   - 命令: ${res.command}`);
       }
     }
-  } else if (cmd === 'restore' || cmd === 'uninstall') {
+  } else if ((cmd === 'restore' || cmd === 'uninstall') && !isCliTarget) {
     const restoreAll = args.includes('--all');
-    const res = await restore({ path: customPath, force: isForce, ...cdpOptions });
+    const res = await restore({
+      path: customPath,
+      force: isForce,
+      inPlace: args.includes('--in-place'),
+      previous: args.includes('--previous'),
+      allowIntegrityOverride: isForceMacAsar,
+      enforceMacIntegrityCheck: isStrictMacSig,
+      ...cdpOptions
+    });
     // 卸载时同步移除登录自启，避免登录后拉起已不存在的 watch
     if (!customPath) {
       await stopWatchDaemon();
@@ -2392,7 +2414,26 @@ async function main() {
     console.log(`✅ ${res.message || '恢复完成！'}`);
   } else if (cmd === 'enhance-status') {
     const { getEnhanceStatus } = require('./meter-enhance');
-    const st = getEnhanceStatus();
+    const enhanceTargetOpts = (customPath || isCliTarget)
+      ? (() => {
+          if (isCliTarget && !customPath) {
+            const cliBin = detectCliBinary(null);
+            if (!cliBin) throw new Error('未检测到 Antigravity CLI (agy) 可执行文件，请使用 --path <bin> 显式指定。');
+            return { targets: [{ id: 'cli', label: 'Antigravity CLI (agy)', path: cliBin }] };
+          }
+          let p = path.resolve(customPath);
+          if (/\.app$/i.test(p)) {
+            const c1 = path.join(p, 'Contents', 'Resources', 'bin', 'language_server');
+            const c2 = path.join(p, 'Contents', 'Resources', 'app', 'extensions', 'antigravity', 'bin', 'language_server_darwin_arm64');
+            p = fs.existsSync(c1) ? c1 : (fs.existsSync(c2) ? c2 : c1);
+          } else if (/app\.asar$/i.test(p)) {
+            const c = path.join(path.dirname(p), 'bin', 'language_server');
+            if (fs.existsSync(c)) p = c;
+          }
+          return { targets: [{ id: 'custom', label: path.basename(p), path: p }] };
+        })()
+      : {};
+    const st = getEnhanceStatus(enhanceTargetOpts);
     console.log(JSON.stringify(st, null, 2));
   } else if (cmd === 'enhance') {
     const { applyEnhancePatch } = require('./meter-enhance');
@@ -2401,11 +2442,30 @@ async function main() {
       return i >= 0 ? args[i + 1] : undefined;
     };
     const tierVal = getFlag('--tier');
-    const titleVal = getFlag('--title');
+    const titleVal = getFlag('--title') ?? getFlag('--chinese-title');
     const ctxVal = getFlag('--context');
     const limitVal = getFlag('--limit');
-    const brandVal = getFlag('--brand');
+    const brandVal = getFlag('--brand') ?? getFlag('--brand-title');
     const langVal = getFlag('--lang');
+    const enhanceTargetOpts = (customPath || isCliTarget)
+      ? (() => {
+          if (isCliTarget && !customPath) {
+            const cliBin = detectCliBinary(null);
+            if (!cliBin) throw new Error('未检测到 Antigravity CLI (agy) 可执行文件，请使用 --path <bin> 显式指定。');
+            return { targets: [{ id: 'cli', label: 'Antigravity CLI (agy)', path: cliBin }] };
+          }
+          let p = path.resolve(customPath);
+          if (/\.app$/i.test(p)) {
+            const c1 = path.join(p, 'Contents', 'Resources', 'bin', 'language_server');
+            const c2 = path.join(p, 'Contents', 'Resources', 'app', 'extensions', 'antigravity', 'bin', 'language_server_darwin_arm64');
+            p = fs.existsSync(c1) ? c1 : (fs.existsSync(c2) ? c2 : c1);
+          } else if (/app\.asar$/i.test(p)) {
+            const c = path.join(path.dirname(p), 'bin', 'language_server');
+            if (fs.existsSync(c)) p = c;
+          }
+          return { targets: [{ id: 'custom', label: path.basename(p), path: p }] };
+        })()
+      : {};
     if (brandVal || langVal) {
       const { loadModulesConfig, saveModulesConfig, normalizeBrandTitle, normalizeClientLanguage } = require('./modules-config');
       const cfg = loadModulesConfig();
@@ -2427,14 +2487,33 @@ async function main() {
         chineseTitle: titleVal,
         contextMode: ctxVal,
         contextLimitTokens: limitVal ? Number(limitVal) : undefined
-      });
+      }, enhanceTargetOpts);
       if (!res.ok) throw new Error(res.error);
       for (const l of (res.logs || [])) console.log('  ', l);
       console.log('✅ 内核增强应用完成！');
     }
   } else if (cmd === 'enhance-restore') {
     const { restoreAllEnhance } = require('./meter-enhance');
-    const res = restoreAllEnhance({});
+    const enhanceTargetOpts = (customPath || isCliTarget)
+      ? (() => {
+          if (isCliTarget && !customPath) {
+            const cliBin = detectCliBinary(null);
+            if (!cliBin) throw new Error('未检测到 Antigravity CLI (agy) 可执行文件，请使用 --path <bin> 显式指定。');
+            return { targets: [{ id: 'cli', label: 'Antigravity CLI (agy)', path: cliBin }] };
+          }
+          let p = path.resolve(customPath);
+          if (/\.app$/i.test(p)) {
+            const c1 = path.join(p, 'Contents', 'Resources', 'bin', 'language_server');
+            const c2 = path.join(p, 'Contents', 'Resources', 'app', 'extensions', 'antigravity', 'bin', 'language_server_darwin_arm64');
+            p = fs.existsSync(c1) ? c1 : (fs.existsSync(c2) ? c2 : c1);
+          } else if (/app\.asar$/i.test(p)) {
+            const c = path.join(path.dirname(p), 'bin', 'language_server');
+            if (fs.existsSync(c)) p = c;
+          }
+          return { targets: [{ id: 'custom', label: path.basename(p), path: p }] };
+        })()
+      : {};
+    const res = restoreAllEnhance(enhanceTargetOpts);
     if (!res.ok) throw new Error(res.error);
     console.log('✅ 已还原官方原版系统提示词、英文会话标题与默认上下文上限！');
   } else if (cmd === 'rehydrate-status') {
@@ -2504,7 +2583,14 @@ async function main() {
     cfg.modules.chinese.language = enable ? 'zh-CN' : 'en';
     cfg.modules.chinese.lastUpdated = new Date().toISOString();
     saveModulesConfig(cfg);
-    await install({ path: customPath, modules: { chinese: { enabled: enable, language: cfg.modules.chinese.language } } });
+    await install({
+      path: customPath,
+      allowIntegrityOverride: isForceMacAsar,
+      enforceMacIntegrityCheck: isStrictMacSig,
+      noHotInject: args.includes('--disk-only'),
+      hotInjectOptions: cdpOptions,
+      modules: { chinese: { enabled: enable, language: cfg.modules.chinese.language } }
+    });
     console.log(`✅ 客户端界面汉化模块已${enable ? '开启' : '关闭'}并完成 ASAR 注入同步！`);
   } else if (cmd === 'proxy:enable' || cmd === 'proxy:disable') {
     const { loadModulesConfig, saveModulesConfig } = require('./modules-config');
@@ -2513,7 +2599,14 @@ async function main() {
     cfg.modules.proxy.enabled = enable;
     cfg.modules.proxy.lastUpdated = new Date().toISOString();
     saveModulesConfig(cfg);
-    await install({ path: customPath, modules: { proxy: { enabled: enable } } });
+    await install({
+      path: customPath,
+      allowIntegrityOverride: isForceMacAsar,
+      enforceMacIntegrityCheck: isStrictMacSig,
+      noHotInject: args.includes('--disk-only'),
+      hotInjectOptions: cdpOptions,
+      modules: { proxy: { enabled: enable } }
+    });
     console.log(`✅ 免 TUN 网络直连模块已${enable ? '开启' : '关闭'}并完成 ASAR 注入同步！`);
   } else if (cmd === 'proxy:set') {
     const rawUrl = args[1] && !args[1].startsWith('-') ? args[1] : args[2];
@@ -2892,7 +2985,8 @@ async function main() {
     console.log(`✅ [Antigravity CLI 常驻监控] 安装成功:`);
     console.log(`   - 代理入口脚本: ${res.proxyScript} (已备份至 ${path.basename(res.backupPath)})`);
     console.log(`   - 状态行联动: ${res.statusLineConfigured ? `已注入 ${res.settingsPath}` : '未配置'}`);
-    console.log(`   - 终端生效: 普通 CMD / PowerShell 直接输入 agy 即可在窗口标题栏与状态行实时常驻显示上下文！`);
+    const termLabel = process.platform === 'win32' ? '普通 CMD / PowerShell' : '系统终端 (zsh / bash)';
+    console.log(`   - 终端生效: ${termLabel} 直接输入 agy 即可在窗口标题栏与状态行实时常驻显示上下文！`);
   } else if (cmd === 'restore-cli' || (cmd === 'restore' && isCliTarget)) {
     const { restoreCliAdapter } = require('./meter-cli-adapter');
     const proxyArg = args.includes('--proxy-script') ? args[args.indexOf('--proxy-script') + 1] : undefined;
@@ -2905,7 +2999,8 @@ async function main() {
     console.log(`   - 状态行配置还原: ${res.statusLineRestored ? '已清理 settings.json' : '未配置'}`);
   } else if (cmd === 'status-cli') {
     const { statusCliAdapter } = require('./meter-cli-adapter');
-    const st = statusCliAdapter();
+    const proxyArg = args.includes('--proxy-script') ? args[args.indexOf('--proxy-script') + 1] : undefined;
+    const st = statusCliAdapter({ proxyScript: proxyArg });
     console.log(`🔍 [Antigravity CLI 启动链路与监控状态]`);
     console.log(`   - 代理入口: ${st.proxyScript || '未检测到'}`);
     console.log(`   - 常驻监视状态: ${st.isAdapted ? '已挂接伴随监视' : '未挂接'}`);

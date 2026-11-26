@@ -439,8 +439,30 @@ function createLiveRequestHandler({ api, secret, getAllowedOrigins = null, onShu
             ? Boolean(disk.chineseReady)
             : (mod === 'proxy' ? Boolean(disk.proxyReady) : Boolean(disk.meterReady));
 
-          // 在热挂载模式或未持久化注入下尝试开启未注入模块时，给出可执行的外部补装指引，不假报切换成功
+          // 在热挂载模式或未持久化注入下尝试开启未注入模块时：
+          // 1) 若为纯免改盘 live/watch 会话（未指定显式测试 asarPath 且磁盘无 meter），允许保存 chinese 配置供热注入生效；
+          // 2) 否则给出可执行的外部补装指引，不假报磁盘切换成功。
           if (targetEnable && !hasDiskCapability) {
+            if (mod === 'chinese' && !extra.asarPath && !disk.meter) {
+              const nextLang = normalizeClientLanguage(extra.language, targetEnable);
+              cfg.modules.chinese.language = nextLang;
+              cfg.modules.chinese.enabled = nextLang === 'zh-CN';
+              if (extra.brandTitle !== undefined) cfg.modules.chinese.brandTitle = normalizeBrandTitle(extra.brandTitle);
+              cfg.modules.chinese.lastUpdated = new Date().toISOString();
+              saveModulesConfig(cfg);
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({
+                ok: true,
+                status: 'config_toggled',
+                liveHotInjectable: true,
+                data: cfg,
+                disk,
+                runtime: buildLiveRuntimeModulesMeta(cfg, null),
+                restartRequired: false,
+                message: '已保存免改盘汉化配置，刷新或重新执行 live/watch 热挂载即可生效'
+              }));
+              return;
+            }
             const modLabel = mod === 'chinese' ? '汉化' : (mod === 'proxy' ? '免 TUN 代理' : '核心监控');
             const subCmd = mod === 'proxy' ? 'proxy:enable' : (mod === 'chinese' ? 'chinese:enable' : 'install');
             const cmdHint = process.platform === 'win32'

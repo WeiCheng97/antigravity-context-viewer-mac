@@ -13,7 +13,13 @@ const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const { loadAsarEngine, builtinAsar, collectUnpackedPaths, getStateDir, getAppDataDir, isIsolatedTestPath, findAsarPath } = require('./asar-engine');
-const { inspectMacAsarIntegrity } = require('./macos-binary-utils');
+const {
+  inspectMacAsarIntegrity,
+  computeAsarHeaderIntegrityHash,
+  updateMacInfoPlistAsarIntegritySync,
+  extractMachOEntitlementsXmlSync,
+  resignMacAppBundleSync
+} = require('./macos-binary-utils');
 const { discoverAntigravityCdp, createCdpClient } = require('./local-api');
 const { loadModulesConfig, saveModulesConfig, acquireFileLock, getHostCoreBuildId } = require('./modules-config');
 const {
@@ -200,13 +206,36 @@ async function tryHotInjectDetailed(options = {}) {
     let cachedSettings = null;
     let cachedHistory = null;
     let cachedChineseConfig = null;
+    let cachedI18nBundle = null;
     try {
       const { collectTokenHistoryAsync, getPluginSettings } = require('./meter-collector');
       const { loadModulesConfig } = require('./modules-config');
       const settingsSnap = getPluginSettings({ agDir: stateDir });
       if (settingsSnap && settingsSnap.ok) cachedSettings = settingsSnap;
       const modCfg = loadModulesConfig({ stateDir });
-      if (modCfg?.modules?.chinese) cachedChineseConfig = modCfg.modules.chinese;
+      if (modCfg?.modules?.chinese) {
+        cachedChineseConfig = modCfg.modules.chinese;
+        if (cachedChineseConfig.enabled || (cachedChineseConfig.brandTitle && cachedChineseConfig.brandTitle !== 'english')) {
+          const dictCandidates = [
+            path.join(__dirname, 'i18n', 'zh-CN.json'),
+            path.join(__dirname, 'src', 'i18n', 'zh-CN.json'),
+            path.join(stateDir, 'live-runtime', 'i18n', 'zh-CN.json')
+          ];
+          const rtCandidates = [
+            path.join(__dirname, 'i18n', 'i18n-runtime.js'),
+            path.join(__dirname, 'src', 'i18n', 'i18n-runtime.js'),
+            path.join(stateDir, 'live-runtime', 'i18n', 'i18n-runtime.js')
+          ];
+          const dp = dictCandidates.find(p => fs.existsSync(p));
+          const rp = rtCandidates.find(p => fs.existsSync(p));
+          if (dp && rp) {
+            cachedI18nBundle = {
+              dictRaw: fs.readFileSync(dp, 'utf8'),
+              runtimeRaw: fs.readFileSync(rp, 'utf8')
+            };
+          }
+        }
+      }
       const historyData = await collectTokenHistoryAsync({ force: true });
       if (historyData && !historyData.loading) cachedHistory = historyData;
     } catch { }
@@ -250,7 +279,22 @@ async function tryHotInjectDetailed(options = {}) {
           await evalExpr('window.__AGContextMeterSettings=' + JSON.stringify(cachedSettings));
         }
         if (cachedChineseConfig) {
-          await evalExpr('window.__AGY_CHINESE_CONFIG__=' + JSON.stringify(cachedChineseConfig));
+          const cfgJson = JSON.stringify(cachedChineseConfig);
+          await evalExpr(`window.__AGY_CHINESE_CONFIG__=${cfgJson};window.__AGY_I18N_CONFIG__=${cfgJson};`);
+          if (cachedI18nBundle) {
+            await evalExpr(`(() => {
+              if (!window.__AGY_I18N_INITIALIZED__ && typeof window.__AGY_RUN_FULL_SCAN__ !== 'function') {
+                window.__AGY_I18N_DATA__ = ${cachedI18nBundle.dictRaw};
+                ${cachedI18nBundle.runtimeRaw}
+                window.__AGY_I18N_INITIALIZED__ = true;
+              } else if (typeof window.__AGY_RUN_FULL_SCAN__ === 'function') {
+                window.__AGY_RUN_FULL_SCAN__();
+              }
+              return true;
+            })()`, 8000);
+          } else {
+            await evalExpr(`if (typeof window.__AGY_RUN_FULL_SCAN__ === 'function') window.__AGY_RUN_FULL_SCAN__();`);
+          }
         }
         if (cachedHistory) {
           await evalExpr('window.__AGContextMeterHistory=' + JSON.stringify(cachedHistory));
@@ -332,7 +376,10 @@ async function install(options = {}) {
     _platform: options._platform,
     _existsSync: options._existsSync,
     _readFileSync: options._readFileSync,
-    _execFileSync: options._execFileSync
+    _execFileSync: options._execFileSync,
+    enforceMacIntegrityCheck: options.enforceMacIntegrityCheck,
+    disableAutoMacResign: options.disableAutoMacResign,
+    allowAutoResign: options.allowAutoResign
   });
   const allowMacOverride = Boolean(options.allowIntegrityOverride || process.argv.includes('--force-mac-asar'));
   if (
@@ -510,6 +557,14 @@ async function install(options = {}) {
       modulesConfig.modules.chinese.enabled = false;
       modulesConfig.modules.chinese.language = 'en';
     }
+    const langFlagIdx = process.argv.indexOf('--lang');
+    const explicitLang = options.lang || (langFlagIdx >= 0 ? process.argv[langFlagIdx + 1] : null);
+    if (explicitLang) {
+      const { normalizeClientLanguage } = require('./modules-config');
+      const nl = normalizeClientLanguage(explicitLang, true);
+      modulesConfig.modules.chinese.language = nl;
+      modulesConfig.modules.chinese.enabled = nl === 'zh-CN';
+    }
     if (process.argv.includes('--enable-proxy')) modulesConfig.modules.proxy.enabled = true;
     if (process.argv.includes('--disable-proxy')) modulesConfig.modules.proxy.enabled = false;
     const proxyUrlIdx = process.argv.indexOf('--proxy-url');
@@ -530,6 +585,42 @@ async function install(options = {}) {
     // 5. 建立长期官方原版备份（基于当前目标路径与宿主版本严格物理隔离，若旧备份已损坏则从安全基线重建）
     const targetKey = crypto.createHash('sha256').update(path.resolve(installed)).digest('hex').slice(0, 8);
     const backup = path.join(backupDir, `app-${version}-${targetKey}-base.asar`);
+
+    // 5b. macOS 完整应用包：备份原始 Info.plist 与外层 entitlements XML，确保改盘安装与还原均可同步完整性哈希并重签
+    const shouldSyncMacBundle = Boolean(
+      macIntegrity.isMacAppBundle &&
+      macIntegrity.plistPath &&
+      fs.existsSync(macIntegrity.plistPath) &&
+      (macIntegrity.canAutoSyncMacBundle || (
+        allowMacOverride &&
+        process.platform === 'darwin' &&
+        macIntegrity.bundleExecutableExists &&
+        typeof options._execFileSync !== 'function'
+      ))
+    );
+    const macPlistBackup = shouldSyncMacBundle
+      ? path.join(backupDir, `Info-${version}-${targetKey}-base.plist`)
+      : null;
+    const macEntitlementsBackup = shouldSyncMacBundle
+      ? path.join(backupDir, `entitlements-${version}-${targetKey}-base.plist`)
+      : null;
+    const snapshotPlistFile = shouldSyncMacBundle
+      ? path.join(snapshotDir, `Info-${version}-preinstall-${stamp}.plist`)
+      : null;
+    let macOuterEntitlementsXml = null;
+    if (shouldSyncMacBundle) {
+      fs.copyFileSync(macIntegrity.plistPath, snapshotPlistFile);
+      const isCleanInstalledNow = !extractAsarFile(installed, 'dist/utils.js').toString('utf8').includes('installContextMeter');
+      if (isCleanInstalledNow || !fs.existsSync(macPlistBackup)) {
+        fs.copyFileSync(macIntegrity.plistPath, macPlistBackup);
+      }
+      macOuterEntitlementsXml = extractMachOEntitlementsXmlSync(macIntegrity.appBundlePath);
+      if (macOuterEntitlementsXml && (isCleanInstalledNow || !fs.existsSync(macEntitlementsBackup))) {
+        fs.writeFileSync(macEntitlementsBackup, macOuterEntitlementsXml, 'utf8');
+      } else if (!macOuterEntitlementsXml && fs.existsSync(macEntitlementsBackup)) {
+        macOuterEntitlementsXml = fs.readFileSync(macEntitlementsBackup, 'utf8');
+      }
+    }
 
     const isReadableAsar = (filePath) => {
       try {
@@ -946,6 +1037,29 @@ async function install(options = {}) {
         manifest.helperSha256 = helperSha;
         manifest.verifiedAt = new Date().toISOString();
 
+        // 13. macOS 应用包同步更新 Info.plist ElectronAsarIntegrity SHA-256 并保留外层 entitlements 重签应用包
+        if (shouldSyncMacBundle) {
+          let patchedAsarHeaderHash = null;
+          if (macIntegrity.hasAsarIntegrity === true) {
+            patchedAsarHeaderHash = computeAsarHeaderIntegrityHash(installed);
+            updateMacInfoPlistAsarIntegritySync(macIntegrity.plistPath, patchedAsarHeaderHash);
+          }
+          const signRes = resignMacAppBundleSync(macIntegrity.appBundlePath, {
+            entitlementsXml: macOuterEntitlementsXml
+          });
+          manifest.macBundleSync = {
+            synced: true,
+            appBundlePath: macIntegrity.appBundlePath,
+            plistPath: macIntegrity.plistPath,
+            infoPlistBackup: macPlistBackup,
+            entitlementsBackup: macOuterEntitlementsXml ? macEntitlementsBackup : null,
+            patchedIntegrityHash: patchedAsarHeaderHash,
+            entitlementsPreserved: Boolean(signRes.entitlementsPreserved),
+            signatureMode: signRes.signatureMode,
+            syncedAt: new Date().toISOString()
+          };
+        }
+
         fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
         replacedManifest = true;
         saveModulesConfig(modulesConfig, { stateDir });
@@ -963,11 +1077,17 @@ async function install(options = {}) {
           : await tryHotInjectDetailed(options.hotInjectOptions || {});
         return { ...manifest, liveInjected: hotInjectReport.ok, hotInjectReport };
       } catch (err) {
-        // 失败回滚机制：若在改写目标后发生任何校验或保存异常，立即从快照无损回滚还原
+        // 失败回滚机制：若在改写目标后发生任何校验或保存异常，立即从快照无损回滚还原（含 macOS Info.plist 与签名）
         if (!installCommitted && fs.existsSync(snapshotFile)) {
           try {
             fs.copyFileSync(snapshotFile, installed);
             clearAsarCache(installed);
+            if (shouldSyncMacBundle && snapshotPlistFile && fs.existsSync(snapshotPlistFile)) {
+              fs.copyFileSync(snapshotPlistFile, macIntegrity.plistPath);
+              try {
+                resignMacAppBundleSync(macIntegrity.appBundlePath, { entitlementsXml: macOuterEntitlementsXml });
+              } catch { }
+            }
             if (replacedManifest) {
               if (priorManifestBytes) fs.writeFileSync(manifestPath, priorManifestBytes);
               else fs.rmSync(manifestPath, { force: true });

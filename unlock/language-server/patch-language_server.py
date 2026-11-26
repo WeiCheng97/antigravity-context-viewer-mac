@@ -1,42 +1,16 @@
 #!/usr/bin/env python3
-r"""Antigravity 桌面端上下文上限三档切换器：256K / 512K / 983K。
+r"""Antigravity 桌面端上下文上限三档切换器：256K / 512K / 983K（支持 macOS Mach-O arm64 & Windows PE x86-64）。
 
-改的是后端子进程 resources/bin/language_server（Windows 为 language_server.exe），
+改的是后端子进程 resources/bin/language_server（Windows 为 language_server.exe，macOS 为 Contents/Resources/bin/language_server），
 不是 asar，不是 agy CLI。任意档位之间可直接互切，等长替换不动偏移；
-切档前自动备份，幂等可重跑。
-
-依据：utils.GetCheckpointConfig 里两处 256000 立即数（Gate 3A）
-  1. 硬 clamp（Windows 实测 va 0x1418c0da2）：
-     81 fa 00 e8 03 00 / be 00 e8 03 00 / 0f 42 f2  →  min(x, 256000)
-     三种目标态（14 字节等长替换）：
-       ORIG  原样保留 min(x, 256000)
-       CONST be <imm32> + 90×9          → 恒为 imm（512K 档，imm 默认 524288，--limit 可改）
-       DYN   89 d6 + 90×12              → mov esi,edx 透传（983K 档 = 上游 Gate 3A 语义，
-                                          跟模型物理窗口走，Gemini 4 Argon = 983040）
-  2. 默认值：c7 40 0c <imm32> → 模型未指定上限时的兜底
-       256K / 983K 档保持 256000 原值；512K 档写 <imm>
-
-Gate 3B：config.applyFeatureProviderCheckpointOverrideConfig
-  该函数经 call config.selectCheckpointExperimentKey → test al,al → jne 调度实验覆盖；
-  CASCADE_USE_EXPERIMENT_CHECKPOINTER 实验命中时会把压缩阈值改回实验值（256K），
-  等于把 Gate 3A 补丁整个架空。移植上游 meter-context-unlock.js 的 x64 处理：
-  经 .gopclntab 符号表定位两函数，把 call 之后 test al,al 后面的 jne NOP 掉
-  （75 xx → 90×2 / 0f 85 xx xx xx xx → 90×6），使实验覆盖永不执行。
-  档位联动：512K / 983K 档打掉 Gate 3B；256K 档还原（原始 jcc 字节存 sidecar）。
+切档前自动备份，macOS 上自动保留 entitlements 完成 codesign 重签名（含外层 .app 封条），幂等可重跑。
 
 用法：
-  python patch-language_server.py --check             # 只看当前档位，不改文件
-  python patch-language_server.py                     # 切到 512K（默认档）
-  python patch-language_server.py --mode 983k         # 切到 983K（动态透传）
-  python patch-language_server.py --mode 512k --limit 786432
-  python patch-language_server.py --mode 256k         # 完全还原官方 256K
-
-状态文件（仅打默认路径时写；AG_LS_STATE_DIR 环境变量供测试重定向）：
-  <状态目录>/AntigravityContextMeter/context-mode.json  档位（meter 注入层可读，同步分母）
-  <状态目录>/AntigravityContextMeter/gate3b.json        Gate 3B 原始 jcc 字节（256K 还原用）
-
-⚠️ 每次切档后必须完全退出并重开 Antigravity 才生效（language_server 是随会话拉起的子进程）。
-⚠️ 服务端是否接受 >256K 请求未验证：若分母变了但长会话仍中途被截断，瓶颈在服务端。
+  python3 patch-language_server.py --check             # 只看当前档位，不改文件
+  python3 patch-language_server.py                     # 切到 512K（默认档）
+  python3 patch-language_server.py --mode 983k         # 切到 983K（动态透传）
+  python3 patch-language_server.py --mode 512k --limit 786432
+  python3 patch-language_server.py --mode 256k         # 完全还原官方 256K
 """
 
 import argparse
@@ -45,10 +19,13 @@ import json
 import os
 import re
 import shutil
+import struct
+import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 
-# 默认目标：按平台给出候选，取第一个存在的（都不存在时用首个候选，交给 --binary 覆盖）
+
 def _default_binary():
     home = os.path.expanduser("~")
     if os.name == "nt":
@@ -70,10 +47,10 @@ def _default_binary():
             return c
     return cands[0]
 
+
 DEFAULT = _default_binary()
 
-# 状态目录：对齐 meter asar-engine.getStateDir() 的平台约定；
-# AG_LS_STATE_DIR 供测试隔离重定向（对齐上游 AG_UNLOCK_DIR 模式）
+
 def _state_dir():
     override = os.environ.get("AG_LS_STATE_DIR")
     if override:
@@ -87,140 +64,138 @@ def _state_dir():
         base = os.environ.get("XDG_STATE_HOME") or os.path.join(home, ".local", "state")
     return os.path.join(base, "AntigravityContextMeter")
 
+
 STATE_DIR = _state_dir()
-# 备份默认存放在本地状态目录外，不污染项目源码仓库（可用 AG_LS_BACKUP_DIR 覆盖）
 BACKUP_ROOT = os.environ.get("AG_LS_BACKUP_DIR") or os.path.join(STATE_DIR, "backups", "language-server")
 MODE_FILE = os.path.join(STATE_DIR, "context-mode.json")
 GATE3B_FILE = os.path.join(STATE_DIR, "gate3b.json")
 
-# 983K 档的 meter 显示分母（Gemini 4 Argon 物理窗口，对齐上游 Gate 3A 语义）
 FLOOR_983K = 983040
 FLOOR_512K_DEFAULT = 524288
-IMM_MIN, IMM_MAX = 100000, 16 * 1024 * 1024   # 合理 checkpoint 上限范围（对齐上游引擎）
+IMM_MIN, IMM_MAX = 16384, 16 * 1024 * 1024
+KNOWN_PRESETS = {256000, 512000, 524288, 900000, 983040, 1000000}
 
-# ── Gate 3A 字节模式 ─────────────────────────────────────────────────────────
-CLAMP_ORIG = bytes.fromhex("81fa00e80300be00e803000f42f2")    # min(x, 256000)
-CLAMP_LEN = len(CLAMP_ORIG)                                   # 14
-CLAMP_DYN = b"\x89\xd6" + b"\x90" * 12                        # mov esi,edx + nop×12（透传）
-DEF_ORIG = b"\xc7\x40\x0c" + (256000).to_bytes(4, "little")   # mov dword [rax+0xc], 256000
-DEF_LEN = len(DEF_ORIG)                                       # 7
+# ── x86-64 Gate 3A 字节模式 ──────────────────────────────────────────────────
+CLAMP_ORIG_X64 = bytes.fromhex("81fa00e80300be00e803000f42f2")
+CLAMP_LEN_X64 = 14
+CLAMP_DYN_X64 = b"\x89\xd6" + b"\x90" * 12
+DEF_ORIG_X64 = b"\xc7\x40\x0c" + (256000).to_bytes(4, "little")
+DEF_LEN_X64 = 7
 
-RE_CLAMP_ORIG = re.compile(re.escape(CLAMP_ORIG))
-RE_CLAMP_DYN = re.compile(re.escape(CLAMP_DYN))
-# CONST 形状：be <imm32> + 90×9。裸扫可能多命中（be+imm32+nop 填充不是罕见组合），
-# 命中不唯一时靠 default 站点锚点窗口收窄。
-RE_CLAMP_CONST = re.compile(rb"\xbe(.{4})\x90{9}", re.DOTALL)
-RE_DEF_ORIG = re.compile(re.escape(DEF_ORIG))
+RE_CLAMP_ORIG_X64 = re.compile(re.escape(CLAMP_ORIG_X64))
+RE_CLAMP_DYN_X64 = re.compile(re.escape(CLAMP_DYN_X64))
+RE_CLAMP_CONST_X64 = re.compile(rb"\xbe(.{4})\x90{9}", re.DOTALL)
+RE_DEF_ORIG_X64 = re.compile(re.escape(DEF_ORIG_X64))
 
-# ── Gate 3B 符号（对齐上游 meter-context-unlock.js） ─────────────────────────
+# ── ARM64 Gate 3A 字节模式（对齐上游 meter-context-unlock.js） ──────────────
+NOP_ARM64 = bytes([0x1F, 0x20, 0x03, 0xD5])
+CLAMP_ORIG_ARM64 = bytes.fromhex("04009dd26400a0f27f00046b04009dd26400a0f26330849a")
+CLAMP_LEN_ARM64 = 24
+CLAMP_DYN_ARM64 = NOP_ARM64 * 6
+DEF_ORIG_ARM64 = bytes.fromhex("03009dd26300a0f2030c00b9")
+DEF_LEN_ARM64 = 12
+STR_W3_X0_0C_ARM64 = 0xB9000C03
+
+# ── Go 符号表（Gate 3A + Gate 3B） ───────────────────────────────────────────
 PCLN_MAGIC = b"\xf1\xff\xff\xff\x00\x00"
+FUNC_CHECKPOINT = "utils.GetCheckpointConfig"
 FUNC_EXP_CHECKPOINT = "config.applyFeatureProviderCheckpointOverrideConfig"
 FUNC_SELECT_EXP_KEY = "config.selectCheckpointExperimentKey"
 
 
-def clamp_const(imm: int) -> bytes:
-    return b"\xbe" + int(imm).to_bytes(4, "little") + b"\x90" * (CLAMP_LEN - 5)
+def encode_movz64_arm64(reg: int, imm16: int) -> int:
+    return (0xD2800000 | ((imm16 & 0xFFFF) << 5) | (reg & 0x1F)) & 0xFFFFFFFF
 
 
-def def_const(imm: int) -> bytes:
-    return b"\xc7\x40\x0c" + int(imm).to_bytes(4, "little")   # mov dword [rax+0xc], imm
+def encode_movk64_lsl16_arm64(reg: int, imm16: int) -> int:
+    return (0xF2A00000 | ((imm16 & 0xFFFF) << 5) | (reg & 0x1F)) & 0xFFFFFFFF
 
 
-def find_all(pattern: "re.Pattern", data: bytearray) -> list:
-    return [m.start() for m in pattern.finditer(data)]
-
-
-def detect_clamp(data: bytearray) -> list:
-    """clamp 站点候选 [(state, imm, off)]；state ∈ {ORIG, CONST, DYN}"""
-    hits = [("ORIG", None, off) for off in find_all(RE_CLAMP_ORIG, data)]
-    hits += [("DYN", None, off) for off in find_all(RE_CLAMP_DYN, data)]
-    for m in RE_CLAMP_CONST.finditer(data):
-        imm = int.from_bytes(m.group(1), "little")
-        if IMM_MIN <= imm <= IMM_MAX:
-            hits.append(("CONST", imm, m.start()))
-    return hits
-
-
-def detect_default(data: bytearray, candidate_imms) -> list:
-    """default 站点候选。c7 40 0c <imm32> 全库太常见无法裸扫，只按精确已知 imm 匹配
-    （ORIG 的 256000 + clamp CONST 回读的 imm + 512K 默认值）"""
-    hits = [("ORIG", 256000, off) for off in find_all(RE_DEF_ORIG, data)]
-    for imm in sorted({i for i in candidate_imms if i != 256000}):
-        for off in find_all(re.compile(re.escape(def_const(imm))), data):
-            hits.append(("CONST", imm, off))
-    return hits
-
-
-def narrow(hits: list, anchor_off, window: int = 8192):
-    """多候选时优先用 jcc+7 / cmp 前置结构锚点消歧（避免 1,000,000 原生常量碰撞），再用 ±window 收窄到唯一"""
-    near = [h for h in hits if abs(h[2] - anchor_off) <= window]
-    return near[0] if len(near) == 1 else None
-
-
-def narrow_default_by_guard(hits: list, data: bytearray, anchor_off, window: int = 8192):
-    """default 站点多候选时优先用 cmp [rdx+0x14], 0; jg +7 (83 7a 14 00 7f 07) 唯一锁定"""
-    exact = [
-        h for h in hits
-        if h[2] >= 6 and bytes(data[h[2] - 6:h[2]]) == b"\x83\x7a\x14\x00\x7f\x07"
-    ]
-    if len(exact) == 1:
-        return exact[0]
-    guarded = [
-        h for h in hits
-        if h[2] >= 2 and 0x70 <= data[h[2] - 2] <= 0x7F and data[h[2] - 1] == 0x07
-    ]
-    if len(guarded) == 1:
-        return guarded[0]
-    return narrow(hits, anchor_off, window) if anchor_off is not None else None
-
-
-def fmt_state(state: str, imm) -> str:
-    if state == "ORIG":
-        return "ORIG(256K)" if imm in (256000, None) else f"ORIG({imm})"
-    if state == "CONST":
-        return f"CONST({imm:,})"
-    return "DYN(透传)"
-
-
-def infer_mode(clamp_hit, default_hit) -> str:
-    if clamp_hit is None:
-        return "未知"
-    state = clamp_hit[0]
-    if state == "CONST":
-        return "512k" if clamp_hit[1] == FLOOR_512K_DEFAULT else f"512k(自定义 {clamp_hit[1]:,})"
-    if state == "DYN":
-        return "983k"
-    return "256k" if (default_hit and default_hit[0] == "ORIG") else "256k(default 未定位)"
-
-
-# ── Gate 3B：PE/.text 定位 + gopclntab 符号解析 + jcc NOP（移植上游实现） ────
-def find_text_section_pe(data: bytearray):
-    """返回 (textVA, textOff)，非 PE / 缺 .text 返回 None（移植上游 findTextSection PE 分支）"""
-    if bytes(data[:2]) != b"MZ":
+def decode_mov32_arm64(w0: int, w1: int, expected_reg: int):
+    mask = 0xFFE0001F
+    exp_z = 0xD2800000 | (expected_reg & 0x1F)
+    exp_k = 0xF2A00000 | (expected_reg & 0x1F)
+    if (w0 & mask) != exp_z or (w1 & mask) != exp_k:
         return None
-    pe_off = int.from_bytes(data[0x3C:0x40], "little")
-    if bytes(data[pe_off:pe_off + 4]) != b"PE\x00\x00":
+    lo = (w0 >> 5) & 0xFFFF
+    hi = (w1 >> 5) & 0xFFFF
+    return ((hi << 16) | lo) & 0xFFFFFFFF
+
+
+def clamp_const_x64(imm: int) -> bytes:
+    return b"\xbe" + int(imm).to_bytes(4, "little") + b"\x90" * (CLAMP_LEN_X64 - 5)
+
+
+def def_const_x64(imm: int) -> bytes:
+    return b"\xc7\x40\x0c" + int(imm).to_bytes(4, "little")
+
+
+def clamp_const_arm64(imm: int) -> bytes:
+    val = int(imm) & 0xFFFFFFFF
+    w0 = encode_movz64_arm64(3, val & 0xFFFF)
+    w1 = encode_movk64_lsl16_arm64(3, (val >> 16) & 0xFFFF)
+    return struct.pack("<II", w0, w1) + NOP_ARM64 * 4
+
+
+def def_const_arm64(imm: int) -> bytes:
+    val = int(imm) & 0xFFFFFFFF
+    w0 = encode_movz64_arm64(3, val & 0xFFFF)
+    w1 = encode_movk64_lsl16_arm64(3, (val >> 16) & 0xFFFF)
+    return struct.pack("<III", w0, w1, STR_W3_X0_0C_ARM64)
+
+
+def find_text_section(data: bytearray):
+    """返回 (textVA, textOff, arch)，支持 Mach-O 64 与 PE64"""
+    if bytes(data[:4]) == b"\xcf\xfa\xed\xfe":
+        cputype = struct.unpack_from("<I", data, 4)[0]
+        arch = "arm64" if cputype == 0x0100000C else ("x86-64" if cputype == 0x01000007 else None)
+        if not arch:
+            return None
+        ncmds = struct.unpack_from("<I", data, 16)[0]
+        off = 32
+        for _ in range(ncmds):
+            if off + 8 > len(data):
+                break
+            cmd, size = struct.unpack_from("<II", data, off)
+            if size < 8 or off + size > len(data):
+                break
+            if cmd == 0x19:  # LC_SEGMENT_64
+                nsects = struct.unpack_from("<I", data, off + 64)[0]
+                sect = off + 72
+                for _ in range(nsects):
+                    if sect + 80 > off + size:
+                        break
+                    if bytes(data[sect:sect + 16]).rstrip(b"\x00") == b"__text":
+                        addr, _sz, offset = struct.unpack_from("<QQI", data, sect + 32)
+                        return addr, offset, arch
+                    sect += 80
+            off += size
         return None
-    machine = int.from_bytes(data[pe_off + 4:pe_off + 6], "little")
-    if machine != 0x8664:                       # 本工具当前仅实现 x86-64 PE 的 Gate 3B
-        return None
-    nsec = int.from_bytes(data[pe_off + 6:pe_off + 8], "little")
-    opt_size = int.from_bytes(data[pe_off + 20:pe_off + 22], "little")
-    opt = pe_off + 24
-    image_base = int.from_bytes(data[opt + 24:opt + 32], "little")
-    sect = opt + opt_size
-    for _ in range(nsec):
-        name = bytes(data[sect:sect + 8]).rstrip(b"\x00")
-        if name == b".text":
-            vaddr = int.from_bytes(data[sect + 12:sect + 16], "little")
-            rawptr = int.from_bytes(data[sect + 20:sect + 24], "little")
-            return image_base + vaddr, rawptr
-        sect += 40
+
+    if bytes(data[:2]) == b"MZ":
+        pe_off = int.from_bytes(data[0x3C:0x40], "little")
+        if pe_off + 24 > len(data) or bytes(data[pe_off:pe_off + 4]) != b"PE\x00\x00":
+            return None
+        machine = int.from_bytes(data[pe_off + 4:pe_off + 6], "little")
+        arch = {0x8664: "x86-64", 0xAA64: "arm64"}.get(machine)
+        if not arch:
+            return None
+        nsec = int.from_bytes(data[pe_off + 6:pe_off + 8], "little")
+        opt_size = int.from_bytes(data[pe_off + 20:pe_off + 22], "little")
+        opt = pe_off + 24
+        image_base = int.from_bytes(data[opt + 24:opt + 32], "little")
+        sect = opt + opt_size
+        for _ in range(nsec):
+            name = bytes(data[sect:sect + 8]).rstrip(b"\x00")
+            if name == b".text":
+                vaddr = int.from_bytes(data[sect + 12:sect + 16], "little")
+                rawptr = int.from_bytes(data[sect + 20:sect + 24], "little")
+                return image_base + vaddr, rawptr, arch
+            sect += 40
     return None
 
 
 def find_pclntab(data: bytearray):
-    """返回 (base, nfunc)，未找到返回 None（移植上游 findPclntab，含 minLC/ptrSize 校验）"""
     pos = 0
     limit = len(data) - 64
     while pos < limit:
@@ -244,7 +219,6 @@ def find_pclntab(data: bytearray):
 
 
 def find_symbols(data: bytearray, targets: set):
-    """gopclntab 走查，返回 {短名: (entryoff, size, fullName)}；找不到表返回 None"""
     found = find_pclntab(data)
     if found is None:
         return None
@@ -274,9 +248,106 @@ def find_symbols(data: bytearray, targets: set):
     return funcs
 
 
-def check_gate3b(data: bytearray, text_va: int, text_off: int, funcs: dict) -> dict:
-    """在 applyFeatureProviderCheckpointOverrideConfig 体内找
-    call selectCheckpointExperimentKey → test al,al → jcc（移植上游 checkGate3B x64 分支）"""
+def narrow(hits: list, anchor_off, window: int = 8192):
+    near = [h for h in hits if abs(h[2] - anchor_off) <= window]
+    return near[0] if len(near) == 1 else None
+
+
+def detect_sites_x64(data: bytearray, candidate_extra_imms: list):
+    clamp_hits = [("ORIG", None, m.start()) for m in RE_CLAMP_ORIG_X64.finditer(data)]
+    clamp_hits += [("DYN", None, m.start()) for m in RE_CLAMP_DYN_X64.finditer(data)]
+    for m in RE_CLAMP_CONST_X64.finditer(data):
+        imm = int.from_bytes(m.group(1), "little")
+        if IMM_MIN <= imm <= IMM_MAX:
+            clamp_hits.append(("CONST", imm, m.start()))
+
+    clamp_imms = [h[1] for h in clamp_hits if h[0] == "CONST" and h[1]]
+    cand_imms = set(KNOWN_PRESETS) | set(clamp_imms) | set(candidate_extra_imms)
+    default_hits = [("ORIG", 256000, m.start()) for m in RE_DEF_ORIG_X64.finditer(data)]
+    for imm in sorted(cand_imms - {256000}):
+        pat = re.compile(re.escape(def_const_x64(imm)))
+        for m in pat.finditer(data):
+            default_hits.append(("CONST", imm, m.start()))
+
+    clamp_hit = clamp_hits[0] if len(clamp_hits) == 1 else None
+    default_hit = default_hits[0] if len(default_hits) == 1 else None
+
+    def narrow_def_x64(hits, anchor):
+        exact = [h for h in hits if h[2] >= 6 and bytes(data[h[2] - 6:h[2]]) == b"\x83\x7a\x14\x00\x7f\x07"]
+        if len(exact) == 1:
+            return exact[0]
+        guarded = [h for h in hits if h[2] >= 2 and 0x70 <= data[h[2] - 2] <= 0x7F and data[h[2] - 1] == 0x07]
+        if len(guarded) == 1:
+            return guarded[0]
+        return narrow(hits, anchor) if anchor is not None else None
+
+    if len(default_hits) > 1:
+        default_hit = narrow_def_x64(default_hits, clamp_hit[2] if clamp_hit else None)
+    if len(clamp_hits) > 1 and default_hit:
+        clamp_hit = narrow(clamp_hits, default_hit[2])
+    if len(default_hits) > 1 and not default_hit and clamp_hit:
+        default_hit = narrow_def_x64(default_hits, clamp_hit[2])
+    return clamp_hit, default_hit, clamp_hits, default_hits
+
+
+def detect_sites_arm64(data: bytearray, text_off: int, funcs: dict, candidate_extra_imms: list):
+    cp_sym = funcs.get(FUNC_CHECKPOINT) if funcs else None
+    if cp_sym:
+        fn_off = text_off + cp_sym[0]
+        fn_size = cp_sym[1] or 0x600
+        scan_start = fn_off
+        scan_end = min(len(data), fn_off + fn_size)
+    else:
+        scan_start = 0
+        scan_end = len(data)
+    body = memoryview(data)[scan_start:scan_end]
+
+    clamp_hits = []
+    for i in range(0, max(0, len(body) - 24 + 1), 4):
+        sl = bytes(body[i:i + 24])
+        if sl == CLAMP_ORIG_ARM64:
+            clamp_hits.append(("ORIG", None, scan_start + i))
+        elif sl == CLAMP_DYN_ARM64:
+            clamp_hits.append(("DYN", None, scan_start + i))
+        elif sl[8:24] == NOP_ARM64 * 4:
+            w0, w1 = struct.unpack_from("<II", sl, 0)
+            imm = decode_mov32_arm64(w0, w1, 3)
+            if imm is not None and IMM_MIN <= imm <= IMM_MAX:
+                clamp_hits.append(("CONST", imm, scan_start + i))
+
+    cand_imms = set(KNOWN_PRESETS) | set(candidate_extra_imms)
+    for h in clamp_hits:
+        if h[0] == "CONST" and h[1]:
+            cand_imms.add(h[1])
+
+    default_hits = []
+    for i in range(0, max(0, len(body) - 12 + 1), 4):
+        w2 = struct.unpack_from("<I", body, i + 8)[0]
+        if w2 == STR_W3_X0_0C_ARM64:
+            w0, w1 = struct.unpack_from("<II", body, i)
+            imm = decode_mov32_arm64(w0, w1, 3)
+            if imm is not None and imm in cand_imms:
+                default_hits.append(("ORIG" if imm == 256000 else "CONST", imm, scan_start + i))
+
+    clamp_hit = clamp_hits[0] if len(clamp_hits) == 1 else None
+    default_hit = default_hits[0] if len(default_hits) == 1 else None
+
+    if len(default_hits) > 1:
+        guarded = [
+            d for d in default_hits
+            if d[2] >= scan_start + 8
+            and struct.unpack_from("<II", data, d[2] - 8) == (0x7100007F, 0x5400008C)
+        ]
+        if len(guarded) == 1:
+            default_hit = guarded[0]
+        elif clamp_hit:
+            default_hit = narrow(default_hits, clamp_hit[2])
+    if len(clamp_hits) > 1 and default_hit:
+        clamp_hit = narrow(clamp_hits, default_hit[2])
+    return clamp_hit, default_hit, clamp_hits, default_hits
+
+
+def check_gate3b(data: bytearray, text_va: int, text_off: int, arch: str, funcs: dict) -> dict:
     exp = funcs.get(FUNC_EXP_CHECKPOINT)
     sel = funcs.get(FUNC_SELECT_EXP_KEY)
     if not exp or not sel:
@@ -287,6 +358,46 @@ def check_gate3b(data: bytearray, text_va: int, text_off: int, funcs: dict) -> d
     sel_va = text_va + sel[0]
     body = data[fn_off:fn_off + fn_size]
     n = len(body)
+
+    if arch == "arm64":
+        hits = []
+        for rel in range(0, max(0, n - 8 + 1), 4):
+            ins = struct.unpack_from("<I", body, rel)[0]
+            if (ins & 0xFC000000) != 0x94000000:
+                continue
+            imm26 = ins & 0x03FFFFFF
+            if imm26 & 0x02000000:
+                imm26 -= 0x04000000
+            if fn_va + rel + imm26 * 4 != sel_va:
+                continue
+            win_end = min(n - 4, rel + 128)
+            for j in range(rel + 4, win_end + 1, 4):
+                w = struct.unpack_from("<I", body, j)[0]
+                is_tbz_tbnz = (w & 0x7E000000) == 0x36000000
+                is_cbz_cbnz = (w & 0x7E000000) == 0x34000000
+                if is_tbz_tbnz or is_cbz_cbnz:
+                    hits.append({
+                        "status": "unpatched",
+                        "off": fn_off + j,
+                        "len": 4,
+                        "arch": "arm64",
+                        "orig": bytes(body[j:j + 4]),
+                    })
+                    break
+                if w == 0xD503201F:
+                    hits.append({
+                        "status": "patched",
+                        "off": fn_off + j,
+                        "len": 4,
+                        "arch": "arm64",
+                    })
+                    break
+        if len(hits) == 1:
+            return hits[0]
+        if len(hits) > 1:
+            return {"status": "unknown", "reason": f"检测到 {len(hits)} 个 ARM64 Gate 3B 候选站点"}
+        return {"status": "unknown", "reason": "未找到 ARM64 bl->selectCheckpointExperimentKey 分支特征"}
+
     for rel in range(0, max(0, n - 12)):
         if body[rel] != 0xE8:
             continue
@@ -294,34 +405,96 @@ def check_gate3b(data: bytearray, text_va: int, text_off: int, funcs: dict) -> d
         if fn_va + rel + 5 + disp != sel_va:
             continue
         win = body[rel + 5:min(n, rel + 5 + 100)]
-        t = win.find(b"\x84\xc0")                       # test %al, %al
+        t = win.find(b"\x84\xc0")
         if t < 0:
             continue
-        j = rel + 5 + t + 2                             # jcc 在 body 内的偏移
+        j = rel + 5 + t + 2
         b1, b2 = body[j], body[j + 1]
-        if b1 == 0x75:                                  # jne rel8
-            return {"status": "unpatched", "off": fn_off + j, "len": 2,
-                    "orig": bytes(body[j:j + 2])}
-        if b1 == 0x0F and b2 == 0x85:                   # jne rel32
-            return {"status": "unpatched", "off": fn_off + j, "len": 6,
-                    "orig": bytes(body[j:j + 6])}
-        if b1 == 0x90 and b2 == 0x90:                   # 已 NOP（还原时长度取自 sidecar）
+        if b1 == 0x75:
+            return {"status": "unpatched", "off": fn_off + j, "len": 2, "arch": "x86-64", "orig": bytes(body[j:j + 2])}
+        if b1 == 0x0F and b2 == 0x85:
+            return {"status": "unpatched", "off": fn_off + j, "len": 6, "arch": "x86-64", "orig": bytes(body[j:j + 6])}
+        if b1 == 0x90 and b2 == 0x90:
             run = 2 if body[j + 2] != 0x90 else 6
-            return {"status": "patched", "off": fn_off + j, "len": run}
+            return {"status": "patched", "off": fn_off + j, "len": run, "arch": "x86-64"}
         return {"status": "unknown", "reason": "jcc 形状不识别"}
-    return {"status": "unknown", "reason": "体内未找到 call→selectCheckpointExperimentKey 形状"}
+    return {"status": "unknown", "reason": "体内未找到 call->selectCheckpointExperimentKey 形状"}
+
+
+def fmt_state(state: str, imm) -> str:
+    if state == "ORIG":
+        return "ORIG(256K)" if imm in (256000, None) else f"ORIG({imm})"
+    if state == "CONST":
+        return f"CONST({imm:,})"
+    return "DYN(透传)"
+
+
+def infer_mode(clamp_hit, default_hit) -> str:
+    if clamp_hit is None:
+        return "未知"
+    state = clamp_hit[0]
+    if state == "CONST":
+        return "512k" if clamp_hit[1] == FLOOR_512K_DEFAULT else f"512k(自定义 {clamp_hit[1]:,})"
+    if state == "DYN":
+        return "983k"
+    return "256k" if (default_hit and default_hit[0] == "ORIG") else "256k(default 未定位)"
 
 
 def fmt_gate3b(g: dict) -> str:
     if g["status"] == "unpatched":
+        if g.get("arch") == "arm64":
+            return "UNPATCHED(arm64 条件分支，实验覆盖可踩回 256K)"
         return f"UNPATCHED(jne {'rel8' if g['len'] == 2 else 'rel32'}，实验覆盖可踩回 256K)"
     if g["status"] == "patched":
-        return f"PATCHED(nop×{g['len']}，实验覆盖已阻断)"
+        return f"PATCHED(nop×{1 if g.get('arch') == 'arm64' else g['len']}，实验覆盖已阻断)"
     return f"未定位（{g.get('reason', '?')}）"
 
 
+def extract_entitlements_xml(target_path: str):
+    try:
+        res = subprocess.run(["codesign", "-d", "--entitlements", "-", "--xml", target_path],
+                             capture_output=True, text=True)
+        combined = (res.stdout or "") + (res.stderr or "")
+        idx = combined.find("<?xml")
+        if idx < 0:
+            idx = combined.find("<plist")
+        if idx >= 0:
+            return combined[idx:]
+    except Exception:
+        pass
+    return None
+
+
+def resolve_enclosing_mac_app(target_path: str):
+    norm = os.path.abspath(target_path).replace("\\", "/")
+    m = re.match(r"^(.*?\.app)/Contents(?:/|$)", norm, re.IGNORECASE)
+    return m.group(1) if m else None
+
+
+def codesign_with_entitlements(path_to_sign: str, ent_xml, runtime_flag: bool = True):
+    ent_file = None
+    try:
+        cmd = ["codesign", "--force", "--sign", "-"]
+        if runtime_flag:
+            cmd.extend(["--options", "runtime"])
+        if ent_xml:
+            fd, ent_file = tempfile.mkstemp(prefix="ag-ls-ent-", suffix=".plist")
+            with os.fdopen(fd, "w", encoding="utf-8") as ef:
+                ef.write(ent_xml)
+            cmd.extend(["--entitlements", ent_file])
+        cmd.append(path_to_sign)
+        subprocess.run(cmd, check=True, capture_output=True)
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", "--verbose=1", path_to_sign],
+                       check=True, capture_output=True)
+    finally:
+        if ent_file and os.path.exists(ent_file):
+            try:
+                os.unlink(ent_file)
+            except OSError:
+                pass
+
+
 def load_gate3b_orig() -> bytes:
-    """读 sidecar 里的原始 jcc 字节；无/坏返回空"""
     try:
         with open(GATE3B_FILE, "r", encoding="utf-8") as f:
             cfg = json.load(f)
@@ -347,24 +520,12 @@ def drop_gate3b_file():
 
 
 def state_writable(p: str) -> bool:
-    """只有打默认路径、或显式 AG_LS_STATE_DIR 测试隔离时才写状态文件"""
     if os.environ.get("AG_LS_STATE_DIR"):
         return True
     return os.path.abspath(p) == os.path.abspath(DEFAULT)
 
 
-def assert_writable(p: str):
-    try:
-        with open(p, "r+b"):
-            pass
-    except PermissionError:
-        sys.exit("[x] language_server 被占用（客户端在运行）。请完全退出 Antigravity 后重试。")
-    except OSError as e:
-        sys.exit(f"[x] 文件无法写入: {e}")
-
-
 def write_mode_file(mode: str, floor: int):
-    """切档成功后写 meter 模式文件；区分动态透传与固定数值；失败仅警告"""
     try:
         os.makedirs(STATE_DIR, exist_ok=True)
         effective_mode = "dynamic" if mode == "983k" else ("fixed" if mode == "512k" else "default")
@@ -373,7 +534,7 @@ def write_mode_file(mode: str, floor: int):
             "effectiveMode": effective_mode,
             "limitTokens": floor if mode == "512k" else None,
             "floor": floor,
-            "updatedAt": datetime.now(timezone.utc).isoformat()
+            "updatedAt": datetime.now(timezone.utc).isoformat(),
         }
         if mode == "512k":
             payload["limit"] = floor
@@ -381,11 +542,20 @@ def write_mode_file(mode: str, floor: int):
             json.dump(payload, f, ensure_ascii=False, indent=2)
         print(f"[i] 模式文件 -> {MODE_FILE}")
     except OSError as e:
-        print(f"[!] 模式文件写入失败（meter 分母可能不同步，可手动重跑 --check 后处理）: {e}")
+        print(f"[!] 模式文件写入失败: {e}")
+
+
+def is_valid_gate3b_orig(orig: bytes, arch: str) -> bool:
+    if arch == "arm64":
+        if len(orig) != 4:
+            return False
+        w = struct.unpack_from("<I", orig, 0)[0]
+        return (w & 0x7E000000) in (0x36000000, 0x34000000)
+    return len(orig) in (2, 6) and (orig[0] == 0x75 or orig[:2] == b"\x0f\x85")
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="language_server 上下文上限三档切换器")
+    ap = argparse.ArgumentParser(description="language_server 上下文上限三档切换器 (macOS arm64 & Windows x64)")
     ap.add_argument("--binary", default=DEFAULT)
     ap.add_argument("--mode", choices=["256k", "512k", "983k"], default="512k")
     ap.add_argument("--limit", type=int, default=None,
@@ -407,24 +577,21 @@ def main() -> int:
 
     data = bytearray(open(p, "rb").read())
     sha_before = hashlib.sha256(data).hexdigest()
+    ts = find_text_section(data)
+    arch = ts[2] if ts else "x86-64"
+    funcs = find_symbols(data, {FUNC_CHECKPOINT, FUNC_EXP_CHECKPOINT, FUNC_SELECT_EXP_KEY}) if ts else None
+
     print(f"[i] {p}")
-    print(f"[i] size={len(data):,}  sha256={sha_before[:16]}")
+    print(f"[i] arch={arch}  size={len(data):,}  sha256={sha_before[:16]}")
 
-    # ① Gate 3A 站点识别
-    clamp_hits = detect_clamp(data)
-    clamp_imms = [h[1] for h in clamp_hits if h[0] == "CONST"]
-    default_hits = detect_default(data, clamp_imms + [FLOOR_512K_DEFAULT])
-
-    clamp_hit = clamp_hits[0] if len(clamp_hits) == 1 else None
-    default_hit = default_hits[0] if len(default_hits) == 1 else None
-
-    # 多候选：default 站点（7 字节精确模式 + cmp/jg+7 前置锚点）做锚点收窄 clamp；反之亦然
-    if len(default_hits) > 1:
-        default_hit = narrow_default_by_guard(default_hits, data, clamp_hit[2] if clamp_hit else None)
-    if len(clamp_hits) > 1 and default_hit:
-        clamp_hit = narrow(clamp_hits, default_hit[2])
-    if len(default_hits) > 1 and not default_hit and clamp_hit:
-        default_hit = narrow_default_by_guard(default_hits, data, clamp_hit[2])
+    if arch == "arm64":
+        clamp_hit, default_hit, clamp_hits, default_hits = detect_sites_arm64(
+            data, ts[1] if ts else 0, funcs or {}, [FLOOR_512K_DEFAULT, limit]
+        )
+        clamp_len, def_len = CLAMP_LEN_ARM64, DEF_LEN_ARM64
+    else:
+        clamp_hit, default_hit, clamp_hits, default_hits = detect_sites_x64(data, [FLOOR_512K_DEFAULT, limit])
+        clamp_len, def_len = CLAMP_LEN_X64, DEF_LEN_X64
 
     if clamp_hit:
         print(f"[*] clamp   off=0x{clamp_hit[2]:x}  {fmt_state(clamp_hit[0], clamp_hit[1])}")
@@ -441,17 +608,14 @@ def main() -> int:
 
     print(f"[i] 当前档位: {infer_mode(clamp_hit, default_hit)}")
 
-    # ② Gate 3B 识别（符号定位；缺符号只降级警告，不阻塞 3A 切档）
-    ts = find_text_section_pe(data)
-    funcs = find_symbols(data, {FUNC_EXP_CHECKPOINT, FUNC_SELECT_EXP_KEY}) if ts else None
     if ts is None:
-        g3b = {"status": "unknown", "reason": "非 PE x86-64 或缺 .text 节区（macOS/Linux 上 3A 仍可用，3B 暂缺）"}
+        g3b = {"status": "unknown", "reason": "未能识别可执行文件节区（仅支持 Mach-O 64 与 PE64）"}
     elif funcs is None:
         g3b = {"status": "unknown", "reason": "未检测到 gopclntab 符号表"}
     elif FUNC_EXP_CHECKPOINT not in funcs or FUNC_SELECT_EXP_KEY not in funcs:
         g3b = {"status": "unknown", "reason": "符号表缺 Gate 3B 目标函数"}
     else:
-        g3b = check_gate3b(data, ts[0], ts[1], funcs)
+        g3b = check_gate3b(data, ts[0], ts[1], arch, funcs)
     if g3b["status"] in ("patched", "unpatched"):
         print(f"[*] gate3b  off=0x{g3b['off']:x}  {fmt_gate3b(g3b)}")
     else:
@@ -460,68 +624,72 @@ def main() -> int:
     if a.check:
         return 0
 
-    # ③ Gate 3A 目标态字节
-    if a.mode == "256k":
-        clamp_target, default_target, floor = CLAMP_ORIG, DEF_ORIG, 0
-    elif a.mode == "983k":
-        clamp_target, default_target, floor = CLAMP_DYN, DEF_ORIG, FLOOR_983K
+    if arch == "arm64":
+        if a.mode == "256k":
+            clamp_target, default_target, floor = CLAMP_ORIG_ARM64, DEF_ORIG_ARM64, 0
+        elif a.mode == "983k":
+            clamp_target, default_target, floor = CLAMP_DYN_ARM64, DEF_ORIG_ARM64, FLOOR_983K
+        else:
+            clamp_target, default_target, floor = clamp_const_arm64(limit), def_const_arm64(limit), limit
     else:
-        clamp_target = clamp_const(limit)
-        default_target = def_const(limit)
-        floor = limit
+        if a.mode == "256k":
+            clamp_target, default_target, floor = CLAMP_ORIG_X64, DEF_ORIG_X64, 0
+        elif a.mode == "983k":
+            clamp_target, default_target, floor = CLAMP_DYN_X64, DEF_ORIG_X64, FLOOR_983K
+        else:
+            clamp_target, default_target, floor = clamp_const_x64(limit), def_const_x64(limit), limit
 
-    # ④ 幂等判断（3A 两站点 + Gate 3B）
     clamp_done = clamp_hit is not None and (
         (a.mode != "512k" and clamp_hit[0] == ("DYN" if a.mode == "983k" else "ORIG"))
-        or (a.mode == "512k" and clamp_hit[0] == "CONST" and clamp_hit[1] == limit))
+        or (a.mode == "512k" and clamp_hit[0] == "CONST" and clamp_hit[1] == limit)
+    )
     default_done = default_hit is not None and (
         (a.mode != "512k" and default_hit[0] == "ORIG")
-        or (a.mode == "512k" and default_hit[0] == "CONST" and default_hit[1] == limit))
-    want_3b = a.mode in ("512k", "983k")            # 256K 档要求 3B 还原官方
+        or (a.mode == "512k" and default_hit[0] == "CONST" and default_hit[1] == limit)
+    )
+    want_3b = a.mode in ("512k", "983k")
     if want_3b:
-        gate3b_done = g3b["status"] == "patched" or g3b["status"] == "unknown"
+        gate3b_done = g3b["status"] in ("patched", "unknown")
     else:
-        gate3b_done = g3b["status"] == "unpatched" or g3b["status"] == "unknown"
+        gate3b_done = g3b["status"] in ("unpatched", "unknown")
 
     if clamp_done and (default_done or default_hit is None) and gate3b_done:
         print("[=] 已是目标档位，无需变更")
         return 0
 
     if clamp_hit is None:
-        sys.exit("[x] clamp 站点定位失败：版本可能变了，先重新定位再说；"
-                 "或从备份还原原版（ORIG 模式唯一可定位）后重试")
+        sys.exit("[x] clamp 站点定位失败：版本可能变了，或请从备份还原原版后重试")
 
-    # ⑤ 改内存（3A 站点 + Gate 3B，全部等长替换）
     changed = False
     if not clamp_done:
-        data[clamp_hit[2]:clamp_hit[2] + CLAMP_LEN] = clamp_target
+        data[clamp_hit[2]:clamp_hit[2] + clamp_len] = clamp_target
         print(f"[*] clamp   off=0x{clamp_hit[2]:x}  -> {a.mode} 档目标字节")
         changed = True
     if default_hit is not None and not default_done:
-        data[default_hit[2]:default_hit[2] + DEF_LEN] = default_target
+        data[default_hit[2]:default_hit[2] + def_len] = default_target
         print(f"[*] default off=0x{default_hit[2]:x}  -> {a.mode} 档目标字节")
         changed = True
     elif default_hit is None:
         print("[!] default 站点未定位，跳过（仅 clamp 生效）")
 
     gate3b_orig_bytes = b""
-    gate3b_write = False   # False=不动 / True=写 NOP 或还原 jcc
+    gate3b_write = False
     if want_3b and g3b["status"] == "unpatched":
         gate3b_orig_bytes = g3b["orig"]
-        data[g3b["off"]:g3b["off"] + g3b["len"]] = b"\x90" * g3b["len"]
-        print(f"[*] gate3b  off=0x{g3b['off']:x}  -> jne NOP×{g3b['len']}（实验覆盖阻断）")
+        nop_patch = NOP_ARM64 if arch == "arm64" else (b"\x90" * g3b["len"])
+        data[g3b["off"]:g3b["off"] + g3b["len"]] = nop_patch
+        print(f"[*] gate3b  off=0x{g3b['off']:x}  -> NOP（实验覆盖阻断）")
         changed = True
         gate3b_write = True
     elif not want_3b and g3b["status"] == "patched":
         gate3b_orig_bytes = load_gate3b_orig()
         if not gate3b_orig_bytes:
-            print("[!] gate3b 已 NOP 但缺 sidecar 原始字节，无法自动还原；"
-                  "如需完全还原官方请用 _ls_backup_* 备份覆盖")
-        elif gate3b_orig_bytes[0] not in (0x75,) and gate3b_orig_bytes[:2] != b"\x0f\x85":
+            print("[!] gate3b 已 NOP 但缺 sidecar 原始字节，无法自动还原；如需完全还原官方请用 _ls_backup_* 备份覆盖")
+        elif not is_valid_gate3b_orig(gate3b_orig_bytes, arch):
             print(f"[!] gate3b sidecar 原始字节形状不合法（{gate3b_orig_bytes.hex()}），跳过还原")
         else:
             data[g3b["off"]:g3b["off"] + len(gate3b_orig_bytes)] = gate3b_orig_bytes
-            print(f"[*] gate3b  off=0x{g3b['off']:x}  -> 还原 jne {gate3b_orig_bytes.hex()}")
+            print(f"[*] gate3b  off=0x{g3b['off']:x}  -> 还原 {gate3b_orig_bytes.hex()}")
             changed = True
             gate3b_write = True
 
@@ -529,19 +697,53 @@ def main() -> int:
         print("[=] 无需变更")
         return 0
 
-    # ⑥ 写盘纪律：占用检测 → 备份 → 写入 → 状态文件
-    assert_writable(p)
-    sha_after = hashlib.sha256(data).hexdigest()
+    is_macho = bytes(data[:4]) == b"\xcf\xfa\xed\xfe"
+    if not is_macho:
+        try:
+            with open(p, "r+b"):
+                pass
+        except PermissionError:
+            sys.exit("[x] language_server 被占用（客户端在运行）。请完全退出 Antigravity 后重试。")
+        except OSError as e:
+            sys.exit(f"[x] 文件无法写入: {e}")
+
     if not a.no_backup:
-        bk = os.path.join(BACKUP_ROOT,
-                          f"_ls_backup_{datetime.now():%Y%m%d_%H%M}_{sha_before[:8]}")
+        bk = os.path.join(BACKUP_ROOT, f"_ls_backup_{datetime.now():%Y%m%d_%H%M}_{sha_before[:8]}")
         os.makedirs(bk, exist_ok=True)
-        shutil.copy2(p, os.path.join(bk, "language_server.orig.exe"))
+        orig_name = "language_server.orig.exe" if p.lower().endswith(".exe") else "language_server.orig"
+        shutil.copy2(p, os.path.join(bk, orig_name))
         with open(os.path.join(bk, "sha256.txt"), "w", encoding="utf-8") as f:
-            f.write(f"{sha_before}  language_server.orig.exe\n")
+            f.write(f"{sha_before}  {orig_name}\n")
         print(f"[i] 备份 -> {bk}")
 
-    open(p, "wb").write(data)
+    if is_macho and sys.platform == "darwin":
+        ls_ent = extract_entitlements_xml(p)
+        enclosing_app = resolve_enclosing_mac_app(p)
+        app_ent = extract_entitlements_xml(enclosing_app) if enclosing_app else None
+        tmp_dst = f"{p}.tmp.{os.getpid()}"
+        try:
+            with open(tmp_dst, "wb") as fh:
+                fh.write(data)
+            os.chmod(tmp_dst, 0o755)
+            codesign_with_entitlements(tmp_dst, ls_ent, runtime_flag=True)
+            os.replace(tmp_dst, p)
+            if enclosing_app and os.path.isfile(os.path.join(enclosing_app, "Contents", "Info.plist")):
+                codesign_with_entitlements(enclosing_app, app_ent, runtime_flag=False)
+                print(f"[*] 已完成 language_server 与外层应用包重签名 ({enclosing_app})")
+            else:
+                print("[*] 已完成 language_server 本地 ad-hoc 重签名（保留 entitlements）")
+        finally:
+            if os.path.exists(tmp_dst):
+                try:
+                    os.unlink(tmp_dst)
+                except OSError:
+                    pass
+        sha_after = hashlib.sha256(open(p, "rb").read()).hexdigest()
+    else:
+        with open(p, "wb") as fh:
+            fh.write(data)
+        sha_after = hashlib.sha256(data).hexdigest()
+
     print(f"[*] 写入完成  sha256 {sha_before[:12]} -> {sha_after[:12]}")
 
     if state_writable(p):

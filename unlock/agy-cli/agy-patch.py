@@ -258,6 +258,24 @@ def patch_env(data, funcs, text_va, text_off, arch):
     if len(hits) != 1:
         if body.find(struct.pack("<I", encode_adrp(0, site_va, target))) >= 0:
             return False, f"{FUNC_OVERRIDE}: already patched"
+        # Newer agy builds (e.g. v2.35+) call a small helper via `bl` that already invokes os.Getenv natively
+        getenv_va = text_va + funcs["os.Getenv"][0]
+        for off_w in range(0, min(len(body), 128) - 4, 4):
+            ins = struct.unpack_from("<I", body, off_w)[0]
+            if (ins & 0xFC000000) == 0x94000000:
+                disp = (((ins & 0x3FFFFFF) ^ 0x2000000) - 0x2000000) * 4
+                callee_va = site_va + off_w + disp
+                if callee_va == getenv_va:
+                    return False, f"{FUNC_OVERRIDE}: os.Getenv already intact natively"
+                callee_off = callee_va - text_va + text_off
+                if 0 <= callee_off <= len(data) - 64:
+                    cbody = data[callee_off:callee_off + 96]
+                    for cw in range(0, len(cbody) - 4, 4):
+                        cins = struct.unpack_from("<I", cbody, cw)[0]
+                        if (cins & 0xFC000000) == 0x94000000:
+                            cdisp = (((cins & 0x3FFFFFF) ^ 0x2000000) - 0x2000000) * 4
+                            if callee_va + cw + cdisp == getenv_va:
+                                return False, f"{FUNC_OVERRIDE}: os.Getenv already intact via helper ({callee_va:#x})"
         raise PatchError(f"{FUNC_OVERRIDE}: expected 1 folded Getenv stub, "
                          f"found {len(hits)}")
 
@@ -283,14 +301,42 @@ def patch_env(data, funcs, text_va, text_off, arch):
 
 # --------------------------------------------------------------------------
 
-def resign(path):
+def resign(path, orig_src=None):
     if sys.platform != "darwin":
         print("[i] non-macOS target: no ad-hoc signing step applied")
         return
-    subprocess.run(["codesign", "--force", "--sign", "-", "--options", "runtime", path],
-                   check=True, capture_output=True)
-    subprocess.run(["codesign", "--verify", "--verbose=1", path],
-                   check=True, capture_output=True)
+    ent_xml = None
+    ent_src = orig_src if (orig_src and os.path.exists(orig_src)) else path
+    try:
+        res = subprocess.run(["codesign", "-d", "--entitlements", "-", "--xml", ent_src],
+                             capture_output=True, text=True)
+        combined = (res.stdout or "") + (res.stderr or "")
+        idx = combined.find("<?xml")
+        if idx < 0:
+            idx = combined.find("<plist")
+        if idx >= 0:
+            ent_xml = combined[idx:]
+    except Exception:
+        ent_xml = None
+    import tempfile
+    ent_file = None
+    try:
+        cmd = ["codesign", "--force", "--sign", "-", "--options", "runtime"]
+        if ent_xml:
+            fd, ent_file = tempfile.mkstemp(prefix="agy-ent-", suffix=".plist")
+            with os.fdopen(fd, "w", encoding="utf-8") as ef:
+                ef.write(ent_xml)
+            cmd.extend(["--entitlements", ent_file])
+        cmd.append(path)
+        subprocess.run(cmd, check=True, capture_output=True)
+        subprocess.run(["codesign", "--verify", "--verbose=1", path],
+                       check=True, capture_output=True)
+    finally:
+        if ent_file and os.path.exists(ent_file):
+            try:
+                os.unlink(ent_file)
+            except OSError:
+                pass
 
 
 def main():
@@ -343,10 +389,12 @@ def main():
         return
 
     dst = src if args.in_place else src + ".patched"
-    with open(dst, "wb") as fh:
+    tmp_dst = dst + f".tmp.{os.getpid()}"
+    with open(tmp_dst, "wb") as fh:
         fh.write(data)
-    os.chmod(dst, 0o755)
-    resign(dst)
+    os.chmod(tmp_dst, 0o755)
+    resign(tmp_dst, orig_src=src)
+    os.replace(tmp_dst, dst)
     print(f"[*] wrote {dst}\n    sha256 {before[:12]} -> {after[:12]}")
 
 

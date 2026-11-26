@@ -2102,7 +2102,8 @@ async function tryInAppHotReloadAfterUpdate(updateRes, options = {}) {
       const { loadModulesConfig } = require('./modules-config');
       const mCfg = loadModulesConfig();
       if (mCfg?.modules?.chinese) {
-        chineseBootstrap = `window.__AGY_CHINESE_CONFIG__ = ${JSON.stringify(mCfg.modules.chinese)};\n`;
+        const cfgStr = JSON.stringify(mCfg.modules.chinese);
+        chineseBootstrap = `window.__AGY_CHINESE_CONFIG__ = ${cfgStr}; window.__AGY_I18N_CONFIG__ = ${cfgStr};\n`;
       }
     } catch { }
 

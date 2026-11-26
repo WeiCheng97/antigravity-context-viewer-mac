@@ -138,6 +138,10 @@ function collectPythonCandidates(options = {}) {
       } catch {}
     }
   } else {
+    const bareCmds = ['python3', 'python'];
+    for (const cmd of bareCmds) {
+      candidates.push({ command: cmd, preferBare: true });
+    }
     for (const p of [
       path.join(home, '.gemini/antigravity-cli/runtimes/python/bin/python3'),
       '/opt/homebrew/bin/python3',
@@ -148,10 +152,6 @@ function collectPythonCandidates(options = {}) {
       try {
         if (fs.existsSync(p)) candidates.push({ command: p, preferBare: false });
       } catch {}
-    }
-    const bareCmds = ['python3', 'python'];
-    for (const cmd of bareCmds) {
-      candidates.push({ command: cmd, preferBare: true });
     }
   }
   return candidates;
@@ -224,9 +224,19 @@ function resolvePosixCommandInPath(cmdName, envPath = process.env.PATH) {
 }
 
 function formatResolvedPythonResult(cand, parsed, resolvedPosix, targetPlatform) {
-  const command = targetPlatform !== 'win32' && cand.preferBare
-    ? (resolvedPosix || parsed.executable || cand.command)
-    : (cand.preferBare ? cand.command : (parsed.executable || cand.command));
+  let command;
+  if (targetPlatform !== 'win32') {
+    if (cand.preferBare) {
+      command = resolvedPosix || parsed.executable || cand.command;
+    } else if (cand.command && cand.command.startsWith('/') && !cand.command.includes('/Cellar/')) {
+      // 保留稳定符号链接（如 /opt/homebrew/bin/python3），避免写入 Cellar 版本目录导致 brew upgrade 后失效
+      command = cand.command;
+    } else {
+      command = parsed.executable || cand.command;
+    }
+  } else {
+    command = cand.preferBare ? cand.command : (parsed.executable || cand.command);
+  }
   return {
     ok: true,
     command,
