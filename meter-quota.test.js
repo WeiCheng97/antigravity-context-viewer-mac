@@ -278,6 +278,8 @@ function createQuotaRendererHarness(opts = {}) {
         return makeEl();
       },
       getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
       documentElement: { appendChild() { } },
       addEventListener() { },
       removeEventListener() { },

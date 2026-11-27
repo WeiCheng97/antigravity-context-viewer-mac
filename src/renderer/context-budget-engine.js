@@ -711,26 +711,26 @@
 
     let formulaNote = null;
     if (maxTokens !== null && maxOutputTokens !== null && maxTokens > maxOutputTokens) {
-      formulaNote = '模型理论输入上限 = maxTokens - maxOutputTokens（动态默认按 max(maxOutputTokens, 40,000) 预留）';
+      formulaNote = '模型最大可输入长度 = 总窗口 - 最大输出（动态跟随默认至少预留 40,000 输出空间）';
     } else if (maxTokens !== null && maxOutputTokens === null) {
-      formulaNote = 'IDE 仅返回总窗口但缺少 maxOutputTokens，无法推导模型理论输入上限';
+      formulaNote = '客户端只返回了总窗口，缺少最大输出长度，暂时无法算出最大可输入长度';
     }
 
     let policyNote = null;
     if (runtimePolicy.runtimeState === 'pending_restart') {
-      policyNote = '磁盘配置已变更但运行中的客户端尚未重启，当前运行策略与可采纳上限待确认';
+      policyNote = '设置已写入但客户端尚未重启，当前运行策略与实际可设上限待重启后确认';
     } else if (runtimePolicy.runtimeState === 'runtime_unconfirmed') {
-      policyNote = '仅检测到磁盘配置，尚未确认运行中进程已加载该策略';
+      policyNote = '已读取到本地设置，等待确认运行中的客户端是否已加载';
     } else if (runtimePolicy.runtimeState === 'partial') {
-      policyNote = '检测到当前环境处于部分异常状态，运行策略上限未知';
+      policyNote = '当前客户端状态检测异常，实际限制上限未知';
     } else if (runtimePolicy.runtimeState === 'unknown') {
-      policyNote = '尚未获取或无法确认当前客户端运行策略，默认预算及目标采纳范围标为未知';
+      policyNote = '暂时无法确认客户端当前的运行策略，默认上限与可设范围显示为未知';
     } else if (runtimePolicy.runtimeMode === 'fixed' && currentClientLimitTokens !== null) {
-      policyNote = `当前客户端运行于固定限制 ${currentClientLimitTokens.toLocaleString('en-US')} tokens`;
+      policyNote = `当前客户端使用固定上限 ${currentClientLimitTokens.toLocaleString('en-US')} tokens`;
     } else if (runtimePolicy.runtimeMode === 'default') {
-      policyNote = '当前客户端运行于默认 256,000 tokens 限制';
+      policyNote = '当前客户端使用默认的 256,000 tokens 上限';
     } else if (runtimePolicy.runtimeMode === 'dynamic') {
-      policyNote = '当前客户端已开启 Dynamic 动态跟随，按模型自身上限裁剪';
+      policyNote = '当前客户端已开启跟随模型模式，按各模型自身上限分配';
     }
 
     const rangeMin = maxAdjustableTokens !== null

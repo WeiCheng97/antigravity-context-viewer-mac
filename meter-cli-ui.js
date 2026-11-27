@@ -621,15 +621,15 @@ function renderDashboardHtml(initialData = {}) {
     <div class="kpi-card">
       <div class="kpi-label">来源分布 <span>📊</span></div>
       <div class="kpi-value" id="kpi-source-ratio" style="font-size: 18px; line-height: 1.4;">CLI: --<br>Desktop: --</div>
-      <div class="kpi-sub">共用同一权威账本</div>
+      <div class="kpi-sub">桌面端与 CLI 汇总统计</div>
     </div>
   </section>
 
   <div id="targeted-session-host"></div>
 
   <div class="section-title">
-    <span>💻 并发 CLI 会话实时看板 (ELV-59)</span>
-    <span style="font-size: 12px; font-weight: normal; color: var(--text-muted);">(按会话 ID 严格区分，相同工作目录并发绝不串扰)</span>
+    <span>💻 CLI 会话实时看板</span>
+    <span style="font-size: 12px; font-weight: normal; color: var(--text-muted);">(按会话 ID 独立区分，同目录多开互不干扰)</span>
   </div>
 
   <div class="filter-toolbar" id="session-filter-bar">
@@ -677,7 +677,7 @@ function renderDashboardHtml(initialData = {}) {
         <input type="number" class="form-input" id="modal-limit-input" placeholder="输入整数 Token 数" value="128000">
       </div>
       <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
-        💡 保存后立即写入共享磁盘配置. CLI 进程在下一次启动或新开会话后读取新上限.
+        💡 保存后立即写入本地配置，CLI 在下次启动或新开对话时读取新上限。
       </div>
       <div class="modal-actions">
         <button class="btn" id="modal-btn-clear" style="margin-right:auto">恢复默认</button>
@@ -693,11 +693,11 @@ function renderDashboardHtml(initialData = {}) {
       <div class="modal-title" id="timeline-modal-title">请求时间线与历史</div>
       <div id="timeline-modal-meta" style="font-size:12px;color:var(--text-muted);margin-bottom:8px"></div>
       <div class="modal-tab-bar" id="timeline-modal-tabs">
-        <button class="modal-tab-btn active" data-tab="turns" type="button">轮次与 Δ</button>
+        <button class="modal-tab-btn active" data-tab="turns" type="button">每轮变化</button>
         <button class="modal-tab-btn" data-tab="timing" type="button">阶段耗时</button>
-        <button class="modal-tab-btn" data-tab="files" type="button">文件活动</button>
-        <button class="modal-tab-btn" data-tab="commands" type="button">命令执行</button>
-        <button class="modal-tab-btn" data-tab="fleet" type="button">Agent 家族</button>
+        <button class="modal-tab-btn" data-tab="files" type="button">文件读写</button>
+        <button class="modal-tab-btn" data-tab="commands" type="button">命令记录</button>
+        <button class="modal-tab-btn" data-tab="fleet" type="button">子智能体</button>
       </div>
       <div id="timeline-modal-body" class="timeline-body">
         <div class="empty-state">加载中...</div>

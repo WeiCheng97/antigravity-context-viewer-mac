@@ -3631,7 +3631,25 @@
     }
   }
 
-  // 定位上下文悬停气泡：空间足够时优先在圆环上方，顶部空间不足时自动翻转至下方，左右防裁切
+  let tooltipHideTimer = null;
+
+  function cancelHideContextTooltip() {
+    if (tooltipHideTimer) {
+      clearTimeout(tooltipHideTimer);
+      tooltipHideTimer = null;
+    }
+  }
+
+  function scheduleHideContextTooltip(delayMs = 165) {
+    cancelHideContextTooltip();
+    tooltipHideTimer = setTimeout(() => {
+      tooltipHideTimer = null;
+      hideContextTooltip();
+    }, delayMs);
+  }
+  earlyDisposeHooks.push(cancelHideContextTooltip);
+
+  // 定位上下文专属悬浮窗：优先右对齐或居中于 #badge，顶部空间不足时自动翻转至下方，左右防裁切
   function positionContextTooltip() {
     const tip = el('context-tooltip');
     const badge = el('badge');
@@ -3639,36 +3657,29 @@
     try {
       const bRect = badge.getBoundingClientRect();
       if (bRect.width === 0 && bRect.height === 0) return;
-      const tRect = tip.getBoundingClientRect ? tip.getBoundingClientRect() : { width: 190, height: 66 };
-      const tipW = tRect.width || 190;
-      const tipH = tRect.height || 66;
+      const tRect = tip.getBoundingClientRect ? tip.getBoundingClientRect() : { width: 328, height: 186 };
+      const tipW = tRect.width || 328;
+      const tipH = tRect.height || 186;
       const vw = (typeof window !== 'undefined' && window.innerWidth) || 1280;
       const vh = (typeof window !== 'undefined' && window.innerHeight) || 800;
-      const gap = 7;
+      const gap = 8;
 
       const spaceAbove = bRect.top;
       const spaceBelow = vh - bRect.bottom;
       let top;
-      if (spaceAbove >= tipH + gap + 6 || spaceAbove > spaceBelow) {
-        top = bRect.top - tipH - gap;
-        tip.setAttribute('data-placement', 'top');
-      } else {
+      if (spaceBelow >= tipH + gap + 8 || spaceBelow >= spaceAbove) {
         top = bRect.bottom + gap;
         tip.setAttribute('data-placement', 'bottom');
+      } else {
+        top = bRect.top - tipH - gap;
+        tip.setAttribute('data-placement', 'top');
       }
-      top = snapToDevicePixel(Math.max(6, Math.min(vh - tipH - 6, top)));
+      top = snapToDevicePixel(Math.max(8, Math.min(vh - tipH - 8, top)));
 
-      let left = bRect.left + bRect.width / 2 - tipW / 2;
-      const om = el('overflow-menu');
-      if (om && !om.hidden && typeof om.getBoundingClientRect === 'function') {
-        const omRect = om.getBoundingClientRect();
-        if (omRect && omRect.width > 0 && omRect.left - tipW - 8 >= 8) {
-          left = omRect.left - tipW - 8;
-          if (Number.isFinite(omRect.top) && omRect.top > 0) {
-            top = snapToDevicePixel(Math.max(6, Math.min(vh - tipH - 6, omRect.top)));
-          }
-        }
-      }
+      // 靠近右边缘时优先与 #badge 右缘对齐，否则水平居中并安全夹紧在视口内
+      let left = (vw - bRect.right < tipW * 0.55)
+        ? (bRect.right - tipW)
+        : (bRect.left + bRect.width / 2 - tipW / 2);
       left = snapToDevicePixel(Math.max(8, Math.min(vw - tipW - 8, left)));
 
       tip.style.top = `${top}px`;
@@ -3680,16 +3691,30 @@
     if (enforceMarketplaceAvoidance()) return;
     const tip = el('context-tooltip');
     if (!tip || isAnyPanelOpen()) return;
+    cancelHideContextTooltip();
+    if (el('overflow-menu') && !el('overflow-menu').hidden) {
+      closePanelPicker();
+    }
+    if (typeof renderContextHoverPopover === 'function') {
+      try { renderContextHoverPopover(); } catch { }
+    }
     state.tooltipOpen = true;
     tip.setAttribute('data-visible', 'true');
+    syncHostStackingElevation(true);
     positionContextTooltip();
   }
 
   function hideContextTooltip() {
+    cancelHideContextTooltip();
     const tip = el('context-tooltip');
     if (!tip) return;
     state.tooltipOpen = false;
     tip.setAttribute('data-visible', 'false');
+    syncHostStackingElevation(Boolean(
+      isAnyPanelOpen()
+      || (el('overflow-menu') && !el('overflow-menu').hidden)
+      || state.radialMenuOpen
+    ));
   }
 
   let elevatedStackAncestor = null;
@@ -8958,7 +8983,8 @@
   }
 
   el('badge-quota')?.addEventListener('click', e => {
-    if (e?.altKey || e?.detail === 0) {
+    hideContextTooltip();
+    if (e?.altKey || e?.detail === 0 || e?.detail === undefined) {
       e?.preventDefault?.();
       toggleQuota('badge-quota');
       return;
@@ -9028,20 +9054,31 @@
     });
   }
 
+  const isAuxDockedSwitchActive = () => host.getAttribute?.('data-dock') === 'aux' && isAnyPanelOpen();
+
   for (const pickerTriggerId of ['badge-quota', 'badge-overflow', 'badge-dock-wake']) {
     const triggerEl = el(pickerTriggerId);
     if (!triggerEl) continue;
     triggerEl.addEventListener('mouseenter', () => {
       hideContextTooltip();
+      // 额度和上下文独立：常规浮层模式下悬停 #badge-quota 不再弹出通用统计切换菜单（仅右侧栏停靠切换或点击省略号时展开）
+      if (pickerTriggerId === 'badge-quota' && !isAuxDockedSwitchActive()) return;
       openPanelPicker(pickerTriggerId, { viaHover: true });
     });
-    triggerEl.addEventListener('mouseleave', () => scheduleClosePanelPicker());
+    triggerEl.addEventListener('mouseleave', () => {
+      if (pickerTriggerId === 'badge-quota' && !isAuxDockedSwitchActive()) return;
+      scheduleClosePanelPicker();
+    });
     triggerEl.addEventListener('focus', () => {
       if (!canOpenPickerOnFocus(triggerEl)) return;
       hideContextTooltip();
+      if (pickerTriggerId === 'badge-quota' && !isAuxDockedSwitchActive()) return;
       openPanelPicker(pickerTriggerId);
     });
-    triggerEl.addEventListener('blur', () => scheduleClosePanelPicker(120));
+    triggerEl.addEventListener('blur', () => {
+      if (pickerTriggerId === 'badge-quota' && !isAuxDockedSwitchActive()) return;
+      scheduleClosePanelPicker(120);
+    });
   }
   el('close').addEventListener('click', () => showPanel('none'));
   el('close-tokens')?.addEventListener('click', () => showPanel('none'));
@@ -9399,14 +9436,24 @@
       if (!isAnyPanelOpen()) showContextTooltip();
       return;
     }
-    openPanelPicker('badge', { viaHover: true });
+    if (isAuxDockedSwitchActive()) {
+      openPanelPicker('badge', { viaHover: true });
+      return;
+    }
     if (!isAnyPanelOpen()) {
       showContextTooltip();
     }
   });
-  el('badge').addEventListener('mouseleave', () => {
-    hideContextTooltip();
-    scheduleClosePanelPicker();
+  el('badge').addEventListener('mouseleave', (e) => {
+    if (isAuxDockedSwitchActive()) {
+      scheduleClosePanelPicker();
+      return;
+    }
+    if (e && typeof e.clientX === 'number') {
+      scheduleHideContextTooltip(165);
+    } else {
+      hideContextTooltip();
+    }
   });
   el('badge').addEventListener('focus', () => {
     if (enforceMarketplaceAvoidance()) return;
@@ -9417,12 +9464,99 @@
       return;
     }
     if (!canOpenPickerOnFocus(el('badge'))) return;
-    openPanelPicker('badge');
+    if (isAuxDockedSwitchActive()) {
+      openPanelPicker('badge');
+      return;
+    }
     if (!isAnyPanelOpen()) showContextTooltip();
   });
   el('badge').addEventListener('blur', () => {
     hideContextTooltip();
-    scheduleClosePanelPicker(120);
+    if (isAuxDockedSwitchActive()) scheduleClosePanelPicker(120);
+  });
+
+  // 绑定 Claude 风格上下文悬浮窗内部交互（悬停保持、横条/圆环切换、一键 /compact、展开详细构成与跳转解剖台）
+  const ctxTooltipEl = el('context-tooltip');
+  if (ctxTooltipEl) {
+    ctxTooltipEl.addEventListener('mouseenter', () => {
+      cancelHideContextTooltip();
+    });
+    ctxTooltipEl.addEventListener('mouseleave', (e) => {
+      if (e && typeof e.clientX === 'number') {
+        scheduleHideContextTooltip(150);
+      } else {
+        hideContextTooltip();
+      }
+    });
+    ctxTooltipEl.addEventListener('focusin', () => cancelHideContextTooltip());
+  }
+
+  const openFullContextInspectorFromPopover = (e) => {
+    e?.stopPropagation?.();
+    hideContextTooltip();
+    openContextSessionPanel('badge', { toggleWhenSameAnchor: false, historyDrawerOpen: false });
+    if (state.route && !state.timelineLoading && typeof fetchSessionTimeline === 'function') {
+      void fetchSessionTimeline(state.route, { force: !state.sessionTimeline });
+    }
+    if (typeof revealAndScrollToCockpitWidget === 'function') {
+      revealAndScrollToCockpitWidget('context-inspector', { flash: true });
+    }
+  };
+  el('ctx-pop-header-btn')?.addEventListener('click', openFullContextInspectorFromPopover);
+  el('ctx-pop-open-inspector-btn')?.addEventListener('click', openFullContextInspectorFromPopover);
+
+  el('ctx-pop-breakdown-btn')?.addEventListener('click', (e) => {
+    e?.stopPropagation?.();
+    state.ctxPopoverBreakdownOpen = !state.ctxPopoverBreakdownOpen;
+    if (typeof renderContextHoverPopover === 'function') renderContextHoverPopover();
+    positionContextTooltip();
+  });
+
+  const setContextPopoverVisualMode = (mode) => {
+    const nextMode = mode === 'ring' ? 'ring' : 'bar';
+    state.ctxPopoverVisualMode = nextMode;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('ag_ctx_popover_visual_mode', nextMode);
+      }
+    } catch { }
+    if (typeof renderContextHoverPopover === 'function') renderContextHoverPopover();
+    positionContextTooltip();
+  };
+  el('ctx-pop-mode-bar')?.addEventListener('click', (e) => {
+    e?.stopPropagation?.();
+    setContextPopoverVisualMode('bar');
+  });
+  el('ctx-pop-mode-ring')?.addEventListener('click', (e) => {
+    e?.stopPropagation?.();
+    setContextPopoverVisualMode('ring');
+  });
+
+  el('ctx-pop-compact-btn')?.addEventListener('click', async (e) => {
+    e?.stopPropagation?.();
+    const compactBtn = el('ctx-pop-compact-btn');
+    const updTxt = el('ctx-pop-updated-text');
+    if (compactBtn) compactBtn.disabled = true;
+    try {
+      const ok = await requestOfficialCompact(false);
+      const statusMsg = el('compact-settings-status')?.textContent || '';
+      if (updTxt && statusMsg) {
+        updTxt.textContent = statusMsg;
+      } else if (updTxt && ok) {
+        updTxt.textContent = t('compact.settings.submitted');
+      }
+    } finally {
+      if (compactBtn && !hasActiveCompactionOrGeneration()) compactBtn.disabled = false;
+    }
+  });
+
+  el('ctx-pop-updated-btn')?.addEventListener('click', (e) => {
+    e?.stopPropagation?.();
+    if (state.route && !state.scanBusy) {
+      const updTxt = el('ctx-pop-updated-text');
+      if (updTxt) updTxt.textContent = t('ctxPop.refreshing');
+      void scan(state.generation, state.route, true);
+    }
   });
 
   el('theme-toggle')?.addEventListener('click', cycleTheme);
@@ -10190,9 +10324,15 @@
   }
 
   function hasActiveCompactionOrGeneration() {
-    return Boolean(state.compacting || state.livePendingRequest || state.turnState?.streaming || state.lastDomCompactingActive
-      || state.sessionCalls?.at(-1)?.status === 'streaming'
-      || document.querySelector?.('.surface-composer button[data-testid="stop-button"], .surface-composer button[aria-label^="Stop"], .surface-composer button[aria-label^="停止"]'));
+    if (state.compacting || state.livePendingRequest || state.turnState?.streaming || state.lastDomCompactingActive
+      || state.sessionCalls?.at(-1)?.status === 'streaming') {
+      return true;
+    }
+    try {
+      return Boolean(document.querySelector?.('.surface-composer button[data-testid="stop-button"], .surface-composer button[aria-label^="Stop"], .surface-composer button[aria-label^="停止"]'));
+    } catch {
+      return false;
+    }
   }
 
   async function requestOfficialCompact(auto = false) {
@@ -12750,9 +12890,9 @@
     const obs = evalCore.observation;
     const obsBudget = Number(obs?.budget || 0);
 
-    const noVerifyText = isEnEval ? 'Not verified in this session' : (isTwEval ? '尚無本次驗證' : '尚无本次验证');
+    const noVerifyText = isEnEval ? 'Not verified in this session' : (isTwEval ? '尚無本次驗證' : '本对话尚未发消息确认');
     let requestText = dispatched
-      ? (isEnEval ? 'Default passthrough (no override)' : (isTwEval ? '預設透傳（未附加自訂參數）' : '默认透传（未附加自定义参数）'))
+      ? (isEnEval ? 'Default passthrough (no override)' : (isTwEval ? '跟隨預設（未指定長度）' : '跟随默认（未指定长度）'))
       : noVerifyText;
     if (dispatched) {
       if (dispatched.status === 'send_failed') {
@@ -12761,13 +12901,13 @@
       } else if (dispatched.status === 'aborted') {
         requestText = isEnEval ? 'Aborted' : (isTwEval ? '已取消發送' : '已取消发送');
       } else if (dispatched.status === 'uninjectable') {
-        requestText = isEnEval ? 'Passthrough (missing model identity / frame)' : (isTwEval ? '透傳未注入（缺少可靠模型/不支援影格）' : '透传未注入（缺少可靠模型/不支持帧）');
+        requestText = isEnEval ? 'Passthrough (missing model identity / frame)' : (isTwEval ? '未寫入參數（無法識別模型）' : '未写入参数（无法识别模型）');
       } else if (dispatched.sentMode === 'fixed' && dispatched.sentLimitTokens) {
         requestText = isEnEval
           ? `${formatKShort(dispatched.sentLimitTokens)} (${fmt(dispatched.sentLimitTokens)} tokens)`
           : `${formatKShort(dispatched.sentLimitTokens)}（${fmt(dispatched.sentLimitTokens)} tokens）`;
       } else if (dispatched.sentMode === 'dynamic') {
-        requestText = isEnEval ? 'Dynamic (fixed limit cleared)' : (isTwEval ? '動態跟隨（已清除固定數值）' : '动态跟随（已清除固定数值）');
+        requestText = isEnEval ? 'Dynamic (fixed limit cleared)' : (isTwEval ? '動態跟隨（不設固定上限）' : '动态跟随（不设固定上限）');
       }
       if (dispatched.timestamp) {
         requestText += ` · ${formatMonthDayTime(dispatched.timestamp)}`;
@@ -12793,20 +12933,20 @@
       observedText = isEnEval
         ? `Historical only: ${fmt(obsBudget)} tokens${effTxt} (current setting unverified)`
         : (isTwEval
-          ? `僅見歷史觀測 ${fmt(obsBudget)} tokens${effTxt}（目前設定尚無本次驗證）`
-          : `仅见历史观测 ${fmt(obsBudget)} tokens${effTxt}（当前设置尚无本次验证）`);
+          ? `上次對話為 ${fmt(obsBudget)} tokens${effTxt}（目前設定尚未發訊息確認）`
+          : `上次对话为 ${fmt(obsBudget)} tokens${effTxt}（当前设置尚未发消息确认）`);
     }
 
     const convoId = evalCore.convoId || activeConvId || '—';
 
     let status = evalCore.status;
-    let badge = t('models.status.savedPendingDispatch') || '已保存，下一次发送时尝试应用';
+    let badge = t('models.status.savedPendingDispatch') || '已保存，下次发消息时生效';
     let pillClass = 'pill-muted';
     let diagnosis = isEnEval
       ? 'Saved target limit; it will be injected automatically on the next request.'
       : (isTwEval
-        ? '已儲存目標參數，將在下次發起請求時自動注入並發送。'
-        : '已保存目标参数，将在下次发起请求时自动注入并发送。');
+        ? '已儲存目標長度，下次發送訊息時會自動帶上。'
+        : '已保存目标长度，下次发消息时会自动带上。');
 
     if (status === 'default') {
       if (evalCore.diagnosisCode === 'default_confirmed') {
@@ -12815,79 +12955,79 @@
         diagnosis = isEnEval
           ? `Passed through as client default (no override); reply confirmed ${fmt(obsBudget)} tokens.`
           : (isTwEval
-            ? `本次請求已依用戶端預設透傳（未附加自訂覆寫），收到新回覆確認實際採用 ${fmt(obsBudget)} tokens。`
-            : `本次请求已按客户端默认透传（未附加自定义覆盖），收到新回复确认实际采用 ${fmt(obsBudget)} tokens。`);
+            ? `目前使用用戶端預設規則，收到新回覆確認實際分配 ${fmt(obsBudget)} tokens。`
+            : `当前使用客户端默认规则，收到新回复确认实际分配 ${fmt(obsBudget)} tokens。`);
       } else {
         badge = t('status.savedDefault') || '使用模型默认值';
         pillClass = 'pill-muted';
         diagnosis = isEnEval
           ? 'Client default active (no override); verified on next request.'
           : (isTwEval
-            ? '已還原/維持用戶端預設（不附加覆寫參數），將在下一次發送時生效並驗證實際採用值。'
-            : '已恢复/保持客户端默认（不附加覆盖参数），将在下一次发送时生效并验证实际采用值。');
+            ? '已恢復用戶端預設規則，下次發送訊息後確認實際長度。'
+            : '已恢复客户端默认规则，下次发消息后确认实际长度。');
       }
     } else if (status === 'send_failed') {
       badge = isEnEval ? 'Send failed (unconfirmed)' : (isTwEval ? '發送失敗（未確認）' : '发送失败（未确认）');
       pillClass = 'pill-bad';
-      const errMsg = evalCore.errorMessage ? translateBackendText(evalCore.errorMessage) : (isEnEval ? 'network or transport error' : (isTwEval ? '網路或傳輸錯誤' : '网络或传输错误'));
+      const errMsg = evalCore.errorMessage ? translateBackendText(evalCore.errorMessage) : (isEnEval ? 'network or transport error' : (isTwEval ? '網路或連線異常' : '网络或连接异常'));
       diagnosis = isEnEval
         ? `Request failed (${errMsg}); actual budget could not be confirmed.`
-        : (isTwEval ? `本次請求發送失敗（${errMsg}），因此無法確認實際預算。` : `本次请求发送失败（${evalCore.errorMessage || '网络或传输错误'}），因此无法确认实际预算。`);
+        : (isTwEval ? `本次訊息發送失敗（${errMsg}），暫時無法確認實際生效長度。` : `本次消息发送失败（${evalCore.errorMessage || '网络或连接异常'}），暂时无法确认实际生效长度。`);
     } else if (status === 'aborted') {
       badge = isEnEval ? 'Aborted (unconfirmed)' : (isTwEval ? '已取消（未確認）' : '已取消（未确认）');
       pillClass = 'pill-muted';
-      diagnosis = isEnEval ? 'Request was cancelled before a reply was received.' : (isTwEval ? '本次請求在完成前被取消，未收到新回覆。' : '本次请求在完成前被取消，未收到新回复。');
+      diagnosis = isEnEval ? 'Request was cancelled before a reply was received.' : (isTwEval ? '本次請求中途已取消，尚未收到新回覆。' : '本次请求中途已取消，还没收到新回复。');
     } else if (status === 'uninjectable') {
-      badge = isEnEval ? 'Not injected (passthrough)' : (isTwEval ? '本次未注入（已透傳）' : '本次未注入（已透传）');
+      badge = isEnEval ? 'Not injected (passthrough)' : (isTwEval ? '本次未帶上設定' : '本次未带上设置');
       pillClass = 'pill-warn';
-      const reasonTxt = evalCore.diagnosisCode || (isEnEval ? 'missing model identity or unsupported frame' : (isTwEval ? '缺少可靠模型身分或協定格式不支援' : '缺少可靠模型身份或协议格式不支持'));
+      const reasonTxt = evalCore.diagnosisCode || (isEnEval ? 'missing model identity or unsupported frame' : (isTwEval ? '未能識別模型或請求格式不支援' : '未能识别模型或请求格式不支持'));
       diagnosis = isEnEval
         ? `Could not inject override (${reasonTxt}); passed through unchanged.`
-        : (isTwEval ? `未能向本次請求自動注入參數（${reasonTxt}），已保持原樣透傳。` : `未能向本次请求自动注入参数（${evalCore.diagnosisCode || '缺少可靠模型身份或协议格式不支持'}），已保持原样透传。`);
+        : (isTwEval ? `本次請求未能帶上自訂長度（${reasonTxt}），已維持原樣發送。` : `本次请求未能带上自定义长度（${evalCore.diagnosisCode || '未能识别模型或请求格式不支持'}），已保持原样发送。`);
     } else if (status === 'confirmed') {
-      badge = t('models.status.confirmed') || '实际预算已确认';
+      badge = t('models.status.confirmed') || '已确认生效';
       pillClass = 'pill-good';
       diagnosis = targetMode === 'dynamic'
-        ? (isEnEval ? `Dynamic mode active; observed response budget ${fmt(obsBudget)} tokens.` : (isTwEval ? `已啟用動態跟隨模式，本次發送後實測回傳預算 ${fmt(obsBudget)} tokens。` : `已启用动态跟随模式，本次发送后实测返回预算 ${fmt(obsBudget)} tokens。`))
-        : (isEnEval ? `Sent ${fmt(dispatched?.sentLimitTokens || targetLimit)}; server confirmed ${fmt(obsBudget)} tokens.` : (isTwEval ? `請求實際攜帶 ${fmt(dispatched?.sentLimitTokens || targetLimit)}，本次發送後伺服器端回傳預算 ${fmt(obsBudget)} tokens，完全吻合。` : `请求实际携带 ${fmt(dispatched?.sentLimitTokens || targetLimit)}，本次发送后服务端返回预算 ${fmt(obsBudget)} tokens，完全吻合。`));
+        ? (isEnEval ? `Dynamic mode active; observed response budget ${fmt(obsBudget)} tokens.` : (isTwEval ? `已開啟跟隨模型上限，本次發送後實測分配 ${fmt(obsBudget)} tokens。` : `已开启跟随模型上限，本次发送后实测分配 ${fmt(obsBudget)} tokens。`))
+        : (isEnEval ? `Sent ${fmt(dispatched?.sentLimitTokens || targetLimit)}; server confirmed ${fmt(obsBudget)} tokens.` : (isTwEval ? `本次帶上 ${fmt(dispatched?.sentLimitTokens || targetLimit)}，回覆確認實際生效 ${fmt(obsBudget)} tokens，與設定一致。` : `本次带上 ${fmt(dispatched?.sentLimitTokens || targetLimit)}，回复确认实际生效 ${fmt(obsBudget)} tokens，与设置一致。`));
     } else if (status === 'clamped_by_model_limit') {
-      badge = isEnEval ? 'Clamped by model cap' : (isTwEval ? '受模型上限限制' : '受模型上限限制');
+      badge = isEnEval ? 'Clamped by model cap' : (isTwEval ? '受模型自身上限限制' : '受模型自身上限限制');
       pillClass = 'pill-warn';
       diagnosis = isEnEval
         ? `Sent ${fmt(dispatched?.sentLimitTokens || targetLimit)} tokens, clamped to ${fmt(obsBudget)} tokens by known cap (${fmt(evalCore.knownCap)} tokens).`
-        : (isTwEval ? `請求攜帶 ${fmt(dispatched?.sentLimitTokens || targetLimit)} tokens，受已知模型/伺服器端上限（${fmt(evalCore.knownCap)} tokens）限制，實際採用 ${fmt(obsBudget)} tokens。` : `请求携带 ${fmt(dispatched?.sentLimitTokens || targetLimit)} tokens，受已知模型/服务端上限（${fmt(evalCore.knownCap)} tokens）限制，实际采用 ${fmt(obsBudget)} tokens。`);
+        : (isTwEval ? `本次帶上 ${fmt(dispatched?.sentLimitTokens || targetLimit)} tokens，因模型自身上限為 ${fmt(evalCore.knownCap)} tokens，實際生效 ${fmt(obsBudget)} tokens。` : `本次带上 ${fmt(dispatched?.sentLimitTokens || targetLimit)} tokens，因模型自身上限为 ${fmt(evalCore.knownCap)} tokens，实际生效 ${fmt(obsBudget)} tokens。`);
     } else if (status === 'mismatch') {
-      badge = t('models.status.mismatch') || '未生效：目标值与观测值不一致';
+      badge = t('models.status.mismatch') || '未生效：实际长度与设置不一致';
       pillClass = 'pill-bad';
       let detail = isEnEval
         ? `Target (${fmt(targetLimit)} tokens) differs from observed budget (${fmt(obsBudget)} tokens).`
-        : (isTwEval ? `目標設定（${fmt(targetLimit)} tokens）與發送後實際觀測預算（${fmt(obsBudget)} tokens）不一致，原因待確認。` : `目标设置（${fmt(targetLimit)} tokens）与发送后实际观测预算（${fmt(obsBudget)} tokens）不一致，原因待确认。`);
+        : (isTwEval ? `設定長度（${fmt(targetLimit)} tokens）與發訊息後實際生效長度（${fmt(obsBudget)} tokens）不一致。` : `设置长度（${fmt(targetLimit)} tokens）与发消息后实际生效长度（${fmt(obsBudget)} tokens）不一致。`);
       if (product.unavailable && product.unavailabilityReason) {
-        detail += isEnEval ? ` (${product.unavailabilityReason})` : `（模型可用性說明：${product.unavailabilityReason}）`;
+        detail += isEnEval ? ` (${product.unavailabilityReason})` : `（${product.unavailabilityReason}）`;
       }
       diagnosis = detail;
     } else if (status === 'timeout_unconfirmed') {
-      badge = isEnEval ? 'Timed out (unconfirmed)' : (isTwEval ? '確認逾時（未觀測到新回覆）' : '确认超时（未观测到新回复）');
+      badge = isEnEval ? 'Timed out (unconfirmed)' : (isTwEval ? '等待確認逾時' : '等待确认超时');
       pillClass = 'pill-warn';
       const secWait = Math.round(CTX_CONFIRM_TIMEOUT_MS / 1000);
       diagnosis = targetMode === 'default'
-        ? (isEnEval ? `Sent with client default, but no budget confirmation arrived within ${secWait}s.` : (isTwEval ? `已依用戶端預設透傳發送請求，但超過 ${secWait} 秒未觀測到新回覆中的預算回傳。` : `已按客户端默认透传发送请求，但超过 ${Math.round(CTX_CONFIRM_TIMEOUT_MS / 1000)} 秒未观测到新回复中的预算回传。`))
-        : (isEnEval ? `Sent override (${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : 'Dynamic'}), but no reply arrived within ${secWait}s.` : (isTwEval ? `已在請求中攜帶設定（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '動態跟隨'}），但超過 ${secWait} 秒未觀測到新回覆中的預算回傳。` : `已在请求中携带设置（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '动态跟随'}），但超过 ${Math.round(CTX_CONFIRM_TIMEOUT_MS / 1000)} 秒未观测到新回复中的预算回传。`));
+        ? (isEnEval ? `Sent with client default, but no budget confirmation arrived within ${secWait}s.` : (isTwEval ? `已依用戶端預設發送訊息，但超過 ${secWait} 秒未收到實際長度回傳。` : `已按客户端默认发送消息，但超过 ${Math.round(CTX_CONFIRM_TIMEOUT_MS / 1000)} 秒未收到实际长度回传。`))
+        : (isEnEval ? `Sent override (${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : 'Dynamic'}), but no reply arrived within ${secWait}s.` : (isTwEval ? `已帶上設定（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '動態跟隨'}），但超過 ${secWait} 秒未收到實際長度回傳。` : `已带上设置（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '动态跟随'}），但超过 ${Math.round(CTX_CONFIRM_TIMEOUT_MS / 1000)} 秒未收到实际长度回传。`));
     } else if (status === 'dispatched_pending_confirm') {
       badge = targetMode === 'default'
-        ? (isEnEval ? 'Passthrough sent; awaiting confirm' : (isTwEval ? '已預設透傳，等待確認' : '已默认透传，等待确认'))
-        : (t('models.status.dispatchedPendingConfirm') || '已发送设置，等待确认');
+        ? (isEnEval ? 'Passthrough sent; awaiting confirm' : (isTwEval ? '已送出，等待回覆確認' : '已发出，等待回复确认'))
+        : (t('models.status.dispatchedPendingConfirm') || '已随消息发出，等待回复确认');
       pillClass = 'pill-warn';
       diagnosis = targetMode === 'default'
-        ? (isEnEval ? 'Sent with client default (no override); awaiting reply to confirm allocated budget.' : (isTwEval ? '已依用戶端預設透傳發出請求（未附加覆寫參數），等待收到新回覆以確認伺服器端實際預算。' : '已按客户端默认透传发出请求（未附加覆盖参数），等待收到新回复以确认服务端实际预算。'))
-        : (isEnEval ? `Injected (${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : 'Dynamic'}); awaiting reply to confirm budget.` : (isTwEval ? `已在本次請求中成功注入參數（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '動態跟隨'}），等待收到新回覆以確認實際分配預算。` : `已在本次请求中成功注入参数（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '动态跟随'}），等待收到新回复以确认实际分配预算。`));
+        ? (isEnEval ? 'Sent with client default (no override); awaiting reply to confirm allocated budget.' : (isTwEval ? '已依用戶端預設發出訊息，等待回覆後確認實際長度。' : '已按客户端默认发出消息，等待回复后确认实际长度。'))
+        : (isEnEval ? `Injected (${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : 'Dynamic'}); awaiting reply to confirm budget.` : (isTwEval ? `已隨訊息帶上設定（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '動態跟隨'}），等待回覆後確認實際長度。` : `已随消息带上设置（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '动态跟随'}），等待回复后确认实际长度。`));
     } else {
       status = 'saved_pending_dispatch';
-      badge = t('models.status.savedPendingDispatch') || '已保存，下一次发送时尝试应用';
+      badge = t('models.status.savedPendingDispatch') || '已保存，下次发消息时生效';
       pillClass = 'pill-muted';
       diagnosis = isEnEval
         ? `Saved (${targetText}); will be injected on the next request for this model.`
-        : (isTwEval ? `已儲存目標設定（${targetText}），下一次在對應模型發起發送時將自動注入。` : `已保存目标设置（${targetText}），下一次在对应模型发起发送时将自动注入。`);
+        : (isTwEval ? `已儲存設定（${targetText}），下次使用此模型發訊息時會自動帶上。` : `已保存设置（${targetText}），下次用该模型发消息时会自动带上。`);
     }
 
     return {
@@ -14334,10 +14474,10 @@
         showUnlockResultBox(true, t('msg.appliedRestart'), { needsRestart: true });
       } else if (res.alreadyMatched) {
         needsRestartAfterApply = false;
-        showUnlockResultBox(true, '底座引擎已处于动态跟随状态。当前模型设置已保存，下一次发送时尝试应用。');
+        showUnlockResultBox(true, '客户端已解除默认 256K 限制。当前模型设置已保存，下次发消息时自动生效。');
       } else {
         needsRestartAfterApply = false;
-        showUnlockResultBox(true, '已应用底座配置。当前模型设置已保存，下一次发送时尝试应用。');
+        showUnlockResultBox(true, '客户端设置已更新。当前模型设置已保存，下次发消息时自动生效。');
       }
     } catch (e) {
       needsRestartAfterApply = false;
@@ -18735,10 +18875,20 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (!hitRadial) closeRadialMenu(false);
   };
   if (typeof shadow?.addEventListener === 'function') {
+    const closeTooltipIfOutside = (e) => {
+      if (!state.tooltipOpen) return;
+      const path = typeof e?.composedPath === 'function' ? e.composedPath() : [];
+      const hitTip = ['context-tooltip', 'badge'].some((id) => {
+        const node = el(id);
+        return Boolean(node && (path.includes(node) || (e?.target && node.contains?.(e.target))));
+      });
+      if (!hitTip) hideContextTooltip();
+    };
     const onShadowOutsideUiClick = (e) => {
       closeColorPickerIfOutside(e);
       closePanelPickerIfOutside(e);
       closeRadialIfOutside(e);
+      closeTooltipIfOutside(e);
     };
     shadow.addEventListener('click', onShadowOutsideUiClick);
     activeDisposers.add(() => { shadow?.removeEventListener?.('click', onShadowOutsideUiClick); });
@@ -21430,7 +21580,385 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       tipDetail.textContent = t('tip.detail.readingSession');
     }
 
+    renderContextHoverPopover(d, session, pct, stale, isCompactingNow);
     if (state.tooltipOpen) positionContextTooltip();
+  }
+
+  // Claude 风格独立上下文窗口悬浮窗渲染引擎（支持横条 / 圆环双模式、实时分类色段、自动压缩余量与详细构成抽屉）
+  function formatClaudePopoverTokens(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0) return '—';
+    if (n >= 1000000) {
+      const m = n / 1000000;
+      return `${Number.isInteger(m) || m >= 10 ? Math.round(m) : Number(m.toFixed(1))}M`;
+    }
+    if (n >= 1000) {
+      const k = n / 1000;
+      return `${k >= 100 || Number.isInteger(k) ? Math.round(k * 10) / 10 : Number(k.toFixed(1))}K`.replace(/\.0K$/, 'K');
+    }
+    return String(Math.round(n));
+  }
+
+  function resolveContextPopoverVisualMode() {
+    if (state.ctxPopoverVisualMode === 'ring' || state.ctxPopoverVisualMode === 'bar') {
+      return state.ctxPopoverVisualMode;
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const saved = localStorage.getItem('ag_ctx_popover_visual_mode');
+        if (saved === 'ring' || saved === 'bar') {
+          state.ctxPopoverVisualMode = saved;
+          return saved;
+        }
+      }
+    } catch { }
+    state.ctxPopoverVisualMode = 'bar';
+    return 'bar';
+  }
+
+  function renderContextHoverPopover(dArg = undefined, sessionArg = undefined, pctArg = undefined, staleArg = undefined, isCompactingArg = undefined) {
+    const tip = el('context-tooltip');
+    const usageSummaryEl = el('ctx-pop-usage-summary');
+    const barWrap = el('ctx-pop-bar-wrap');
+    const segTrack = el('ctx-pop-seg-track');
+    const segHint = el('ctx-pop-seg-hover-hint');
+    const ringWrap = el('ctx-pop-ring-wrap');
+    const ringSvg = el('ctx-pop-ring-svg');
+    const ringCenter = el('ctx-pop-ring-center');
+    const ringLegend = el('ctx-pop-ring-legend');
+    const autoCompactEl = el('ctx-pop-autocompact-text');
+    const compactBtn = el('ctx-pop-compact-btn');
+    const updatedTextEl = el('ctx-pop-updated-text');
+    const breakdownBtn = el('ctx-pop-breakdown-btn');
+    const breakdownBtnLbl = el('ctx-pop-breakdown-btn-label');
+    const breakdownDrawer = el('ctx-pop-breakdown-drawer');
+    const breakdownList = el('ctx-pop-breakdown-list');
+    const modeBarBtn = el('ctx-pop-mode-bar');
+    const modeRingBtn = el('ctx-pop-mode-ring');
+
+    if (!tip || !usageSummaryEl || !segTrack) return;
+
+    const d = dArg !== undefined ? dArg : state.latest;
+    const session = sessionArg !== undefined ? sessionArg : (state.scan?.session || null);
+    const isCompacting = isCompactingArg !== undefined
+      ? Boolean(isCompactingArg)
+      : Boolean(state.compacting || state.lastDomCompactingActive);
+
+    const usedTokensRaw = d?.actual ?? (d?.compacted && d?.postCompactEstimate != null ? d.postCompactEstimate : (d?.estimate ?? null));
+    const usedTokens = (usedTokensRaw !== null && usedTokensRaw !== undefined && Number.isFinite(Number(usedTokensRaw)) && Number(usedTokensRaw) >= 0)
+      ? Number(usedTokensRaw)
+      : null;
+    const limitTokensRaw = d?.budget || d?.serviceLimit || null;
+    const limitTokens = (limitTokensRaw !== null && limitTokensRaw !== undefined && Number.isFinite(Number(limitTokensRaw)) && Number(limitTokensRaw) > 0)
+      ? Number(limitTokensRaw)
+      : null;
+
+    const computedPct = pctArg !== undefined && pctArg !== null && Number.isFinite(Number(pctArg))
+      ? Number(pctArg)
+      : ((usedTokens !== null && limitTokens) ? (usedTokens / limitTokens) * 100 : (d?.percent != null ? Number(d.percent) : null));
+    const displayPctInt = computedPct !== null && Number.isFinite(computedPct)
+      ? (computedPct > 0 && computedPct < 1 ? 1 : Math.min(100, Math.max(0, Math.round(computedPct))))
+      : null;
+
+    // 1. 顶部右侧用量摘要: 560.2K / 1M · 56% 或 560.2K / 1M (56%)
+    const titleEl = el('ctx-pop-title-text');
+    if (titleEl) titleEl.textContent = t('ctxPop.title');
+    if (usedTokens !== null && limitTokens !== null && displayPctInt !== null) {
+      const prefix = (d?.actual == null && (d?.estimated || d?.compacted)) ? '≈ ' : '';
+      usageSummaryEl.textContent = `${prefix}${formatClaudePopoverTokens(usedTokens)} / ${formatClaudePopoverTokens(limitTokens)} (${displayPctInt}%)`;
+    } else if (usedTokens !== null) {
+      usageSummaryEl.textContent = `${formatClaudePopoverTokens(usedTokens)}`;
+    } else {
+      usageSummaryEl.textContent = t('tip.pct.notReady');
+    }
+
+    // 2. 切换横条 / 圆环视图状态
+    const visualMode = resolveContextPopoverVisualMode();
+    tip.setAttribute('data-visual-mode', visualMode);
+    if (barWrap) barWrap.hidden = visualMode === 'ring';
+    if (ringWrap) ringWrap.hidden = visualMode !== 'ring';
+    if (modeBarBtn?.classList) {
+      if (visualMode === 'bar') modeBarBtn.classList.add('active');
+      else modeBarBtn.classList.remove('active');
+    }
+    if (modeRingBtn?.classList) {
+      if (visualMode === 'ring') modeRingBtn.classList.add('active');
+      else modeRingBtn.classList.remove('active');
+    }
+
+    // 3. 计算上下文细粒度构成（与服务端真实输入总额自动对齐，展示占整个上下文窗口的比例）
+    const effSession = typeof buildEffectiveSessionForComposition === 'function'
+      ? buildEffectiveSessionForComposition()
+      : session;
+    const rawBreakdown = (effSession && typeof buildSessionCompositionBreakdown === 'function')
+      ? buildSessionCompositionBreakdown(effSession, { actual: usedTokens, budget: limitTokens }, { budgetTokens: limitTokens })
+      : null;
+
+    const getCatMedian = (k) => {
+      const found = rawBreakdown?.items?.find?.(it => it.key === k);
+      return Math.max(0, Number(found?.median || 0));
+    };
+    const rawUser = getCatMedian('user');
+    const rawAsst = getCatMedian('assistant');
+    const rawMessages = rawUser + rawAsst;
+    const rawTools = getCatMedian('tools');
+    const rawDefs = getCatMedian('definitions');
+    const rawSystem = getCatMedian('system');
+    const rawSkills = getCatMedian('skills');
+    const rawThinking = getCatMedian('thinking') + getCatMedian('summaries');
+    const attMid = effSession?.attachmentTotal
+      ? Math.round(((Number(effSession.attachmentTotal.low || 0)) + (Number(effSession.attachmentTotal.high || 0))) / 2)
+      : 0;
+
+    const rawBuckets = [
+      { key: 'messages', label: t('ctxPop.cat.messages'), color: '#3B82F6', raw: rawMessages },
+      { key: 'tools', label: t('ctxPop.cat.tools'), color: '#F97316', raw: rawTools },
+      { key: 'definitions', label: t('ctxPop.cat.definitions'), color: '#10B981', raw: rawDefs },
+      { key: 'system', label: t('ctxPop.cat.system'), color: '#EAB308', raw: rawSystem },
+      { key: 'thinking', label: t('ctxPop.cat.thinking'), color: '#A855F7', raw: rawThinking },
+      { key: 'attachments', label: t('ctxPop.cat.attachments'), color: '#EC4899', raw: attMid }
+    ].filter(b => b.raw > 0);
+
+    const sumRaw = rawBuckets.reduce((s, b) => s + b.raw, 0);
+    const effectiveUsed = usedTokens !== null ? usedTokens : sumRaw;
+    const windowDenom = limitTokens || Math.max(1, effectiveUsed);
+
+    const segments = [];
+    if (sumRaw > 0 && effectiveUsed > 0) {
+      // 若本地估算总和超出服务端实报，按比例收敛；若低于实报，差额归入协议/未归类开销
+      const scale = sumRaw > effectiveUsed ? (effectiveUsed / sumRaw) : 1;
+      let allocated = 0;
+      for (const b of rawBuckets) {
+        const tok = Math.round(b.raw * scale);
+        if (tok <= 0) continue;
+        allocated += tok;
+        segments.push({
+          key: b.key,
+          label: b.label,
+          color: b.color,
+          tokens: tok,
+          windowPct: Math.min(100, (tok / windowDenom) * 100)
+        });
+      }
+      const residual = effectiveUsed - allocated;
+      if (residual > Math.max(256, effectiveUsed * 0.015)) {
+        segments.push({
+          key: 'overhead',
+          label: t('ctxPop.cat.overhead'),
+          color: '#64748B',
+          tokens: residual,
+          windowPct: Math.min(100, (residual / windowDenom) * 100)
+        });
+      }
+    } else if (effectiveUsed > 0) {
+      segments.push({
+        key: 'messages',
+        label: t('ctxPop.cat.messages'),
+        color: '#3B82F6',
+        tokens: effectiveUsed,
+        windowPct: Math.min(100, (effectiveUsed / windowDenom) * 100)
+      });
+    }
+
+    // 3A. 渲染 Claude 风格彩色分段横条
+    segTrack.replaceChildren();
+    if (segHint) {
+      segHint.hidden = true;
+      segHint.textContent = '';
+    }
+    for (const seg of segments) {
+      const piece = document.createElement('div');
+      piece.className = 'ctx-pop-seg-piece';
+      piece.setAttribute('data-pop-seg', seg.key);
+      piece.style.width = `${Math.max(0.8, Math.min(100, seg.windowPct)).toFixed(2)}%`;
+      piece.style.background = seg.color;
+      const pctText = seg.windowPct > 0 && seg.windowPct < 0.1 ? '<0.1%' : `${seg.windowPct.toFixed(1).replace(/\.0$/, '')}%`;
+      const summaryLine = `${seg.label} · ${formatClaudePopoverTokens(seg.tokens)} (${pctText})`;
+      piece.title = summaryLine;
+      piece.addEventListener('mouseenter', () => {
+        if (!segHint) return;
+        segHint.hidden = false;
+        segHint.textContent = summaryLine;
+      });
+      piece.addEventListener('mouseleave', () => {
+        if (!segHint) return;
+        segHint.hidden = true;
+      });
+      segTrack.appendChild(piece);
+    }
+
+    // 3B. 渲染多段彩色圆环模式
+    if (ringSvg && ringLegend) {
+      const r = 27;
+      const circ = 2 * Math.PI * r;
+      const svgNodes = [];
+      const trackCircle = createSvgEl('circle', {
+        cx: '34', cy: '34', r: String(r), fill: 'none',
+        stroke: 'rgba(148,163,184,0.18)', 'stroke-width': '7.5'
+      });
+      if (trackCircle) svgNodes.push(trackCircle);
+
+      let arcOffset = 0;
+      for (const seg of segments) {
+        const ratio = Math.max(0, Math.min(1, seg.windowPct / 100));
+        const len = ratio * circ;
+        if (len <= 0.2) continue;
+        const arc = createSvgEl('circle', {
+          cx: '34', cy: '34', r: String(r), fill: 'none',
+          stroke: seg.color, 'stroke-width': '7.5',
+          'stroke-dasharray': `${Math.max(1.2, len - 1.2).toFixed(2)} ${circ.toFixed(2)}`,
+          'stroke-dashoffset': (-arcOffset).toFixed(2),
+          transform: 'rotate(-90 34 34)'
+        });
+        if (arc) svgNodes.push(arc);
+        arcOffset += len;
+      }
+      if (typeof ringSvg.replaceChildren === 'function') ringSvg.replaceChildren();
+      else ringSvg.innerHTML = '';
+      for (const node of svgNodes) {
+        ringSvg.appendChild?.(node);
+      }
+      if (ringCenter) ringCenter.textContent = displayPctInt !== null ? `${displayPctInt}%` : '—';
+
+      ringLegend.replaceChildren();
+      const topLegendSegs = segments.slice().sort((a, b) => b.tokens - a.tokens).slice(0, 3);
+      if (limitTokens && effectiveUsed < limitTokens) {
+        topLegendSegs.push({
+          key: 'free',
+          label: t('ctxPop.cat.free'),
+          color: 'rgba(148,163,184,0.38)',
+          tokens: Math.max(0, limitTokens - effectiveUsed),
+          windowPct: Math.max(0, ((limitTokens - effectiveUsed) / limitTokens) * 100)
+        });
+      }
+      for (const item of topLegendSegs) {
+        const row = document.createElement('div');
+        row.className = 'ctx-pop-ring-leg-row';
+        const left = document.createElement('span');
+        left.className = 'ctx-pop-ring-leg-left';
+        const dot = document.createElement('i');
+        dot.className = 'ctx-pop-swatch';
+        dot.style.background = item.color;
+        const lbl = document.createElement('span');
+        lbl.textContent = item.label;
+        left.appendChild(dot);
+        left.appendChild(lbl);
+        const right = document.createElement('span');
+        right.textContent = `${formatClaudePopoverTokens(item.tokens)}`;
+        row.appendChild(left);
+        row.appendChild(right);
+        ringLegend.appendChild(row);
+      }
+    }
+
+    // 4. 自动压缩距离与一键压缩按钮状态
+    const effAutoCompactPct = (typeof autoCompactThreshold === 'number' && autoCompactThreshold >= 50 && autoCompactThreshold <= 99)
+      ? autoCompactThreshold
+      : 85;
+    const compactThresholdTokens = limitTokens ? Math.round(limitTokens * (effAutoCompactPct / 100)) : null;
+    if (autoCompactEl) {
+      if (isCompacting) {
+        autoCompactEl.textContent = t('ctxPop.compactingStatus');
+      } else if (usedTokens !== null && compactThresholdTokens !== null) {
+        const untilCompact = compactThresholdTokens - usedTokens;
+        if (untilCompact > 0) {
+          autoCompactEl.textContent = t('ctxPop.untilCompact', { val: formatClaudePopoverTokens(untilCompact) });
+        } else {
+          autoCompactEl.textContent = t('ctxPop.atCompactThreshold');
+        }
+      } else if (usedTokens !== null && limitTokens !== null) {
+        autoCompactEl.textContent = t('ctxPop.remainingBudget', { val: formatClaudePopoverTokens(Math.max(0, limitTokens - usedTokens)) });
+      } else {
+        autoCompactEl.textContent = t('ctxPop.waitCapacity');
+      }
+    }
+    if (compactBtn) {
+      const busyNow = isCompacting || (typeof hasActiveCompactionOrGeneration === 'function' && hasActiveCompactionOrGeneration());
+      compactBtn.disabled = Boolean(busyNow || !state.route);
+      compactBtn.textContent = isCompacting ? t('ctxPop.compactingBtn') : t('ctxPop.compactBtn');
+    }
+
+    // 5. 更新时间戳文案
+    if (updatedTextEl && !state.scanBusy) {
+      const scannedAt = Number(state.scan?.scannedAt || 0);
+      const elapsedSec = scannedAt > 0 ? Math.max(0, Math.floor((Date.now() - scannedAt) / 1000)) : 0;
+      if (!scannedAt || elapsedSec < 45) {
+        updatedTextEl.textContent = t('ctxPop.updatedJustNow');
+      } else if (elapsedSec < 3600) {
+        const mins = Math.max(1, Math.floor(elapsedSec / 60));
+        const unit = currentPanelLanguage === 'en' ? `${mins}m` : `${mins} 分钟`;
+        updatedTextEl.textContent = t('ctxPop.updatedAgo', { t: unit });
+      } else {
+        const hrs = Math.max(1, Math.floor(elapsedSec / 3600));
+        const unit = currentPanelLanguage === 'en' ? `${hrs}h` : `${hrs} 小时`;
+        updatedTextEl.textContent = t('ctxPop.updatedAgo', { t: unit });
+      }
+    }
+
+    // 6. 渲染可展开的 Claude /context 详细构成列表（含用户输入/助手回复拆分、Skills、自动压缩缓冲预留与剩余空间）
+    const isBreakdownOpen = Boolean(state.ctxPopoverBreakdownOpen);
+    tip.setAttribute('data-breakdown-open', isBreakdownOpen ? 'true' : 'false');
+    if (breakdownDrawer) breakdownDrawer.hidden = !isBreakdownOpen;
+    if (breakdownBtn) breakdownBtn.setAttribute('aria-expanded', isBreakdownOpen ? 'true' : 'false');
+    if (breakdownBtnLbl) {
+      breakdownBtnLbl.textContent = t(isBreakdownOpen ? 'ctxPop.hideBreakdown' : 'ctxPop.seeBreakdown');
+    }
+    if (breakdownList && isBreakdownOpen) {
+      breakdownList.replaceChildren();
+      const detailRows = [];
+      const scaleFactor = (sumRaw > 0 && effectiveUsed > 0 && sumRaw > effectiveUsed) ? (effectiveUsed / sumRaw) : 1;
+      const pushDetail = (key, label, color, tok) => {
+        if (!(tok > 0)) return;
+        const pctW = windowDenom > 0 ? (tok / windowDenom) * 100 : 0;
+        detailRows.push({ key, label, color, tokens: Math.round(tok), pctW });
+      };
+      pushDetail('system', t('ctxPop.cat.system'), '#EAB308', rawSystem * scaleFactor);
+      if (rawSkills > 0) pushDetail('skills', t('ctxPop.cat.skills'), '#14B8A6', rawSkills * scaleFactor);
+      pushDetail('definitions', t('ctxPop.cat.definitions'), '#10B981', rawDefs * scaleFactor);
+      pushDetail('user', t('ctxPop.cat.user'), '#60A5FA', rawUser * scaleFactor);
+      pushDetail('assistant', t('ctxPop.cat.assistant'), '#3B82F6', rawAsst * scaleFactor);
+      pushDetail('tools', t('ctxPop.cat.tools'), '#F97316', rawTools * scaleFactor);
+      pushDetail('thinking', t('ctxPop.cat.thinking'), '#A855F7', rawThinking * scaleFactor);
+      pushDetail('attachments', t('ctxPop.cat.attachments'), '#EC4899', attMid * scaleFactor);
+      const overheadSeg = segments.find(s => s.key === 'overhead');
+      if (overheadSeg) pushDetail('overhead', overheadSeg.label, '#64748B', overheadSeg.tokens);
+      if (!detailRows.length && effectiveUsed > 0) {
+        pushDetail('messages', t('ctxPop.cat.messages'), '#3B82F6', effectiveUsed);
+      }
+
+      if (limitTokens && limitTokens > effectiveUsed) {
+        const bufferTokens = compactThresholdTokens ? Math.max(0, limitTokens - compactThresholdTokens) : 0;
+        const freeUsable = Math.max(0, limitTokens - effectiveUsed - bufferTokens);
+        if (freeUsable > 0) {
+          pushDetail('free', t('ctxPop.cat.free'), 'rgba(148,163,184,0.45)', freeUsable);
+        }
+        if (bufferTokens > 0 && effectiveUsed < limitTokens) {
+          pushDetail('compactBuffer', t('ctxPop.cat.compactBuffer'), 'rgba(250,204,21,0.45)', Math.min(bufferTokens, limitTokens - effectiveUsed));
+        }
+      }
+
+      for (const r of detailRows) {
+        const row = document.createElement('div');
+        row.className = 'ctx-pop-bk-row';
+        row.setAttribute('data-pop-bk-cat', r.key);
+        const left = document.createElement('span');
+        left.className = 'ctx-pop-bk-left';
+        const sw = document.createElement('i');
+        sw.className = 'ctx-pop-swatch';
+        sw.style.background = r.color;
+        const nm = document.createElement('span');
+        nm.textContent = r.label;
+        left.appendChild(sw);
+        left.appendChild(nm);
+        const right = document.createElement('span');
+        right.className = 'ctx-pop-bk-right';
+        const pctStr = r.pctW > 0 && r.pctW < 0.1 ? '<0.1%' : `${r.pctW.toFixed(1).replace(/\.0$/, '')}%`;
+        right.textContent = `${formatClaudePopoverTokens(r.tokens)} · ${pctStr}`;
+        row.appendChild(left);
+        row.appendChild(right);
+        breakdownList.appendChild(row);
+      }
+    }
   }
 
   function stopLiveWaitTickTimer() {
@@ -23542,7 +24070,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (limitSourceEl) {
       if (limitVal) {
         limitSourceEl.hidden = false;
-        limitSourceEl.textContent = isHostConfirmedWindow ? '宿主确认窗口' : '插件配置预算';
+        limitSourceEl.textContent = isHostConfirmedWindow ? '客户端实际窗口' : '自定义设置上限';
       } else {
         limitSourceEl.hidden = true;
         limitSourceEl.textContent = '';
@@ -27997,9 +28525,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const tipModel = view.currentModel?.productLabel || t('quota.current.unmatched');
       const matchedPoolObj = matchedPoolObjTop;
       const reasonMap = {
-        tighter_window: currentPanelLanguage === 'en' ? 'tightest window' : (currentPanelLanguage === 'zh-TW' ? '最緊縮視窗優先' : '最紧缩窗口优先'),
-        tie_window: currentPanelLanguage === 'en' ? '5h priority on tie' : (currentPanelLanguage === 'zh-TW' ? '同餘量優先短視窗' : '同余量优先短窗口'),
-        single_window: currentPanelLanguage === 'en' ? 'single window' : (currentPanelLanguage === 'zh-TW' ? '單一限額視窗' : '单一限额窗口'),
+        tighter_window: currentPanelLanguage === 'en' ? 'tightest window' : (currentPanelLanguage === 'zh-TW' ? '最少餘量優先' : '最少余量优先'),
+        tie_window: currentPanelLanguage === 'en' ? '5h priority on tie' : (currentPanelLanguage === 'zh-TW' ? '餘量相同優先顯示 5h' : '余量相同优先显示 5h'),
+        single_window: currentPanelLanguage === 'en' ? 'single window' : (currentPanelLanguage === 'zh-TW' ? '單一週期額度' : '单一周期额度'),
         user_5h: t('quota.modeTag.5h'),
         user_weekly: t('quota.modeTag.weekly')
       };
@@ -29433,7 +29961,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         } else if (kaReqs > 0) {
           noteEl.textContent = t('accounts.filterKeepaliveNote', { reqs: kaReqs, tok: formatTokensK(kaTok) });
         } else {
-          noteEl.textContent = isEn ? 'Isolated account ledger (zero cross-account mixing).' : (isTw ? '單帳號獨立帳本（零跨號混算）。' : '单账号独立账本（零跨号混算）。');
+          noteEl.textContent = isEn ? 'Isolated account ledger (zero cross-account mixing).' : (isTw ? '僅統計此帳號用量（不與其他帳號混算）。' : '仅统计该账号用量（不与其他账号混算）。');
         }
       } else {
         const attrCount = Object.keys(usageMap).length;

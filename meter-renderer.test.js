@@ -1926,7 +1926,7 @@ test('产品级偏好、旧档位同值直显与异值冲突迁移、预设 512K
     used: 1000
   }, cascadeConfigs);
   await h.flush();
-  assert.equal(h.elements.get('ctx-card-observed-budget').textContent, '尚未观测');
+  assert.equal(h.elements.get('ctx-card-observed-budget').textContent, '发消息后确认');
   assert.equal(h.elements.get('ctx-card-observed-speed').children[0]?.textContent, '暂无实测数据');
 
   api.dispose();
@@ -11242,5 +11242,75 @@ test('01 批回归：对调标签顺序、唯一 speed-line-empty ID 与真实�
     assert.equal(hCold.el('speed-range-7d').classList.contains('active'), false);
   } finally {
     hCold.api.dispose();
+  }
+});
+
+test('Claude 风格独立上下文悬浮窗：与额度菜单解耦、横条/圆环双视图、自动压缩距离与详细构成展开', async () => {
+  const richSession = {
+    groups: {
+      system: { chars: 40000, low: 12000, high: 16000 },
+      definitions: { chars: 110000, low: 32000, high: 40000 },
+      user: { chars: 200000, low: 60000, high: 80000 },
+      assistant: { chars: 450000, low: 140000, high: 180000 },
+      tools: { chars: 380000, low: 110000, high: 140000 },
+      thinking: { chars: 90000, low: 25000, high: 35000 },
+      summaries: core.empty()
+    },
+    total: { chars: 1270000, low: 379000, high: 491000 },
+    attachmentTotal: core.empty(),
+    attachments: [],
+    unknownFiles: 0,
+    steps: 24,
+    userMessages: 5,
+    assistantMessages: 6
+  };
+  const h = harness(richSession);
+  h.finishScan();
+  h.pending[0].resolve(response({
+    usage: { inputTokens: 558100, outputTokens: 2100 },
+    chatStartMetadata: { contextWindowMetadata: { maxContextTokens: 1000000 } }
+  }));
+  await h.flush();
+
+  try {
+    const badge = h.elements.get('badge');
+    const bQuota = h.elements.get('badge-quota');
+    const om = h.elements.get('overflow-menu');
+    const tip = h.elements.get('context-tooltip');
+
+    // 1. 常规浮层模式下，悬停 #badge 仅展开专属上下文悬浮窗，绝不同时弹出 #overflow-menu
+    badge.trigger('mouseenter');
+    assert.equal(tip.getAttribute('data-visible'), 'true');
+    assert.equal(om.hidden, true, '悬停上下文圆环时禁止弹出通用 overflow-menu');
+
+    // 2. 验证 Claude 风格头部摘要、分段横条与自动压缩余量 (85% * 1M = 850K, 850K - 560.2K = 289.8K)
+    assert.equal(h.elements.get('ctx-pop-usage-summary').textContent, '560.2K / 1M (56%)');
+    assert.ok(h.elements.get('ctx-pop-seg-track').children.length >= 4, '彩色分段横条应渲染多类上下文色块');
+    assert.match(h.elements.get('ctx-pop-autocompact-text').textContent, /289\.8K/);
+
+    // 3. 切换为「圆环」形式，验证多段圆环 SVG 与图例渲染
+    h.elements.get('ctx-pop-mode-ring').click();
+    assert.equal(tip.getAttribute('data-visual-mode'), 'ring');
+    assert.equal(h.elements.get('ctx-pop-bar-wrap').hidden, true);
+    assert.equal(h.elements.get('ctx-pop-ring-wrap').hidden, false);
+    assert.equal(h.elements.get('ctx-pop-ring-center').textContent, '56%');
+    assert.ok(h.elements.get('ctx-pop-ring-svg').children.length >= 4, '圆环模式应生成背景轨道与多段彩色圆弧');
+    assert.ok(h.elements.get('ctx-pop-ring-legend').children.length >= 3, '圆环右侧应展示核心分类与剩余空间图例');
+
+    // 4. 点击「查看详细构成」展开内联明细表（含系统提示、MCP 工具、用户输入、助手回复、剩余空间与自动压缩预留）
+    assert.equal(h.elements.get('ctx-pop-breakdown-drawer').hidden, true);
+    h.elements.get('ctx-pop-breakdown-btn').click();
+    assert.equal(h.elements.get('ctx-pop-breakdown-drawer').hidden, false);
+    assert.ok(h.elements.get('ctx-pop-breakdown-list').children.length >= 6);
+
+    // 5. 常规模式下悬停 #badge-quota 不弹出 #overflow-menu，右键/键盘触发直接打开额度面板
+    badge.trigger('mouseleave');
+    assert.equal(tip.getAttribute('data-visible'), 'false');
+    bQuota.trigger('mouseenter');
+    assert.equal(om.hidden, true, '常规模式下悬停模型额度图标不再混弹通用菜单');
+    bQuota.click();
+    assert.equal(h.elements.get('panel-quota').hidden, false, '点击模型额度图标可打开模型额度看板');
+  } finally {
+    h.sandbox.__AGContextMeter.dispose();
   }
 });

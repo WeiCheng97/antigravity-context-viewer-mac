@@ -157,15 +157,15 @@ test('ELV-91 1: 原截图长等待案例独立复算与木桶规则回归（TTFT
   assert.equal(res.ttftFormatted, '2 分 19 秒');
   assert.equal(res.speedColor, '#EF4444');
   assert.equal(res.badge.color, '#DC2626');
-  assert.equal(res.speedShortTitle, '漫长煎熬 · 后续极快');
-  assert.match(res.comment, /等得花都谢了/);
+  assert.equal(res.speedShortTitle, '等待超 1 分钟 · 后续极快');
+  assert.match(res.comment, /一分多钟/);
   assert.match(res.comment, /2 分 19 秒/);
   assert.match(res.comment, /97\.6%/);
   assert.match(res.comment, /129\.6 tok\/s/);
   assert.equal(res.stability.isStable, false);
   assert.doesNotMatch(res.subLabel, /输出平稳/);
 
-  // 流式阶段正在进行时同样不得给纯好评，主标题为 漫长煎熬 · 后续极快 且警示红 #EF4444
+  // 流式阶段正在进行时同样不得给纯好评，主标题为 等待超 1 分钟 · 后续极快 且警示红 #EF4444
   const streamingRes = core.evaluateGenerationExperience({
     phase: 'streaming',
     ttftSec: 138.65,
@@ -175,45 +175,45 @@ test('ELV-91 1: 原截图长等待案例独立复算与木桶规则回归（TTFT
     outputTokens: 433
   }, 'zh-CN');
   assert.equal(streamingRes.badge.color, '#EF4444');
-  assert.equal(streamingRes.badge.text, '漫长煎熬 · 后续极快');
+  assert.equal(streamingRes.badge.text, '等待超 1 分钟 · 后续极快');
 });
 
 test('ELV-91 2: 四维分档精确边界（1/10/30/80/180/300 tok/s, TTFT 600s, 总时长 3600s, E 小数边界）', () => {
   // 纯流式 7 档左闭右开边界
-  assert.equal(core.classifyStreamSpeedTier(0.6).title, '彻底停滞');
+  assert.equal(core.classifyStreamSpeedTier(0.6).title, '几乎卡住');
   assert.equal(core.classifyStreamSpeedTier(0.6).color, '#DC2626');
-  assert.match(core.classifyStreamSpeedTier(0.6).comment, /Claude.*Codex.*豆包/);
+  assert.match(core.classifyStreamSpeedTier(0.6).comment, /检查网络|换个模型/);
   assert.doesNotMatch(core.classifyStreamSpeedTier(0.6).comment, /OpenAI/);
-  assert.match(core.classifyTtftTier(360, 'zh-CN').comment, /Claude.*Codex.*豆包/);
-  assert.match(core.classifyTtftTier(700, 'en').comment, /Claude.*Codex.*Doubao/);
-  assert.match(core.classifyEfficiencyGrade(10, 'zh-TW').comment, /Claude.*Codex.*豆包/);
-  assert.equal(core.classifyStreamSpeedTier(1.0).title, '濒临卡死');
-  assert.match(core.classifyStreamSpeedTier(5.0).comment, /慢得批爆/);
-  assert.equal(core.classifyStreamSpeedTier(10.0).title, '慢于阅读');
-  assert.equal(core.classifyStreamSpeedTier(30.0).title, '流畅跟读');
-  assert.equal(core.classifyStreamSpeedTier(80.0).title, '高速输出');
-  assert.equal(core.classifyStreamSpeedTier(180.0).title, '疾速刷屏');
-  assert.equal(core.classifyStreamSpeedTier(300.0).title, '瞬时爆发');
+  assert.match(core.classifyTtftTier(360, 'zh-CN').comment, /换个模型/);
+  assert.match(core.classifyTtftTier(700, 'en').comment, /switching models/);
+  assert.match(core.classifyEfficiencyGrade(10, 'zh-TW').comment, /檢查網路|換個模型/);
+  assert.equal(core.classifyStreamSpeedTier(1.0).title, '非常慢');
+  assert.match(core.classifyStreamSpeedTier(5.0).comment, /吐字非常慢/);
+  assert.equal(core.classifyStreamSpeedTier(10.0).title, '偏慢');
+  assert.equal(core.classifyStreamSpeedTier(30.0).title, '流畅');
+  assert.equal(core.classifyStreamSpeedTier(80.0).title, '很快');
+  assert.equal(core.classifyStreamSpeedTier(180.0).title, '飞快');
+  assert.equal(core.classifyStreamSpeedTier(300.0).title, '瞬间出完');
   assert.equal(core.classifyStreamSpeedTier(315.2).color, '#8B5CF6');
 
-  // TTFT 7 档及恰好 600s 归世纪等待
-  assert.equal(core.classifyTtftTier(0.9).title, '秒回响应');
-  assert.equal(core.classifyTtftTier(1.0).title, '正常等待');
-  assert.equal(core.classifyTtftTier(10.0).title, '思考较久');
-  assert.equal(core.classifyTtftTier(30.0).title, '明显迟缓');
-  assert.equal(core.classifyTtftTier(60.0).title, '漫长煎熬');
-  assert.equal(core.classifyTtftTier(300.0).title, '极度漫长');
-  assert.equal(core.classifyTtftTier(600.0).title, '世纪等待');
+  // TTFT 7 档及恰好 600s 归等待超 10 分钟
+  assert.equal(core.classifyTtftTier(0.9).title, '秒回');
+  assert.equal(core.classifyTtftTier(1.0).title, '正常响应');
+  assert.equal(core.classifyTtftTier(10.0).title, '思考稍久');
+  assert.equal(core.classifyTtftTier(30.0).title, '等待偏久');
+  assert.equal(core.classifyTtftTier(60.0).title, '等待超 1 分钟');
+  assert.equal(core.classifyTtftTier(300.0).title, '等待过久');
+  assert.equal(core.classifyTtftTier(600.0).title, '等待超 10 分钟');
   assert.equal(core.classifyTtftTier(600.0).color, '#DC2626');
 
-  // 总耗时 7 档及恰好 3600s 归跨时鏖战
-  assert.equal(core.classifyDurationTier(4.9).title, '瞬时完成');
-  assert.equal(core.classifyDurationTier(5.0).title, '常规耗时');
-  assert.equal(core.classifyDurationTier(30.0).title, '深度处理');
-  assert.equal(core.classifyDurationTier(120.0).title, '长程运行');
-  assert.equal(core.classifyDurationTier(600.0).title, '重度攻坚');
-  assert.equal(core.classifyDurationTier(1800.0).title, '超长耐久');
-  assert.equal(core.classifyDurationTier(3600.0).title, '跨时鏖战');
+  // 总耗时 7 档及恰好 3600s 归超过 1 小时
+  assert.equal(core.classifyDurationTier(4.9).title, '几秒搞定');
+  assert.equal(core.classifyDurationTier(5.0).title, '正常耗时');
+  assert.equal(core.classifyDurationTier(30.0).title, '耗时稍长');
+  assert.equal(core.classifyDurationTier(120.0).title, '耗时较长');
+  assert.equal(core.classifyDurationTier(600.0).title, '长任务运行');
+  assert.equal(core.classifyDurationTier(1800.0).title, '超长任务');
+  assert.equal(core.classifyDurationTier(3600.0).title, '超过 1 小时');
 
   // E 小数连续值边界 [90,100], [75,90), [60,75), [40,60), [20,40), [0,20)
   assert.equal(core.classifyEfficiencyGrade(90.0).grade, 'S');
@@ -239,7 +239,7 @@ test('ELV-91 3: 人性化分秒舍入进位、真实体量调节核对与典型�
   // 仍在等待首字 360 秒 (6 分钟)：5-10 分钟档深红 #DC2626，按真实时长表达绝不误说快十分钟
   const wait360 = core.evaluateGenerationExperience({ phase: 'waiting', elapsedSec: 360 }, 'zh-CN');
   assert.equal(wait360.badge.color, '#DC2626');
-  assert.equal(wait360.shortTitle, '极度漫长');
+  assert.equal(wait360.shortTitle, '等待过久');
   assert.match(wait360.comment, /6 分 0 秒/);
   assert.doesNotMatch(wait360.comment, /快十分钟/);
   assert.equal(wait360.subLabel, '首字未达 · 计时中');
@@ -252,8 +252,8 @@ test('ELV-91 3: 人性化分秒舍入进位、真实体量调节核对与典型�
   // TTFT 0.8s, 流速 5.0 tok/s
   const slowStream = core.evaluateGenerationExperience({ phase: 'streaming', ttftSec: 0.8, streamingSec: 12, streamSpeed: 5.0, outputTokens: 60 }, 'zh-CN');
   assert.equal(slowStream.badge.color, '#EF4444');
-  assert.equal(slowStream.shortTitle, '濒临卡死');
-  assert.match(slowStream.comment, /慢得批爆/);
+  assert.equal(slowStream.shortTitle, '非常慢');
+  assert.match(slowStream.comment, /吐字非常慢/);
 
   // TTFT 0.9s, 流速 80.0 tok/s 且具备 16 块均匀间隔采样 -> 允许显示输出平稳
   const smoothEven = core.evaluateGenerationExperience({
@@ -266,7 +266,7 @@ test('ELV-91 3: 人性化分秒舍入进位、真实体量调节核对与典型�
     chunkIntervalsMs: Array(15).fill(310)
   }, 'zh-CN');
   assert.equal(smoothEven.badge.color, '#3B82F6');
-  assert.equal(smoothEven.shortTitle, '高速输出');
+  assert.equal(smoothEven.shortTitle, '很快');
   assert.equal(smoothEven.stability.isStable, true);
   assert.match(smoothEven.subLabel, /输出平稳/);
 
@@ -352,7 +352,7 @@ test('ELV-91 5: UI 面板三阶段展示、闪电颜色联动、最新卡片/时
     assert.equal(sp.badgeColor, '#DC2626');
     assert.equal(sp.boltColor, '#DC2626');
     assert.equal(sp.summaryBoltColor, '#DC2626');
-    assert.match(sp.badgeText, /极度漫长/);
+    assert.match(sp.badgeText, /等待过久/);
     assert.match(sp.subLabel, /首字未达/);
 
     // 2. 阶段三完成：原截图场景 E=11.6 F 级 + 展开拆解核对规则版本

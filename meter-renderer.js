@@ -1813,16 +1813,17 @@
       display: inline-flex !important;
     }
 
-    /* 上下文悬停信息气泡（严格还原参考图三层结构） */
+    /* 上下文圆环专属悬浮窗（Claude 风格独立交互卡片 · 支持横条与圆环双视图） */
     #context-tooltip {
+      box-sizing: border-box;
       position: fixed;
       top: 0;
       left: 0;
-      z-index: 2147483600;
-      min-width: 166px;
-      max-width: 268px;
-      padding: 9px 13px;
-      border-radius: 10px;
+      z-index: 2147483646;
+      width: 328px;
+      max-width: calc(100vw - 16px);
+      padding: 13px 15px;
+      border-radius: 14px;
       border: 1px solid var(--ag-float-border);
       background: var(--ag-float-bg);
       color: var(--ag-text-primary);
@@ -1831,14 +1832,402 @@
       opacity: 0;
       visibility: hidden;
       transform: translateY(2px);
-      transition: opacity .12s ease, transform .12s ease, visibility .12s ease;
+      transition: opacity .14s ease, transform .14s ease, visibility .14s ease;
       font-variant-numeric: tabular-nums;
+    }
+
+    #context-tooltip::before {
+      content: '';
+      position: absolute;
+      left: -8px;
+      right: -8px;
+      top: -14px;
+      height: 16px;
+      background: transparent;
+    }
+
+    #context-tooltip[data-placement="top"]::before {
+      top: auto;
+      bottom: -14px;
     }
 
     #context-tooltip[data-visible="true"] {
       opacity: 1;
       visibility: visible;
       transform: none;
+      pointer-events: auto;
+    }
+
+    .ctx-pop-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ctx-pop-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+
+    .ctx-pop-title {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ag-text-secondary);
+      letter-spacing: 0.01em;
+    }
+
+    .ctx-pop-header:hover .ctx-pop-title,
+    .ctx-pop-header:hover .ctx-pop-usage,
+    .ctx-pop-header:hover .ctx-pop-chevron {
+      color: var(--ag-text-primary);
+    }
+
+    .ctx-pop-header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ag-text-secondary);
+    }
+
+    .ctx-pop-chevron {
+      font-size: 15px;
+      line-height: 1;
+      opacity: 0.72;
+      transition: transform .14s ease, opacity .14s ease;
+    }
+
+    .ctx-pop-header:hover .ctx-pop-chevron {
+      transform: translateX(1.5px);
+      opacity: 1;
+    }
+
+    .ctx-pop-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ctx-pop-bar-wrap[hidden],
+    .ctx-pop-ring-wrap[hidden],
+    .ctx-pop-seg-hint[hidden],
+    .ctx-pop-breakdown-drawer[hidden] {
+      display: none !important;
+    }
+
+    .ctx-pop-seg-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      display: flex;
+      align-items: stretch;
+      gap: 1.5px;
+      overflow: hidden;
+    }
+
+    :host([data-theme="light"]) .ctx-pop-seg-track {
+      background: rgba(15, 23, 42, 0.09);
+    }
+
+    .ctx-pop-seg-piece {
+      height: 100%;
+      border-radius: 999px;
+      min-width: 3px;
+      transition: width .22s ease, opacity .14s ease, filter .14s ease;
+      cursor: pointer;
+    }
+
+    .ctx-pop-seg-piece:hover {
+      filter: brightness(1.16);
+    }
+
+    .ctx-pop-seg-hint {
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--ag-text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ctx-pop-ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 2px 0;
+    }
+
+    .ctx-pop-ring-box {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ctx-pop-ring-svg {
+      display: block;
+      width: 68px;
+      height: 68px;
+    }
+
+    .ctx-pop-ring-center {
+      position: absolute;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ag-text-primary);
+      pointer-events: none;
+    }
+
+    .ctx-pop-ring-legend {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ctx-pop-ring-leg-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      line-height: 1.3;
+      color: var(--ag-text-secondary);
+    }
+
+    .ctx-pop-ring-leg-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ctx-pop-swatch {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
+    .ctx-pop-compact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 1px;
+    }
+
+    .ctx-pop-autocompact {
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: var(--ag-text-secondary);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    :host([data-occupancy="warn"]) .ctx-pop-autocompact {
+      color: var(--ag-ring-warn);
+    }
+
+    :host([data-occupancy="danger"]) .ctx-pop-autocompact {
+      color: var(--ag-ring-danger);
+    }
+
+    .ctx-pop-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--ag-text-primary);
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12px;
+      line-height: 1.25;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background .14s ease, border-color .14s ease, opacity .14s ease;
+    }
+
+    .ctx-pop-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .ctx-pop-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    :host([data-theme="light"]) .ctx-pop-btn {
+      border-color: rgba(15, 23, 42, 0.10);
+      background: rgba(15, 23, 42, 0.055);
+      color: #1e293b;
+    }
+
+    :host([data-theme="light"]) .ctx-pop-btn:hover:not(:disabled) {
+      background: rgba(15, 23, 42, 0.10);
+      border-color: rgba(15, 23, 42, 0.18);
+    }
+
+    .ctx-pop-updated {
+      width: 100%;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: transparent;
+      color: var(--ag-text-muted);
+      font-size: 11.5px;
+      line-height: 1.35;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: color .14s ease;
+    }
+
+    .ctx-pop-updated:hover {
+      color: var(--ag-text-secondary);
+    }
+
+    .ctx-pop-divider {
+      height: 1px;
+      width: 100%;
+      background: var(--ag-border-subtle, rgba(255, 255, 255, 0.08));
+      margin: 1px 0;
+    }
+
+    .ctx-pop-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ctx-pop-mode-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 7px;
+      background: rgba(148, 163, 184, 0.10);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      gap: 2px;
+    }
+
+    .ctx-pop-mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ag-text-muted);
+      font-size: 11px;
+      line-height: 1.2;
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background .12s ease, color .12s ease;
+    }
+
+    .ctx-pop-mode-btn.active {
+      background: rgba(255, 255, 255, 0.13);
+      color: var(--ag-text-primary);
+      font-weight: 600;
+    }
+
+    :host([data-theme="light"]) .ctx-pop-mode-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .ctx-pop-breakdown-drawer {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--ag-border-subtle, rgba(255, 255, 255, 0.08));
+    }
+
+    .ctx-pop-breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .ctx-pop-bk-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      padding: 2px 3px;
+      border-radius: 5px;
+    }
+
+    .ctx-pop-bk-row:hover {
+      background: rgba(148, 163, 184, 0.08);
+    }
+
+    .ctx-pop-bk-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      color: var(--ag-text-secondary);
+    }
+
+    .ctx-pop-bk-right {
+      flex-shrink: 0;
+      color: var(--ag-text-primary);
+      font-weight: 500;
+    }
+
+    .ctx-pop-breakdown-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 2px;
+    }
+
+    .ctx-pop-link-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #60a5fa;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 2px 0;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .ctx-pop-link-btn:hover {
+      text-decoration: underline;
     }
 
     .ctx-tip-title {
@@ -16863,7 +17252,7 @@
 </button>
 
 <!-- 顶部基本单元 1: 上下文小圆环（与速度入口紧邻） -->
-<button id="badge" class="ag-unit ag-unit-ring" type="button" aria-label="会话与上下文统计" data-i18n-aria="badge.aria"
+<button id="badge" class="ag-unit ag-unit-ring" type="button" aria-label="当前对话与上下文用量" data-i18n-aria="badge.aria"
   aria-describedby="context-tooltip" aria-expanded="false">
   <span class="ag-ring-morph-wrap">
     <svg id="ring-svg" class="ring-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
@@ -16887,7 +17276,7 @@
 </button>
 
 <!-- 顶部基本单元 2: 输出速度 (tok/s) / 等待纯动效沙漏 -->
-<button id="badge-speed" class="ag-unit" type="button" aria-label="模型输出速度与耗时统计" data-i18n-aria="badge.speed.aria"
+<button id="badge-speed" class="ag-unit" type="button" aria-label="当前对话平均生成速度与耗时" data-i18n-aria="badge.speed.aria"
   aria-expanded="false">
   <span id="badge-speed-icon" class="speed-icon" aria-hidden="true">⚡</span>
   <span id="badge-speed-wait-svg" class="speed-wait-svg" hidden aria-hidden="true">
@@ -16905,7 +17294,7 @@
 </button>
 
 <!-- 顶部基本单元 3: 累计 Token 用量（细线统计图标） -->
-<button id="badge-tokens" class="ag-unit" type="button" aria-label="Token 用量一览" data-i18n-aria="badge.tokens.aria"
+<button id="badge-tokens" class="ag-unit" type="button" aria-label="Token 用量总览" data-i18n-aria="badge.tokens.aria"
   aria-expanded="false">
   <span class="token-fire-dot" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none"
       stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -16917,13 +17306,13 @@
 
 <!-- 顶部基本单元 4: 一键启动 CLI 模式 -->
 <button id="badge-cli" class="ag-unit" type="button" aria-label="启动 CLI" data-i18n-aria="badge.cli.aria"
-  title="一键启动 Antigravity CLI 终端并进入当前项目目录" data-i18n-title="badge.cli.title">
+  title="打开终端并在当前项目目录启动 Antigravity CLI" data-i18n-title="badge.cli.title">
   <span class="cli-icon" aria-hidden="true">&gt;_</span>
   <span id="cli-label">CLI</span>
 </button>
 
 <!-- 顶部基本单元 5: 窄屏溢出菜单按钮 -->
-<button id="badge-overflow" class="ag-unit" type="button" aria-label="更多统计指标" data-i18n-aria="badge.overflow.aria"
+<button id="badge-overflow" class="ag-unit" type="button" aria-label="更多统计入口" data-i18n-aria="badge.overflow.aria"
   aria-expanded="false">
   <svg class="overflow-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
     <circle cx="3.5" cy="8" r="1.25"></circle>
@@ -16949,11 +17338,69 @@
 <!-- CLI 启动反馈提示气泡 -->
 <div id="cli-launch-toast" hidden role="status" aria-live="polite"></div>
 
-<!-- 上下文圆环悬停/聚焦信息气泡（参考图三层结构） -->
-<div id="context-tooltip" role="tooltip" data-visible="false" data-placement="bottom">
-  <div id="ctx-tip-title" class="ctx-tip-title" data-i18n="tip.title.default">上下文窗口：</div>
-  <div id="ctx-tip-pct" class="ctx-tip-pct" data-i18n="tip.pct.notReady">数据尚未就绪</div>
-  <div id="ctx-tip-detail" class="ctx-tip-detail" data-i18n="tip.detail.loading">正在读取当前会话上下文用量…</div>
+<!-- 上下文圆环专属悬浮窗（Claude 风格独立交互卡片：支持横条/圆环双视图、一键 /compact 与详细构成展开，保留三层无障碍/单测文本节点） -->
+<div id="context-tooltip" role="dialog" aria-label="上下文窗口概览" data-i18n-aria="ctxPop.aria" data-visible="false"
+  data-placement="bottom" data-visual-mode="bar" data-breakdown-open="false">
+  <div id="ctx-tip-title" class="ctx-tip-title sr-only" data-i18n="tip.title.default">上下文窗口：</div>
+  <div id="ctx-tip-pct" class="ctx-tip-pct sr-only" data-i18n="tip.pct.notReady">正在准备数据</div>
+  <div id="ctx-tip-detail" class="ctx-tip-detail sr-only" data-i18n="tip.detail.loading">正在读取当前对话的上下文用量…</div>
+
+  <div id="ctx-hover-card" class="ctx-pop-card">
+    <button id="ctx-pop-header-btn" class="ctx-pop-header" type="button">
+      <span id="ctx-pop-title-text" class="ctx-pop-title" data-i18n="ctxPop.title">上下文窗口</span>
+      <span class="ctx-pop-header-right">
+        <span id="ctx-pop-usage-summary" class="ctx-pop-usage">—</span>
+        <span class="ctx-pop-chevron" aria-hidden="true">›</span>
+      </span>
+    </button>
+
+    <div id="ctx-pop-bar-wrap" class="ctx-pop-bar-wrap">
+      <div id="ctx-pop-seg-track" class="ctx-pop-seg-track"></div>
+      <div id="ctx-pop-seg-hover-hint" class="ctx-pop-seg-hint" hidden></div>
+    </div>
+
+    <div id="ctx-pop-ring-wrap" class="ctx-pop-ring-wrap" hidden>
+      <div class="ctx-pop-ring-box">
+        <svg id="ctx-pop-ring-svg" class="ctx-pop-ring-svg" viewBox="0 0 68 68" width="68" height="68"
+          aria-hidden="true"></svg>
+        <span id="ctx-pop-ring-center" class="ctx-pop-ring-center">--%</span>
+      </div>
+      <div id="ctx-pop-ring-legend" class="ctx-pop-ring-legend"></div>
+    </div>
+
+    <div class="ctx-pop-compact-row">
+      <span id="ctx-pop-autocompact-text" class="ctx-pop-autocompact">—</span>
+      <button id="ctx-pop-compact-btn" class="ctx-pop-btn ctx-pop-btn-compact" type="button"
+        data-i18n="ctxPop.compactBtn">压缩对话</button>
+    </div>
+
+    <button id="ctx-pop-updated-btn" class="ctx-pop-updated" type="button">
+      <span id="ctx-pop-updated-text" data-i18n="ctxPop.updatedJustNow">刚刚更新 · 发送消息后自动刷新</span>
+    </button>
+
+    <div class="ctx-pop-divider" role="separator"></div>
+
+    <div class="ctx-pop-footer">
+      <button id="ctx-pop-breakdown-btn" class="ctx-pop-btn ctx-pop-btn-breakdown" type="button" aria-expanded="false">
+        <span id="ctx-pop-breakdown-btn-label" data-i18n="ctxPop.seeBreakdown">查看详细构成</span>
+      </button>
+      <div id="ctx-pop-mode-switch" class="ctx-pop-mode-switch" role="group" aria-label="图表样式"
+        data-i18n-aria="ctxPop.modeAria">
+        <button id="ctx-pop-mode-bar" class="ctx-pop-mode-btn active" type="button" data-pop-mode="bar"
+          data-i18n="ctxPop.modeBar">横条</button>
+        <button id="ctx-pop-mode-ring" class="ctx-pop-mode-btn" type="button" data-pop-mode="ring"
+          data-i18n="ctxPop.modeRing">圆环</button>
+      </div>
+    </div>
+
+    <div id="ctx-pop-breakdown-drawer" class="ctx-pop-breakdown-drawer" hidden>
+      <div id="ctx-pop-breakdown-list" class="ctx-pop-breakdown-list"></div>
+      <div class="ctx-pop-breakdown-actions">
+        <button id="ctx-pop-open-inspector-btn" class="ctx-pop-link-btn" type="button"
+          data-i18n="ctxPop.openInspector">打开上下文内容拆解 ›</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- 紧凑面板切换选择器（悬停圆形入口或点击省略号展开） -->
@@ -16971,7 +17418,7 @@
   <button id="overflow-context-detail-btn" class="overflow-item" type="button" role="menuitem"
     data-picker-target="context_detail">
     <span class="overflow-item-label"><span class="overflow-item-dot" aria-hidden="true"></span><span>📈</span><span
-        data-i18n="overflow.contextDetail">上下文详情与历史</span></span>
+        data-i18n="overflow.contextDetail">上下文趋势与明细</span></span>
     <span id="overflow-context-detail-val" class="overflow-item-val">--</span>
   </button>
   <button id="overflow-speed-btn" class="overflow-item" type="button" role="menuitem" data-picker-target="speed">
@@ -16981,7 +17428,7 @@
   </button>
   <button id="overflow-tokens-btn" class="overflow-item" type="button" role="menuitem" data-picker-target="tokens">
     <span class="overflow-item-label"><span class="overflow-item-dot" aria-hidden="true"></span><span
-        class="token-fire-dot">📊</span><span data-i18n="overflow.tokens">Token 累计用量</span></span>
+        class="token-fire-dot">📊</span><span data-i18n="overflow.tokens">累计 Token 用量</span></span>
     <span id="overflow-tokens-val" class="overflow-item-val">--</span>
   </button>
   <button id="overflow-cache-btn" class="overflow-item" type="button" role="menuitem" data-picker-target="cache">
@@ -16991,7 +17438,7 @@
   </button>
   <button id="overflow-requests-btn" class="overflow-item" type="button" role="menuitem" data-picker-target="requests">
     <span class="overflow-item-label"><span class="overflow-item-dot" aria-hidden="true"></span><span>🧾</span><span
-        data-i18n="overflow.requests">实时请求明细</span></span>
+        data-i18n="overflow.requests">请求记录</span></span>
     <span id="overflow-requests-val" class="overflow-item-val">--</span>
   </button>
   <button id="overflow-cli-btn" class="overflow-item" type="button" role="menuitem" data-picker-target="cli">
@@ -17002,14 +17449,14 @@
   <button id="overflow-show-orb-btn" class="overflow-item" type="button" role="menuitem" data-picker-target="show_orb"
     hidden>
     <span class="overflow-item-label"><span class="overflow-item-dot" aria-hidden="true"></span><span>◎</span><span
-        data-i18n="overflow.showRadialOrb">显示悬浮圆球</span></span>
+        data-i18n="overflow.showRadialOrb">显示悬浮球</span></span>
     <span id="overflow-show-orb-val" class="overflow-item-val" data-i18n="overflow.showRadialOrbAction">恢复</span>
   </button>
 </div>
 
 <!-- 上下文悬浮进度圆环球（悬浮圆环模式专用，可自由拖拽并点击展开 360° 六瓣径向菜单） -->
-<button id="ctx-radial-orb" class="ctx-radial-orb" type="button" hidden aria-label="上下文悬浮圆环与快捷径向菜单"
-  data-i18n-aria="radial.orb.aria" title="点击展开或收起径向菜单 · 拖动调位 · 右键隐藏" data-i18n-title="radial.orb.title"
+<button id="ctx-radial-orb" class="ctx-radial-orb" type="button" hidden aria-label="上下文悬浮球与快捷菜单"
+  data-i18n-aria="radial.orb.aria" title="点击展开或收起菜单 · 拖动调整位置 · 右键隐藏" data-i18n-title="radial.orb.title"
   aria-expanded="false" data-orb-mode="idle" data-orb-tone="normal">
   <span class="ctx-orb-pulse" aria-hidden="true"></span>
   <svg class="ctx-orb-ring-svg" viewBox="0 0 46 46" aria-hidden="true">
@@ -17030,7 +17477,7 @@
 <!-- 上下文外向内虚化汇聚径向菜单层（双层槽-钮解耦 · 极坐标外向内汇聚 + 图标正向抵消旋转） -->
 <div id="ctx-radial-layer" class="ctx-radial-layer" hidden role="menu" aria-label="切换统计面板"
   data-i18n-aria="overflow.panelSwitcherAria" data-mode="floating" data-state="closed">
-  <button id="ctx-radial-center-close" class="ctx-radial-center-close" type="button" aria-label="收起径向菜单"
+  <button id="ctx-radial-center-close" class="ctx-radial-center-close" type="button" aria-label="收起快捷菜单"
     data-i18n-aria="radial.center.closeAria" title="点击或按 Esc 收起" data-i18n-title="radial.center.closeTitle">
     <svg class="ctx-radial-center-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
       stroke-width="1.9" stroke-linecap="round">
@@ -17088,18 +17535,18 @@
   </div>
   <div id="radial-slot-requests" class="ctx-radial-slot" data-radial-slot="requests" style="--i:4">
     <button id="radial-item-requests" class="ctx-radial-item" type="button" role="menuitem"
-      data-radial-target="requests" data-sat-tone="pink" aria-label="实时请求" data-i18n-aria="radial.item.requests">
+      data-radial-target="requests" data-sat-tone="pink" aria-label="请求记录" data-i18n-aria="radial.item.requests">
       <svg class="ctx-radial-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
       </svg>
       <span class="ctx-radial-label"><span class="ctx-radial-label-dot" aria-hidden="true"></span><span
-          data-i18n="radial.item.requests">实时请求</span></span>
+          data-i18n="radial.item.requests">请求记录</span></span>
     </button>
   </div>
   <div id="radial-slot-cli" class="ctx-radial-slot" data-radial-slot="cli" style="--i:5">
     <button id="radial-item-cli" class="ctx-radial-item" type="button" role="menuitem" data-radial-target="cli"
-      data-sat-tone="fuchsia" aria-label="启动 CLI" data-i18n-aria="radial.item.cli" title="启动 CLI · 右键直达配置"
+      data-sat-tone="fuchsia" aria-label="启动 CLI" data-i18n-aria="radial.item.cli" title="左键启动 CLI · 右键打开设置"
       data-i18n-title="radial.item.cliRightHint">
       <svg class="ctx-radial-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -17120,7 +17567,7 @@
 <!-- 右侧辅助栏停靠控制条：置于面板外部顶层以保证切至浏览器或收起时仍可随时切换/恢复 -->
 <div id="dock-aux-context-bar" class="dock-aux-context-bar" hidden>
   <span id="dock-aux-session-label" class="dock-aux-session-label"
-    data-i18n="settings.dock.auxUnresolved">当前未解析会话</span>
+    data-i18n="settings.dock.auxUnresolved">未识别到当前会话 · 列表模式</span>
   <div id="dock-aux-tab-switch" class="ctx-segmented dock-aux-tab-switch" role="tablist" aria-label="右侧辅助视图">
     <button id="btn-dock-aux-view-plugin" class="ctx-seg-btn active" type="button" role="tab" aria-selected="true"
       data-aux-view="plugin" data-i18n="settings.dock.auxTabPlugin">插件</button>
@@ -17140,7 +17587,7 @@
 </div>
 
 <!-- 弹出式面板 1: 会话上下文与速度监控 (#panel, 450px) -->
-<section id="panel" class="ag-panel" hidden aria-label="会话与上下文详情" data-i18n-aria="panel.ctx.aria">
+<section id="panel" class="ag-panel" hidden aria-label="对话与上下文详情" data-i18n-aria="panel.ctx.aria">
   <div class="panel-header-bar">
     <div class="panel-title">
       <span class="panel-title-text" style="font-size:13px;font-weight:600;color:var(--ag-text-primary)"
@@ -17181,10 +17628,10 @@
         data-i18n-aria="header.theme.aria" title="当前：跟随IDE（点击切换：浅色 / 深色 / 自动）"
         data-i18n-title="header.theme.title">🌓</button>
       <button id="btn-open-right-panel" class="panel-icon-btn" type="button" aria-label="在右侧打开当前会话"
-        data-i18n-aria="settings.dock.openRightAria" title="在右侧打开并定位当前会话"
+        data-i18n-aria="settings.dock.openRightAria" title="在右侧辅助栏打开当前会话并复制链接"
         data-i18n-title="settings.dock.openRightTitle">◫</button>
-      <button id="btn-quick-settings" class="panel-icon-btn" type="button" aria-label="配置"
-        data-i18n-aria="settings.quickSettings" title="配置与首选项" data-i18n-title="settings.quickSettings">⚙️</button>
+      <button id="btn-quick-settings" class="panel-icon-btn" type="button" aria-label="⚙️ 配置"
+        data-i18n-aria="settings.quickSettings" title="⚙️ 配置" data-i18n-title="settings.quickSettings">⚙️</button>
       <button id="close" class="panel-icon-btn" type="button" aria-label="收起详情"
         data-i18n-aria="header.close.aria">×</button>
     </div>
@@ -17219,22 +17666,22 @@
       <!-- 驾驶舱顶部预设工具条与模块管理浮层 -->
       <div id="ctx-cockpit-toolbar" class="ctx-cockpit-toolbar">
         <div class="ctx-cockpit-presets-wrap">
-          <div id="ctx-cockpit-presets-track" class="ctx-cockpit-presets" role="group" aria-label="布局预设"
+          <div id="ctx-cockpit-presets-track" class="ctx-cockpit-presets" role="group" aria-label="视图预设"
             data-i18n-aria="session.preset.label">
             <button id="btn-preset-cockpit" class="ctx-preset-btn active" type="button" data-cockpit-preset="cockpit"
-              aria-pressed="true" data-i18n="session.preset.cockpit">会话总览</button>
+              aria-pressed="true" data-i18n="session.preset.cockpit">常用总览</button>
             <button id="btn-preset-minimal" class="ctx-preset-btn" type="button" data-cockpit-preset="minimal"
-              aria-pressed="false" data-i18n="session.preset.minimal">极简遥测</button>
+              aria-pressed="false" data-i18n="session.preset.minimal">精简视图</button>
             <button id="btn-preset-debug" class="ctx-preset-btn" type="button" data-cockpit-preset="debug"
-              aria-pressed="false" data-i18n="session.preset.debug">深度排障</button>
+              aria-pressed="false" data-i18n="session.preset.debug">详细排查</button>
             <button id="btn-preset-speed-cost" class="ctx-preset-btn" type="button" data-cockpit-preset="speed_cost"
-              aria-pressed="false" data-i18n="session.preset.speedCost">速度与成本</button>
+              aria-pressed="false" data-i18n="session.preset.speedCost">速度与花费</button>
             <button id="btn-preset-collab" class="ctx-preset-btn" type="button" data-cockpit-preset="collab"
-              aria-pressed="false" data-i18n="session.preset.collab">多代理协作</button>
+              aria-pressed="false" data-i18n="session.preset.collab">多智能体</button>
           </div>
           <div id="ctx-custom-presets" class="ctx-custom-presets" hidden aria-hidden="true"></div>
           <button id="btn-ctx-preset-sort" class="ctx-action-pill ctx-preset-sort-toggle" type="button"
-            aria-pressed="false" title="长按预设标签拖拽排序或点击进入按键重排" data-i18n-title="session.preset.sortTitle"
+            aria-pressed="false" title="长按预设标签拖动排序，或点击后用按钮调整顺序" data-i18n-title="session.preset.sortTitle"
             data-i18n="session.preset.sort">排序</button>
         </div>
         <div class="ctx-cockpit-toolbar-right" id="ctx-widget-mgr-wrap">
@@ -17257,13 +17704,13 @@
             <button class="ctx-mini-link-btn" type="button" data-custom-preset-action="cancel"
               data-i18n="session.preset.cancel">取消</button>
           </form>
-          <button id="btn-ctx-widget-mgr" class="ctx-action-pill" type="button" aria-expanded="false" title="显示或调整模块顺序"
+          <button id="btn-ctx-widget-mgr" class="ctx-action-pill" type="button" aria-expanded="false" title="勾选要显示的卡片或调整顺序"
             data-i18n-title="session.preset.mgrTitle">
-            <span data-i18n="session.preset.mgrBtn">模块管理</span>
+            <span data-i18n="session.preset.mgrBtn">卡片管理</span>
           </button>
           <div id="ctx-widget-mgr-popover" class="ctx-widget-mgr-popover" hidden>
             <div class="ctx-widget-mgr-hdr">
-              <span data-i18n="session.preset.mgrTitle">显示或调整模块顺序</span>
+              <span data-i18n="session.preset.mgrTitle">勾选要显示的卡片或调整顺序</span>
               <button id="btn-ctx-preset-reset" class="ctx-mini-link-btn" type="button"
                 data-i18n="session.preset.reset">重置当前预设</button>
             </div>
@@ -17280,15 +17727,15 @@
           data-height-mode="standard">
           <header class="ctx-widget-hdr">
             <div class="ctx-widget-hdr-left">
-              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖拽调整模块位置"
-                data-i18n-aria="session.widget.dragAria" title="拖拽或方向键调整顺序"
+              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖动调整卡片位置"
+                data-i18n-aria="session.widget.dragAria" title="拖动或按方向键调整顺序"
                 data-i18n-title="session.widget.dragTitle">⋮⋮</button>
-              <span class="ctx-widget-title" data-i18n="session.widget.overviewKpi">会话总览与关键指标</span>
+              <span class="ctx-widget-title" data-i18n="session.widget.overviewKpi">当前对话总览</span>
             </div>
             <div class="ctx-widget-hdr-actions">
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片跨列宽度"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片宽度"
                 data-i18n-title="session.widget.spanTitle">12列</button>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度预设"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度"
                 data-i18n-title="session.widget.heightTitle">标准</button>
             </div>
           </header>
@@ -17296,7 +17743,7 @@
             <section id="ctx-session-overview-card" class="ctx-ov-section ctx-bento-r1">
               <div class="ctx-ov-header">
                 <div class="ctx-ov-title-group">
-                  <span id="ctx-ov-title" class="ctx-ov-title" data-i18n="session.ov.noTitle">未命名会话</span>
+                  <span id="ctx-ov-title" class="ctx-ov-title" data-i18n="session.ov.noTitle">未命名对话</span>
                   <span id="key-badge" class="key-pill pill-muted" data-i18n="session.badge.reading">读取中</span>
                   <span id="key-scope-chip" class="key-scope-chip" hidden></span>
                 </div>
@@ -17349,14 +17796,14 @@
 
             <section id="key-summary" class="ctx-dual-section ctx-bento-r2-left">
               <div class="key-header" style="gap:6px;flex-wrap:wrap">
-                <span class="key-title" data-i18n="session.dual.title">上下文组成与双轨结构</span>
+                <span class="key-title" data-i18n="session.dual.title">上下文占用构成</span>
                 <span id="ctx-comp-ratio-pill" class="ctx-ov-meta-pill">—</span>
                 <span id="ctx-comp-basis-pill" class="ctx-trend-basis-badge" data-basis="empty">—</span>
                 <div class="ctx-segmented ctx-subtrack-switcher" role="group" aria-label="Subtrack View">
                   <button id="ctx-subtrack-mode-comp" class="ctx-seg-btn active" type="button" data-subtrack="comp"
-                    aria-pressed="true" data-i18n="session.dual.subModeComp">已用构成 100%</button>
+                    aria-pressed="true" data-i18n="session.dual.subModeComp">已用占比</button>
                   <button id="ctx-subtrack-mode-cache" class="ctx-seg-btn" type="button" data-subtrack="cache"
-                    aria-pressed="false" data-i18n="session.dual.subModeCache">缓存结构</button>
+                    aria-pressed="false" data-i18n="session.dual.subModeCache">缓存占比</button>
                 </div>
               </div>
               <div id="ctx-main-track" class="ctx-main-track key-bar-track">
@@ -17367,8 +17814,7 @@
                 <div id="ctx-main-unaccounted" class="ctx-main-unaccounted" hidden></div>
               </div>
               <div class="ctx-subtrack-wrap">
-                <div id="ctx-subtrack-label" class="ctx-subtrack-label" data-i18n="session.dual.subTitleComp">
-                  副轨：已用内部构成放大至 100%</div>
+                <div id="ctx-subtrack-label" class="ctx-subtrack-label" data-i18n="session.dual.subTitleComp">把已用部分放大到 100%，看清各项占比</div>
                 <div id="ctx-subtrack-comp" class="ctx-subtrack-comp" hidden></div>
                 <div id="key-seg-track" class="key-seg-track" hidden title="上下文构成占比：新增输入 / 写缓存 / 读缓存"
                   data-i18n-title="composer.card.ctxSegmentsTitle">
@@ -17380,7 +17826,7 @@
               <div id="ctx-comp-legend" class="ctx-comp-legend"></div>
               <div id="key-seg-legend" class="key-seg-legend" hidden></div>
               <div id="key-takeaway" class="key-takeaway" hidden style="display:none"
-                data-i18n="session.keyTakeaway.loading">正在计算核心指标…</div>
+                data-i18n="session.keyTakeaway.loading">正在统计用量…</div>
             </section>
 
             <!-- 可点击全局联动 KPI 胶囊条 + 兼容底部 3 格摘要 -->
@@ -17391,17 +17837,16 @@
                 <div id="ctx-ov-cache" class="key-stat-val">—</div>
               </div>
               <div class="key-stat ctx-ov-kpi">
-                <div class="key-stat-label" data-i18n="session.ov.lblTotalUsed">会话累计 Token</div>
+                <div class="key-stat-label" data-i18n="session.ov.lblTotalUsed">本对话累计 Token</div>
                 <div id="ctx-ov-total" class="key-stat-val">—</div>
               </div>
               <div id="round-cost-bar" class="key-stat ctx-ov-kpi ctx-ov-cost-kpi"
-                title="当前模型调用的 API 等值参考金额，按已返回用量或实时生成估算" data-i18n-title="session.costBar.title">
-                <div id="round-cost-text" class="key-stat-val" data-i18n="session.roundCost.dash">本轮估值：—</div>
-                <div id="session-cost-text" class="ctx-ov-cost-sub" data-i18n="session.sessionCost.dash">当前会话合计：—</div>
+                title="按官方 API 公开单价折算的参考花费（非订阅实际扣费）" data-i18n-title="session.costBar.title">
+                <div id="round-cost-text" class="key-stat-val" data-i18n="session.roundCost.dash">本轮约：—</div>
+                <div id="session-cost-text" class="ctx-ov-cost-sub" data-i18n="session.sessionCost.dash">本对话合计：—</div>
               </div>
             </div>
-            <div id="ctx-ov-scope-note" class="ctx-ov-scope-note" data-i18n="session.ov.scopeCurVsCum">
-              当前占用为单次上下文，累计包含多轮请求输入与输出；配置预算独立于宿主窗口上限。</div>
+            <div id="ctx-ov-scope-note" class="ctx-ov-scope-note" data-i18n="session.ov.scopeCurVsCum">上方大字是最新一轮占用的上下文窗口；下方「本对话累计」是整场对话历次请求加起来的总消耗。</div>
           </div>
           <div class="ctx-widget-resize-handle ag-widget-resize-handle" aria-hidden="true"></div>
         </section>
@@ -17411,15 +17856,15 @@
           data-height-mode="standard">
           <header class="ctx-widget-hdr">
             <div class="ctx-widget-hdr-left">
-              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖拽调整模块位置"
-                data-i18n-aria="session.widget.dragAria" title="拖拽或方向键调整顺序"
+              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖动调整卡片位置"
+                data-i18n-aria="session.widget.dragAria" title="拖动或按方向键调整顺序"
                 data-i18n-title="session.widget.dragTitle">⋮⋮</button>
-              <span class="ctx-widget-title" data-i18n="session.widget.tokenBreakdown">Token 构成与费用</span>
+              <span class="ctx-widget-title" data-i18n="session.widget.tokenBreakdown">Token 构成与花费</span>
             </div>
             <div class="ctx-widget-hdr-actions">
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片跨列宽度"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片宽度"
                 data-i18n-title="session.widget.spanTitle">6列</button>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度预设"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度"
                 data-i18n-title="session.widget.heightTitle">标准</button>
             </div>
           </header>
@@ -17439,21 +17884,21 @@
           data-height-mode="standard">
           <header class="ctx-widget-hdr">
             <div class="ctx-widget-hdr-left">
-              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖拽调整模块位置"
-                data-i18n-aria="session.widget.dragAria" title="拖拽或方向键调整顺序"
+              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖动调整卡片位置"
+                data-i18n-aria="session.widget.dragAria" title="拖动或按方向键调整顺序"
                 data-i18n-title="session.widget.dragTitle">⋮⋮</button>
               <span class="ctx-widget-title">
                 <span id="speed-summary-bolt" class="speed-bolt-icon" aria-hidden="true">⚡</span>
-                <span data-i18n="session.timing.title">耗时与流式效率</span>
+                <span data-i18n="session.timing.title">生成速度与阶段耗时</span>
               </span>
             </div>
             <div class="ctx-widget-hdr-actions">
               <span id="speed-mock-tag" class="key-pill pill-warn" hidden style="font-size:9.5px;padding:1px 5px;"
-                data-i18n="session.speed.mockTag">模拟验收</span>
+                data-i18n="session.speed.mockTag">测试数据</span>
               <span id="speed-badge" class="key-pill pill-muted" data-i18n="session.speed.pending">待生成</span>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片跨列宽度"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片宽度"
                 data-i18n-title="session.widget.spanTitle">6列</button>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度预设"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度"
                 data-i18n-title="session.widget.heightTitle">标准</button>
             </div>
           </header>
@@ -17477,7 +17922,7 @@
                   style="color:var(--ag-custom-speed,var(--ag-text-primary));">—</div>
               </div>
               <div class="key-stat">
-                <div class="key-stat-label" id="speed-val-label" data-i18n="session.speed.streamRate">本轮纯流式</div>
+                <div class="key-stat-label" id="speed-val-label" data-i18n="session.speed.streamRate">实时吐字速度</div>
                 <div id="speed-val" class="key-stat-val" style="color:var(--ag-custom-speed,var(--ag-text-primary));">—
                 </div>
               </div>
@@ -17500,12 +17945,11 @@
 
             <div class="ctx-timing-diag-bar">
               <button id="btn-ctx-timing-diag-toggle" class="ctx-action-pill" type="button" aria-expanded="false"
-                data-i18n="session.timing.diagToggleOpen">详细诊断评分 ▼</button>
+                data-i18n="session.timing.diagToggleOpen">查看详细评分 ▼</button>
             </div>
             <div id="ctx-timing-diag-fold" class="ctx-timing-diag-fold" hidden>
-              <div id="ctx-timing-ts-note" class="ctx-timing-ts-note" data-i18n="session.timing.missingTsNote">
-                说明：Antigravity 当前未导出思考/正文/工具参数三段独立时间戳，因此不拆分该三项.</div>
-              <div id="speed-takeaway" class="key-takeaway" data-i18n="session.speed.wait">等待首次模型输出产生速度统计…</div>
+              <div id="ctx-timing-ts-note" class="ctx-timing-ts-note" data-i18n="session.timing.missingTsNote">说明：客户端未单独记录思考、正文和工具参数各自的时间戳，因此合并统计。</div>
+              <div id="speed-takeaway" class="key-takeaway" data-i18n="session.speed.wait">发出第一条消息后，这里会显示生成速度与耗时…</div>
               <div id="speed-breakdown-details" class="speed-breakdown-details" style="display:none;">
                 <div class="call-detail-grid" id="speed-breakdown-grid"></div>
               </div>
@@ -17519,17 +17963,17 @@
           data-height-mode="standard">
           <header class="ctx-widget-hdr">
             <div class="ctx-widget-hdr-left">
-              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖拽调整模块位置"
-                data-i18n-aria="session.widget.dragAria" title="拖拽或方向键调整顺序"
+              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖动调整卡片位置"
+                data-i18n-aria="session.widget.dragAria" title="拖动或按方向键调整顺序"
                 data-i18n-title="session.widget.dragTitle">⋮⋮</button>
-              <span class="ctx-widget-title" data-i18n="session.trend.title">全景脉冲趋势</span>
+              <span class="ctx-widget-title" data-i18n="session.trend.title">上下文趋势</span>
               <span id="ctx-trend-basis-badge" class="ctx-trend-basis-badge" data-basis="server_usage"
                 data-i18n="session.trend.basisServer">服务端用量</span>
             </div>
             <div class="ctx-widget-hdr-actions">
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片跨列宽度"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片宽度"
                 data-i18n-title="session.widget.spanTitle">6列</button>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度预设"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度"
                 data-i18n-title="session.widget.heightTitle">标准</button>
             </div>
           </header>
@@ -17551,11 +17995,11 @@
                       aria-pressed="false" data-i18n="session.trend.granTurn">按轮</button>
                   </div>
                   <button id="btn-trend-compress-all" class="ctx-action-pill" type="button" aria-pressed="false"
-                    data-i18n="session.trend.compressAll">全景压缩带</button>
+                    data-i18n="session.trend.compressAll">全览缩略</button>
                   <button id="btn-trend-latency-overlay" class="ctx-action-pill" type="button" aria-pressed="false"
-                    data-i18n="session.trend.latencyOverlay">叠加耗时</button>
+                    data-i18n="session.trend.latencyOverlay">叠加耗时线</button>
                   <button id="btn-save-default-view-ctx" class="save-default-btn" type="button" data-save-default="ctx"
-                    title="将当前时间范围、趋势模式与排序方式保存为默认视图" data-i18n-title="prefs.saveDefaultTitle"
+                    title="保存当前时间范围、趋势模式与排序方式为默认视图" data-i18n-title="prefs.saveDefaultTitle"
                     data-i18n="prefs.saveDefault">设为默认</button>
                 </div>
               </div>
@@ -17564,11 +18008,9 @@
                 <svg id="ctx-trend-svg" class="ctx-trend-svg" role="img" aria-label="上下文总量与增量趋势图"
                   data-i18n-aria="session.trend.svgAria"></svg>
                 <div id="ctx-trend-pill" class="ctx-trend-pill" hidden></div>
-                <div id="ctx-trend-empty" class="ctx-trend-empty" hidden data-i18n="session.trend.empty">
-                  当前会话暂无上下文趋势点，触发对话后自动生成.</div>
+                <div id="ctx-trend-empty" class="ctx-trend-empty" hidden data-i18n="session.trend.empty">当前对话还没有上下文趋势记录，发消息后会自动生成。</div>
               </div>
-              <div id="ctx-trend-inspect" class="ctx-trend-inspect" data-i18n="session.trend.inspectHint">
-                悬停或点击柱条核对当步上下文读数与下方请求明细.</div>
+              <div id="ctx-trend-inspect" class="ctx-trend-inspect" data-i18n="session.trend.inspectHint">鼠标悬停或点击柱条，查看这一步的上下文明细。</div>
               <div id="ctx-trend-step-quickbar" class="ctx-trend-step-quickbar"></div>
             </div>
 
@@ -17580,7 +18022,7 @@
                     data-i18n="session.stepCard.titleLatest">当前步骤详情</span>
                   <span id="latest-call-status-pill" class="key-pill pill-muted">--</span>
                   <span id="latest-call-agent-pill" class="call-agent-badge" hidden
-                    data-i18n="session.latestCall.agentMain">主代理</span>
+                    data-i18n="session.latestCall.agentMain">主对话</span>
                 </div>
                 <div class="latest-call-actions">
                   <div class="ctx-segmented ctx-compare-seg" role="group" aria-label="Compare Baseline">
@@ -17627,35 +18069,35 @@
           data-height-mode="standard">
           <header class="ctx-widget-hdr">
             <div class="ctx-widget-hdr-left">
-              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖拽调整模块位置"
-                data-i18n-aria="session.widget.dragAria" title="拖拽或方向键调整顺序"
+              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖动调整卡片位置"
+                data-i18n-aria="session.widget.dragAria" title="拖动或按方向键调整顺序"
                 data-i18n-title="session.widget.dragTitle">⋮⋮</button>
-              <span class="ctx-widget-title" data-i18n="session.widget.contextInspector">上下文解剖台</span>
+              <span class="ctx-widget-title" data-i18n="session.widget.contextInspector">上下文内容拆解</span>
               <span id="ctx-tree-coverage-badge" class="ctx-trend-basis-badge" data-basis="local_estimate">—</span>
             </div>
             <div class="ctx-widget-hdr-actions">
               <div class="ctx-segmented" role="group" aria-label="Inspector View">
                 <button id="btn-inspector-view-tree" class="ctx-seg-btn active" type="button" data-inspector-view="tree"
-                  aria-pressed="true" data-i18n="session.inspector.viewTree">分类树</button>
+                  aria-pressed="true" data-i18n="session.inspector.viewTree">按分类查看</button>
                 <button id="btn-inspector-view-slices" class="ctx-seg-btn" type="button" data-inspector-view="slices"
-                  aria-pressed="false" data-i18n="session.inspector.viewSlices">顺序切片视图</button>
+                  aria-pressed="false" data-i18n="session.inspector.viewSlices">按先后顺序</button>
               </div>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片跨列宽度"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片宽度"
                 data-i18n-title="session.widget.spanTitle">6列</button>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度预设"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度"
                 data-i18n-title="session.widget.heightTitle">标准</button>
             </div>
           </header>
           <div id="ctx-bento-row3" class="ctx-widget-body ctx-cockpit-inspect-group">
             <div class="ctx-inspector-toolbar">
-              <input id="inp-inspector-search" class="tl-filter-input" type="text" placeholder="搜索分类、原文片段或工具…"
+              <input id="inp-inspector-search" class="tl-filter-input" type="text" placeholder="搜索分类、文字片段或工具名…"
                 data-i18n-placeholder="session.inspector.searchPh">
               <div id="ctx-tree-mode-controls" class="ctx-tree-mode-controls">
                 <div class="ctx-segmented" role="group" aria-label="Composition Mode">
                   <button id="ctx-tree-mode-full" class="ctx-seg-btn active" type="button" data-tree-mode="full"
                     aria-pressed="true" data-i18n="session.tree.modeFull">全量</button>
                   <button id="ctx-tree-mode-delta" class="ctx-seg-btn" type="button" data-tree-mode="delta"
-                    aria-pressed="false" data-i18n="session.tree.modeDelta">Δ 变化</button>
+                    aria-pressed="false" data-i18n="session.tree.modeDelta">本步增减</button>
                 </div>
               </div>
               <div class="ctx-segmented" role="group" aria-label="Inspector Sort">
@@ -17669,7 +18111,7 @@
             </div>
             <div id="ctx-inspector-asst-filters" class="ctx-inspector-asst-filters">
               <button class="tl-filter-chip active" type="button" data-asst-sub="all"
-                data-i18n="session.inspector.asstAll">全部助手</button>
+                data-i18n="session.inspector.asstAll">全部回复</button>
               <button class="tl-filter-chip" type="button" data-asst-sub="thinking"
                 data-i18n="session.inspector.asstThinking">思考</button>
               <button class="tl-filter-chip" type="button" data-asst-sub="tools"
@@ -17679,8 +18121,7 @@
             </div>
 
             <section id="ctx-composition-tree-card" class="ctx-composition-tree-panel ctx-bento-r3-right">
-              <div id="ctx-tree-scope-note" class="ctx-tree-scope-note" data-i18n="session.tree.scopeSessionFull">
-                覆盖范围：可见文本估算</div>
+              <div id="ctx-tree-scope-note" class="ctx-tree-scope-note" data-i18n="session.tree.scopeSessionFull">覆盖范围：可见文本估算</div>
               <div class="ctx-tree-split">
                 <div class="ctx-tree-left-col">
                   <div id="ctx-composition-tree-list" class="ctx-composition-tree-list"></div>
@@ -17689,7 +18130,7 @@
                 <div id="ctx-composition-preview-pane" class="ctx-composition-preview-pane">
                   <div id="ctx-comp-preview-hdr" class="ctx-comp-preview-hdr">
                     <span id="ctx-comp-preview-title" class="ctx-comp-preview-title"
-                      data-i18n="session.tree.previewPlaceholder">点击左侧分类查看真实采集的脱敏构成片段.</span>
+                      data-i18n="session.tree.previewPlaceholder">点击左侧分类，查看对应的文字片段。</span>
                     <div class="ctx-comp-preview-actions">
                       <span id="ctx-comp-preview-meta" class="ctx-comp-preview-meta">—</span>
                       <div class="ctx-segmented" role="group">
@@ -17712,9 +18153,9 @@
             <div class="ctx-cockpit-compat-tabs" hidden>
               <div id="ctx-cockpit-audit-tabs" class="ctx-cockpit-audit-tabs" role="tablist">
                 <button id="btn-cockpit-tab-tree" class="ctx-cockpit-tab active" type="button" data-cockpit-tab="tree"
-                  role="tab" aria-selected="true" data-i18n="session.audit.tabTree">组成明细树</button>
+                  role="tab" aria-selected="true" data-i18n="session.audit.tabTree">内容明细</button>
                 <button class="ctx-cockpit-tab" type="button" data-cockpit-tab="turns" role="tab" aria-selected="false"
-                  data-i18n="session.timeline.tabTurns">轮次与 Δ</button>
+                  data-i18n="session.timeline.tabTurns">每轮变化</button>
                 <button class="ctx-cockpit-tab" type="button" data-cockpit-tab="timing" role="tab" aria-selected="false"
                   data-i18n="session.timeline.tabTiming">阶段耗时</button>
                 <button class="ctx-cockpit-tab" type="button" data-cockpit-tab="files" role="tab" aria-selected="false"
@@ -17722,12 +18163,12 @@
                 <button class="ctx-cockpit-tab" type="button" data-cockpit-tab="commands" role="tab"
                   aria-selected="false" data-i18n="session.timeline.tabCommands">命令执行</button>
                 <button class="ctx-cockpit-tab" type="button" data-cockpit-tab="fleet" role="tab" aria-selected="false"
-                  data-i18n="session.timeline.tabFleet">Agent 家族</button>
+                  data-i18n="session.timeline.tabFleet">子智能体</button>
               </div>
             </div>
             <section id="ctx-audit-workbench" class="ctx-audit-panel ctx-bento-r4" hidden>
               <div class="ctx-audit-hdr">
-                <span class="ctx-trend-title" data-i18n="session.audit.title">工作台审计与协作明细</span>
+                <span class="ctx-trend-title" data-i18n="session.audit.title">对话操作与协作记录</span>
                 <div id="ctx-audit-quick-pills" class="ctx-audit-quick-pills"></div>
               </div>
               <div id="session-timeline-drawer" class="session-timeline-drawer" style="display:none;">
@@ -17736,7 +18177,7 @@
                 <div id="timeline-insight-bar" class="timeline-insight-bar">
                   <div class="timeline-insight-tabs" role="tablist">
                     <button class="tl-tab-btn active" type="button" data-tl-tab="turns" role="tab" aria-selected="true"
-                      data-i18n="session.timeline.tabTurns">轮次与 Δ</button>
+                      data-i18n="session.timeline.tabTurns">每轮变化</button>
                     <button class="tl-tab-btn" type="button" data-tl-tab="timing" role="tab" aria-selected="false"
                       data-i18n="session.timeline.tabTiming">阶段耗时</button>
                     <button class="tl-tab-btn" type="button" data-tl-tab="files" role="tab" aria-selected="false"
@@ -17744,7 +18185,7 @@
                     <button class="tl-tab-btn" type="button" data-tl-tab="commands" role="tab" aria-selected="false"
                       data-i18n="session.timeline.tabCommands">命令执行</button>
                     <button class="tl-tab-btn" type="button" data-tl-tab="fleet" role="tab" aria-selected="false"
-                      data-i18n="session.timeline.tabFleet">Agent 家族</button>
+                      data-i18n="session.timeline.tabFleet">子智能体</button>
                   </div>
                   <div class="timeline-insight-controls">
                     <div id="timeline-sort-group" class="timeline-sort-group" role="group">
@@ -17753,10 +18194,10 @@
                       <button id="tl-sort-oldest" class="tl-sort-btn" type="button" data-tl-sort="oldest"
                         aria-pressed="false" data-i18n="session.timeline.sortOldest">最早</button>
                       <button id="tl-sort-delta" class="tl-sort-btn" type="button" data-tl-sort="delta_desc"
-                        aria-pressed="false" data-i18n="session.timeline.sortDelta">按 Δ 最大</button>
+                        aria-pressed="false" data-i18n="session.timeline.sortDelta">按单次暴涨排序</button>
                     </div>
                     <button id="btn-timeline-delta-mode" class="tl-delta-toggle" type="button" aria-pressed="false"
-                      data-i18n="session.timeline.deltaModeAll">全量+Δ</button>
+                      data-i18n="session.timeline.deltaModeAll">总量与增减</button>
                   </div>
                 </div>
                 <div id="session-timeline-insight-body" class="session-timeline-insight-body" hidden></div>
@@ -17777,16 +18218,16 @@
           data-height-mode="standard">
           <header class="ctx-widget-hdr">
             <div class="ctx-widget-hdr-left">
-              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖拽调整模块位置"
-                data-i18n-aria="session.widget.dragAria" title="拖拽或方向键调整顺序"
+              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖动调整卡片位置"
+                data-i18n-aria="session.widget.dragAria" title="拖动或按方向键调整顺序"
                 data-i18n-title="session.widget.dragTitle">⋮⋮</button>
-              <span class="ctx-widget-title" data-i18n="session.widget.executionTrace">会话执行轨迹</span>
+              <span class="ctx-widget-title" data-i18n="session.widget.executionTrace">对话执行步骤</span>
               <span id="ctx-trace-summary-badge" class="ctx-ov-meta-pill">—</span>
             </div>
             <div class="ctx-widget-hdr-actions">
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片跨列宽度"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片宽度"
                 data-i18n-title="session.widget.spanTitle">12列</button>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度预设"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度"
                 data-i18n-title="session.widget.heightTitle">标准</button>
             </div>
           </header>
@@ -17816,12 +18257,12 @@
                 <button class="tl-filter-chip" type="button" data-trace-cat="assistant"
                   data-i18n="session.trace.catAssistant">助手</button>
               </div>
-              <input id="inp-trace-search" class="tl-filter-input" type="text" placeholder="筛选轨迹摘要、工具名或路径…"
+              <input id="inp-trace-search" class="tl-filter-input" type="text" placeholder="搜索步骤内容、工具名或文件路径…"
                 data-i18n-placeholder="session.trace.searchPh">
             </div>
             <div class="ctx-trace-gantt-wrap">
-              <div class="ctx-trace-gantt-title" data-i18n="session.trace.ganttTitle">多轨横向时间轴</div>
-              <svg id="ctx-trace-gantt-svg" class="ctx-trace-gantt-svg" role="img" aria-label="多轨横向时间轴"
+              <div class="ctx-trace-gantt-title" data-i18n="session.trace.ganttTitle">执行时间线</div>
+              <svg id="ctx-trace-gantt-svg" class="ctx-trace-gantt-svg" role="img" aria-label="执行时间线"
                 data-i18n-aria="session.trace.ganttTitle"></svg>
             </div>
             <div id="ctx-trace-stream-list" class="ctx-trace-stream-list"></div>
@@ -17834,16 +18275,16 @@
           data-height-mode="standard">
           <header class="ctx-widget-hdr">
             <div class="ctx-widget-hdr-left">
-              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖拽调整模块位置"
-                data-i18n-aria="session.widget.dragAria" title="拖拽或方向键调整顺序"
+              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖动调整卡片位置"
+                data-i18n-aria="session.widget.dragAria" title="拖动或按方向键调整顺序"
                 data-i18n-title="session.widget.dragTitle">⋮⋮</button>
-              <span class="ctx-widget-title" data-i18n="session.widget.contextEvents">上下文异动日志</span>
+              <span class="ctx-widget-title" data-i18n="session.widget.contextEvents">上下文变动记录</span>
               <span id="ctx-events-count-pill" class="ctx-ov-meta-pill">0</span>
             </div>
             <div class="ctx-widget-hdr-actions">
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片跨列宽度"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片宽度"
                 data-i18n-title="session.widget.spanTitle">6列</button>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度预设"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度"
                 data-i18n-title="session.widget.heightTitle">标准</button>
             </div>
           </header>
@@ -17859,16 +18300,16 @@
           data-height-mode="standard">
           <header class="ctx-widget-hdr">
             <div class="ctx-widget-hdr-left">
-              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖拽调整模块位置"
-                data-i18n-aria="session.widget.dragAria" title="拖拽或方向键调整顺序"
+              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖动调整卡片位置"
+                data-i18n-aria="session.widget.dragAria" title="拖动或按方向键调整顺序"
                 data-i18n-title="session.widget.dragTitle">⋮⋮</button>
-              <span class="ctx-widget-title" data-i18n="session.widget.fileRadar">文件变更雷达</span>
+              <span class="ctx-widget-title" data-i18n="session.widget.fileRadar">文件读写记录</span>
               <span id="ctx-file-radar-count" class="ctx-ov-meta-pill">0</span>
             </div>
             <div class="ctx-widget-hdr-actions">
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片跨列宽度"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片宽度"
                 data-i18n-title="session.widget.spanTitle">6列</button>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度预设"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度"
                 data-i18n-title="session.widget.heightTitle">标准</button>
             </div>
           </header>
@@ -17886,7 +18327,7 @@
                 <button class="tl-filter-chip" type="button" data-radar-op="image"
                   data-i18n="session.radar.filterImage">图</button>
               </div>
-              <input id="inp-file-radar-search" class="tl-filter-input" type="text" placeholder="按文件路径或名称检索…"
+              <input id="inp-file-radar-search" class="tl-filter-input" type="text" placeholder="输入文件名或路径筛选…"
                 data-i18n-placeholder="session.radar.searchPh">
             </div>
             <div id="ctx-file-radar-list" class="ctx-file-radar-list"></div>
@@ -17899,16 +18340,16 @@
           data-height-mode="standard">
           <header class="ctx-widget-hdr">
             <div class="ctx-widget-hdr-left">
-              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖拽调整模块位置"
-                data-i18n-aria="session.widget.dragAria" title="拖拽或方向键调整顺序"
+              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖动调整卡片位置"
+                data-i18n-aria="session.widget.dragAria" title="拖动或按方向键调整顺序"
                 data-i18n-title="session.widget.dragTitle">⋮⋮</button>
-              <span class="ctx-widget-title" data-i18n="session.widget.commandAudit">终端命令审计</span>
+              <span class="ctx-widget-title" data-i18n="session.widget.commandAudit">终端命令记录</span>
               <span id="ctx-cmd-audit-count" class="ctx-ov-meta-pill">0</span>
             </div>
             <div class="ctx-widget-hdr-actions">
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片跨列宽度"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片宽度"
                 data-i18n-title="session.widget.spanTitle">12列</button>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度预设"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度"
                 data-i18n-title="session.widget.heightTitle">标准</button>
             </div>
           </header>
@@ -17916,7 +18357,7 @@
             <div id="ctx-cmd-audit-left" class="ctx-cmd-audit-left">
               <div id="ctx-cmd-audit-stats" class="ctx-cmd-audit-stats"></div>
               <div class="ctx-cmd-audit-progs-hdr">
-                <span data-i18n="session.cmdAudit.programsTitle">程序频次分布 · 点击过滤</span>
+                <span data-i18n="session.cmdAudit.programsTitle">常用命令统计（点击筛选）</span>
                 <button id="btn-cmd-prog-clear" class="ctx-mini-link-btn" type="button" hidden
                   data-i18n="session.cmdAudit.clearFilter">清除筛选</button>
               </div>
@@ -17930,11 +18371,11 @@
                   <button class="tl-filter-chip" type="button" data-cmd-filter="failed"
                     data-i18n="session.timeline.filterFailed">失败</button>
                   <button class="tl-filter-chip" type="button" data-cmd-filter="slow"
-                    data-i18n="session.timeline.filterSlow">耗时长</button>
+                    data-i18n="session.timeline.filterSlow">慢命令(≥5s)</button>
                   <button class="tl-filter-chip" type="button" data-cmd-filter="bg"
                     data-i18n="session.timeline.filterBg">后台</button>
                 </div>
-                <input id="inp-cmd-audit-search" class="tl-filter-input" type="text" placeholder="筛选命令、参数或程序名…"
+                <input id="inp-cmd-audit-search" class="tl-filter-input" type="text" placeholder="输入命令或参数筛选…"
                   data-i18n-placeholder="session.cmdAudit.searchPh">
               </div>
               <div id="ctx-cmd-audit-list" class="ctx-cmd-audit-list"></div>
@@ -17948,16 +18389,16 @@
           data-height-mode="standard">
           <header class="ctx-widget-hdr">
             <div class="ctx-widget-hdr-left">
-              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖拽调整模块位置"
-                data-i18n-aria="session.widget.dragAria" title="拖拽或方向键调整顺序"
+              <button class="ctx-widget-drag-handle ag-widget-drag-handle" type="button" aria-label="拖动调整卡片位置"
+                data-i18n-aria="session.widget.dragAria" title="拖动或按方向键调整顺序"
                 data-i18n-title="session.widget.dragTitle">⋮⋮</button>
-              <span class="ctx-widget-title" data-i18n="session.widget.agentCollab">多代理协作中枢</span>
+              <span class="ctx-widget-title" data-i18n="session.widget.agentCollab">子任务与多智能体</span>
               <span id="ctx-collab-count-pill" class="ctx-ov-meta-pill">—</span>
             </div>
             <div class="ctx-widget-hdr-actions">
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片跨列宽度"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-span" title="切换卡片宽度"
                 data-i18n-title="session.widget.spanTitle">12列</button>
-              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度预设"
+              <button class="ctx-widget-ctrl-btn" type="button" data-widget-action="cycle-height" title="切换卡片高度"
                 data-i18n-title="session.widget.heightTitle">标准</button>
             </div>
           </header>
@@ -17968,14 +18409,14 @@
               <div class="ctx-collab-main-split">
                 <div id="ctx-collab-topology-list" class="ctx-collab-topology-list"></div>
                 <div class="ctx-collab-right-col">
-                  <div class="ctx-collab-subhdr" data-i18n="session.collab.swimlaneTitle">跨代理时间泳道</div>
+                  <div class="ctx-collab-subhdr" data-i18n="session.collab.swimlaneTitle">协作时间线</div>
                   <div id="ctx-collab-swimlane" class="ctx-collab-swimlane"></div>
-                  <div class="ctx-collab-subhdr" data-i18n="session.collab.tasksTitle">委派任务清单</div>
+                  <div class="ctx-collab-subhdr" data-i18n="session.collab.tasksTitle">子任务列表</div>
                   <div id="ctx-collab-tasks" class="ctx-collab-tasks"></div>
                 </div>
               </div>
               <div class="ctx-collab-receipt-section">
-                <div class="ctx-collab-subhdr" data-i18n="session.collab.receiptsTitle">交互回执检查器</div>
+                <div class="ctx-collab-subhdr" data-i18n="session.collab.receiptsTitle">协作消息记录</div>
                 <div class="ctx-collab-receipt-split">
                   <div id="ctx-collab-receipt-stream" class="ctx-collab-receipt-stream"></div>
                   <div id="ctx-collab-receipt-detail" class="ctx-collab-receipt-detail"></div>
@@ -17992,7 +18433,7 @@
           <div class="tech-drawer">
             <button id="btn-toggle-details" class="drawer-trigger" aria-expanded="false" type="button">
               <span class="drawer-trigger-left">
-                <span data-i18n="session.techDrawer.title">📋 底层技术参数与附件审计</span>
+                <span data-i18n="session.techDrawer.title">📋 请求原始数据与附件检查</span>
               </span>
               <span id="drawer-arrow" class="drawer-arrow" data-i18n="session.techDrawer.expand">▼ 点击展开明细</span>
             </button>
@@ -18003,54 +18444,51 @@
               <dl>
                 <dt data-i18n="session.tech.reqStatus">请求状态</dt>
                 <dd id="request-status">—</dd>
-                <dt data-i18n="session.tech.actual">模型返回输入＋输出</dt>
+                <dt data-i18n="session.tech.actual">服务端返回（输入＋输出）</dt>
                 <dd id="actual">—</dd>
-                <dt data-i18n="session.tech.estimate">客户端估算，可能漏附件</dt>
+                <dt data-i18n="session.tech.estimate">本地字数估算（不含图片等未知附件）</dt>
                 <dd id="estimate">—</dd>
-                <dt data-i18n="session.tech.budget">客户端预算字段</dt>
+                <dt data-i18n="session.tech.budget">本次窗口上限</dt>
                 <dd id="budget">—</dd>
-                <dt data-i18n="session.tech.serviceLimit">该次报错的服务端限制</dt>
+                <dt data-i18n="session.tech.serviceLimit">服务端报错提示的上限</dt>
                 <dd id="service-limit">—</dd>
-                <dt data-i18n="session.tech.percent">相对客户端预算</dt>
+                <dt data-i18n="session.tech.percent">占窗口比例</dt>
                 <dd id="percent">—</dd>
               </dl>
-              <h4 data-i18n="session.tech.sessionHeading">整个会话累计内容 · 本地估算</h4>
+              <h4 data-i18n="session.tech.sessionHeading">整场对话累计内容（本地估算）</h4>
               <dl>
-                <dt data-i18n="session.tech.sessionTotal">可读取文本 token 估算</dt>
+                <dt data-i18n="session.tech.sessionTotal">可读文字估算 Token</dt>
                 <dd id="session-total" data-i18n="session.tech.scanning">扫描中…</dd>
-                <dt data-i18n="session.tech.characters">实际读取文字字符数</dt>
+                <dt data-i18n="session.tech.characters">读取到的总字数</dt>
                 <dd id="characters">—</dd>
                 <dt data-i18n="session.tech.user">用户消息</dt>
                 <dd id="user">—</dd>
                 <dt data-i18n="session.tech.assistant">模型回复</dt>
                 <dd id="assistant">—</dd>
-                <dt data-i18n="session.tech.thinking">可见思考内容</dt>
+                <dt data-i18n="session.tech.thinking">模型思考过程</dt>
                 <dd id="thinking">—</dd>
-                <dt data-i18n="session.tech.tools">工具调用与工具输出</dt>
+                <dt data-i18n="session.tech.tools">工具调用与返回结果</dt>
                 <dd id="tools">—</dd>
                 <dt data-i18n="session.tech.summaries">历史压缩摘要</dt>
                 <dd id="summaries">—</dd>
-                <dt data-i18n="session.tech.system">当前系统提示与工具定义</dt>
+                <dt data-i18n="session.tech.system">系统提示词与工具说明</dt>
                 <dd id="system">—</dd>
-                <dt data-i18n="session.tech.injections">规则、恢复与系统注入</dt>
+                <dt data-i18n="session.tech.injections">规则与自动补回内容</dt>
                 <dd id="injections">—</dd>
-                <dt data-i18n="session.tech.skills">技能文件指令加载</dt>
+                <dt data-i18n="session.tech.skills">已加载的技能说明</dt>
                 <dd id="skills">—</dd>
-                <dt data-i18n="session.tech.compositionGap">实报与本地估算差异</dt>
+                <dt data-i18n="session.tech.compositionGap">实际用量与本地估算差值</dt>
                 <dd id="composition-gap">—</dd>
-                <dt data-i18n="session.tech.attachments">上传／输出附件文本</dt>
+                <dt data-i18n="session.tech.attachments">附件可读文字</dt>
                 <dd id="attachment-total">—</dd>
-                <dt data-i18n="session.tech.steps">历史步骤完整性</dt>
+                <dt data-i18n="session.tech.steps">已读取消息条数</dt>
                 <dd id="steps">—</dd>
               </dl>
               <p id="coverage"></p>
-              <h4 data-i18n="session.tech.filesHeading">附件逐项检查</h4>
+              <h4 data-i18n="session.tech.filesHeading">附件明细</h4>
               <div id="files"></div><button id="refresh" type="button"
-                data-i18n="session.tech.rescan">重新扫描整段会话与附件</button>
-              <p id="note" data-i18n-html="session.tech.note">会话累计包括可读取的全部归档历史；已压缩内容仍计入累计。它不等于当前实际发送给模型的上下文，不能用累计值除以 1M
-                判断剩余空间。附件原文与工具读出的文本可能在历史中分别出现，各按一次出现计入。尚未发送的草稿与待上传附件不在归档内，暂未计入；新上传可能使下一次请求明显增长。<br><br>本地 token
-                区间是文本启发式估算，不是 Gemini
-                分词结果，也不是严格上下界。图像、音视频、加密文件、不可访问文件和未解析部分会明确列为未知。未知内容不按零处理；只有服务端返回的用量才标为实际统计。此功能不向外部发送文件，不执行宏或公式。</p>
+                data-i18n="session.tech.rescan">重新扫描本对话与附件</button>
+              <p id="note" data-i18n-html="session.tech.note">「整场对话累计」把历史记录里能读到的文字都加在一起（包括已经被压缩过的旧消息），所以它不等于当前单次发给模型的上下文，不能直接拿它对比窗口上限。还没发出去的草稿和待传文件不会计入。<br><br>本地 Token 只是按字数粗略估算，图片、音视频、加密或读不到的文件会标为「未知」（不会当成 0），只有服务端返回的数字才是精确用量。所有扫描都在本机完成，不会向外发送任何文件。</p>
               <p id="updated"></p>
             </div>
           </div>
@@ -18066,7 +18504,7 @@
         <div class="ctx-status-bar-main">
           <div class="ctx-status-left">
             <span id="ctx-client-status-text" class="ctx-client-status-text"
-              data-i18n="status.client.reading">客户端当前使用：状态读取中…</span>
+              data-i18n="status.client.reading">客户端设置：状态读取中…</span>
             <span id="unlock-badge" class="key-pill pill-muted" data-i18n="status.badge.reading">状态读取中…</span>
           </div>
           <div class="ctx-status-actions">
@@ -18075,8 +18513,7 @@
           </div>
         </div>
         <div id="ctx-restart-mismatch-note" class="ctx-status-subnote" hidden></div>
-        <div id="ctx-manual-restart-note" class="ctx-manual-restart-note" hidden data-i18n="models.manualRestart">
-          请手动重启：关闭所有 Antigravity 窗口（包括托盘图标里的“退出”），再重新打开 Antigravity。</div>
+        <div id="ctx-manual-restart-note" class="ctx-manual-restart-note" hidden data-i18n="models.manualRestart">请手动重启：关闭所有 Antigravity 窗口（包括托盘图标里的“退出”），再重新打开 Antigravity。</div>
         <div id="ctx-restart-confirm" class="ctx-restart-confirm" hidden>
           <div class="ctx-restart-confirm-text" data-i18n="models.restartConfirm.text">重启会中断正在运行的任务。请先保存未保存的内容。</div>
           <div class="ctx-restart-confirm-actions">
@@ -18113,7 +18550,7 @@
             style="display:none"></select>
           <div id="ctx-model-dropdown-wrap" class="ag-dropdown-wrapper ctx-header-dropdown">
             <div id="ctx-model-dropdown-trigger" class="ag-dropdown-trigger ctx-compact-trigger" tabindex="0"
-              title="按厂商查看不同模型的上下文设置" data-i18n-title="panel.ctx.viewModelTitle">
+              title="查看各个模型的上下文长度设置" data-i18n-title="panel.ctx.viewModelTitle">
               <span id="ctx-model-dropdown-label" class="ag-dropdown-label"
                 data-i18n="panel.ctx.loadingModels">正在读取模型…</span>
               <div class="ag-dropdown-arrow">
@@ -18125,10 +18562,10 @@
             </div>
             <div id="ctx-model-dropdown-menu" class="ag-dropdown-menu ctx-model-dropdown-menu"></div>
           </div>
-          <button id="btn-ctx-back-current" class="ctx-mini-link-btn" type="button" hidden title="回到当前会话正在使用的模型"
+          <button id="btn-ctx-back-current" class="ctx-mini-link-btn" type="button" hidden title="切回当前对话正在使用的模型"
             data-i18n="panel.ctx.backCurrent" data-i18n-title="panel.ctx.backCurrentTitle">回到当前模型</button>
         </div>
-        <div class="ctx-selector-hint" data-i18n="panel.ctx.viewModelHint">仅查看模型配置与实测数据；切换聊天模型请在输入框右侧选择。</div>
+        <div class="ctx-selector-hint" data-i18n="panel.ctx.viewModelHint">仅查看模型配置；在此切换不会改变发送模型</div>
       </div>
 
       <!-- 4. 模型列表（按厂商分组，仅在分别设置模式下呈现） -->
@@ -18191,7 +18628,7 @@
               <span class="ctx-cap-val" id="ctx-cap-output">—</span>
             </div>
             <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.modelMax">模型理论输入上限</span>
+              <span class="ctx-cap-lbl" data-i18n="models.cap.modelMax">模型最大可输入长度</span>
               <span class="ctx-cap-val" id="ctx-cap-model-max">—</span>
             </div>
             <div class="ctx-cap-item">
@@ -18199,11 +18636,11 @@
               <span class="ctx-cap-val" id="ctx-cap-client-policy">—</span>
             </div>
             <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.defaultCap">当前策略默认预算</span>
+              <span class="ctx-cap-lbl" data-i18n="models.cap.defaultCap">当前默认上限</span>
               <span class="ctx-cap-val" id="ctx-cap-default">—</span>
             </div>
             <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.range">当前可采纳输入范围</span>
+              <span class="ctx-cap-lbl" data-i18n="models.cap.range">当前可设置范围</span>
               <span class="ctx-cap-val" id="ctx-cap-range">16,384 – 2,097,152</span>
             </div>
             <div class="ctx-cap-item ctx-cap-item-wide">
@@ -18215,9 +18652,9 @@
             <span class="ctx-cap-v-cell"><em data-i18n="models.cap.saved">已保存</em> <strong
                 id="ctx-ref-saved">—</strong></span>
             <span class="ctx-cap-v-cell"><em data-i18n="models.cap.sent">最近请求携带</em> <strong id="ctx-ref-sent"
-                data-i18n="models.cap.noneVerified">尚无本次验证</strong></span>
-            <span class="ctx-cap-v-cell"><em data-i18n="models.cap.adopted">后端实际采用</em> <strong id="ctx-ref-adopted"
-                data-i18n="models.cap.noneVerified">尚无本次验证</strong></span>
+                data-i18n="models.cap.noneVerified">本对话尚未发消息确认</strong></span>
+            <span class="ctx-cap-v-cell"><em data-i18n="models.cap.adopted">实际生效长度</em> <strong id="ctx-ref-adopted"
+                data-i18n="models.cap.noneVerified">本对话尚未发消息确认</strong></span>
           </div>
           <div class="ctx-unified-proj" id="ctx-unified-projection" hidden></div>
         </div>
@@ -18226,49 +18663,49 @@
         <div class="ctx-card-details-drawer">
           <button id="btn-toggle-card-details" class="drawer-trigger ctx-card-drawer-trigger" aria-expanded="false"
             type="button">
-            <span class="drawer-trigger-left" data-i18n="models.card.detailsToggle">详细信息（配置来源、请求参数与预算验证）</span>
+            <span class="drawer-trigger-left" data-i18n="models.card.detailsToggle">展开查看实际生效长度、速度与计算说明</span>
             <span id="ctx-card-drawer-arrow" class="drawer-arrow" data-i18n="session.techDrawer.expand">▼ 点击展开明细</span>
           </button>
           <div id="ctx-card-drawer-body" class="drawer-body ctx-card-drawer-body" style="display:none;">
             <div class="ctx-card-metrics">
               <div class="ctx-metric-row ctx-metric-saved">
                 <span class="ctx-metric-label" data-i18n="models.card.saved">已保存</span>
-                <span class="ctx-metric-value" id="ctx-card-saved" data-i18n="status.savedDefault">未单独设置（使用默认）</span>
+                <span class="ctx-metric-value" id="ctx-card-saved" data-i18n="status.savedDefault">未单独设置 · 使用默认</span>
                 <span class="ctx-metric-side" data-i18n="models.card.savedSide">为这个模型记下的长度</span>
               </div>
               <div class="ctx-metric-row ctx-metric-request">
                 <span class="ctx-metric-label" data-i18n="models.card.request">请求携带</span>
-                <span class="ctx-metric-value" id="ctx-card-request" data-i18n="models.card.requestDefault">默认透传</span>
-                <span class="ctx-metric-side" data-i18n="models.card.requestSide">本次请求发送给底座的参数</span>
+                <span class="ctx-metric-value" id="ctx-card-request" data-i18n="models.card.requestDefault">恢复客户端默认</span>
+                <span class="ctx-metric-side" data-i18n="models.card.requestSide">发消息时带给客户端的长度参数</span>
               </div>
               <div class="ctx-metric-row ctx-metric-client">
-                <span class="ctx-metric-label" data-i18n="models.card.client">底座状态</span>
+                <span class="ctx-metric-label" data-i18n="models.card.client">客户端限制</span>
                 <span class="ctx-metric-value">
                   <span id="ctx-card-client" data-i18n="status.badge.reading">状态读取中…</span>
                   <span id="ctx-card-client-tag" class="key-pill pill-muted"
                     data-i18n="status.badge.reading">状态读取中…</span>
                 </span>
-                <span class="ctx-metric-side" data-i18n="models.card.clientSide">底座运行模式</span>
+                <span class="ctx-metric-side" data-i18n="models.card.clientSide">客户端是否已解除默认 256K 限制</span>
               </div>
               <div class="ctx-metric-row ctx-metric-observed">
-                <span class="ctx-metric-label" data-i18n="models.card.observedBudget">实测预算</span>
+                <span class="ctx-metric-label" data-i18n="models.card.observedBudget">实际生效上限</span>
                 <div class="ctx-metric-value-col">
                   <span class="ctx-metric-value" id="ctx-card-observed-budget"
-                    data-i18n="models.card.observedBudgetNone">尚未观测</span>
+                    data-i18n="models.card.observedBudgetNone">发消息后确认</span>
                   <span class="ctx-metric-pre-restart" id="ctx-card-pre-restart-budget" hidden></span>
                   <span class="ctx-metric-service-limit" id="ctx-card-service-limit" hidden></span>
                 </div>
-                <span class="ctx-metric-side" data-i18n="models.card.observedBudgetSide">对话中实际分配</span>
+                <span class="ctx-metric-side" data-i18n="models.card.observedBudgetSide">对话中实际分配到的窗口大小</span>
               </div>
               <div class="ctx-metric-row ctx-metric-convo">
                 <span class="ctx-metric-label" data-i18n="models.card.convoIdTitle">对应会话</span>
                 <span class="ctx-metric-value" id="ctx-card-convo">—</span>
-                <span class="ctx-metric-side" data-i18n="models.card.convoIdSide">发生调用的会话标识</span>
+                <span class="ctx-metric-side" data-i18n="models.card.convoIdSide">最近一次调用所在的对话</span>
               </div>
               <div class="ctx-metric-row ctx-metric-diagnosis">
-                <span class="ctx-metric-label" data-i18n="models.card.diagnosisTitle">生效诊断</span>
+                <span class="ctx-metric-label" data-i18n="models.card.diagnosisTitle">生效状态</span>
                 <span class="ctx-metric-value" id="ctx-card-diagnosis">—</span>
-                <span class="ctx-metric-side" data-i18n="models.card.diagnosisSide">目标值与观测值比对结果</span>
+                <span class="ctx-metric-side" data-i18n="models.card.diagnosisSide">核对设置是否已在对话里生效</span>
               </div>
               <div class="ctx-metric-row ctx-metric-observed">
                 <span class="ctx-metric-label" data-i18n="models.card.observedSpeed">实测速度</span>
@@ -18297,7 +18734,7 @@
           data-i18n-aria="models.preset.aria">
           <button type="button" class="ctx-preset-btn" data-ctx-mode="default" data-ctx-limit="">
             <span class="ctx-preset-title" data-i18n="models.preset.default">恢复客户端默认</span>
-            <span class="ctx-preset-sub" data-i18n="models.preset.defaultSub">清除请求覆盖，由当前底座策略决定</span>
+            <span class="ctx-preset-sub" data-i18n="models.preset.defaultSub">不单独指定长度，跟随客户端当前规则</span>
           </button>
           <button type="button" class="ctx-preset-btn" data-ctx-mode="fixed" data-ctx-limit="128000">
             <span class="ctx-preset-title">128,000</span>
@@ -18313,12 +18750,11 @@
           </button>
           <button type="button" class="ctx-preset-btn" data-ctx-mode="model_max" data-ctx-limit="">
             <span class="ctx-preset-title" data-i18n="models.preset.modelMax">按模型最大可用</span>
-            <span class="ctx-preset-sub" id="ctx-preset-modelmax-sub" data-i18n="models.preset.modelMaxSub">总窗口 -
-              最大输出（需元数据）</span>
+            <span class="ctx-preset-sub" id="ctx-preset-modelmax-sub" data-i18n="models.preset.modelMaxSub">模型总窗口减去最大输出长度</span>
           </button>
           <button type="button" class="ctx-preset-btn" data-ctx-mode="dynamic" data-ctx-limit="">
             <span class="ctx-preset-title" data-i18n="models.preset.dynamic">动态跟随</span>
-            <span class="ctx-preset-sub" data-i18n="models.preset.dynamicSub">不固定数值，按底座动态计算</span>
+            <span class="ctx-preset-sub" data-i18n="models.preset.dynamicSub">不设固定数字，按模型自身上限自动分配</span>
           </button>
         </div>
 
@@ -18326,12 +18762,11 @@
           <label for="ctx-custom-limit-input" class="ctx-small-label" data-i18n="models.custom.label">自定义长度</label>
           <div class="ctx-custom-input-wrap">
             <input id="ctx-custom-limit-input" class="ctx-custom-input" type="text" inputmode="numeric"
-              placeholder="输入整数，例如 300000" data-i18n-placeholder="models.custom.placeholder" autocomplete="off">
+              placeholder="输入整数，例如 333333" data-i18n-placeholder="models.custom.placeholder" autocomplete="off">
             <span class="ctx-input-unit">tokens</span>
           </div>
         </div>
-        <div id="ctx-limit-validation" class="ctx-validation-msg" data-i18n="models.validation.defaultRange">
-          可设置范围：16,384 – 2,097,152 tokens。</div>
+        <div id="ctx-limit-validation" class="ctx-validation-msg" data-i18n="models.validation.defaultRange">可设置范围：16,384 – 2,097,152 tokens。</div>
 
         <div class="ctx-pref-actions">
           <button id="btn-save-model-ctx" class="unlock-btn unlock-btn-secondary" type="button"
@@ -18345,8 +18780,8 @@
         <div id="ctx-reset-notice" class="ctx-reset-notice" hidden></div>
 
         <div class="ctx-plain-help">
-          <div data-i18n="models.help.line1">保存：记住当前模型的设置。底座引擎：一次性解除 256K 限制并启用动态跟随。</div>
-          <div data-i18n="models.help.line2">各模型根据保存的设置独立生效，多会话与模型切换互不干扰。</div>
+          <div data-i18n="models.help.line1">点「保存」只记住该模型的长度；如果要设超过 256K，请点一次「保存并应用」解除客户端默认 256K 限制。</div>
+          <div data-i18n="models.help.line2">不同模型可以分别设置不同长度，多开对话或中途切换模型互不影响。</div>
         </div>
 
         <div id="unlock-result-box" class="unlock-result-box" style="display:none;">
@@ -18357,8 +18792,7 @@
             <button id="btn-unlock-result-retry" class="unlock-btn unlock-btn-secondary" type="button" hidden
               data-i18n="models.btn.retryApply">重新检测并应用</button>
           </div>
-          <div id="unlock-result-manual" class="ctx-result-manual-note" hidden data-i18n="models.manualRestart">
-            请手动重启：关闭所有 Antigravity 窗口（包括托盘图标里的“退出”），再重新打开 Antigravity。</div>
+          <div id="unlock-result-manual" class="ctx-result-manual-note" hidden data-i18n="models.manualRestart">请手动重启：关闭所有 Antigravity 窗口（包括托盘图标里的“退出”），再重新打开 Antigravity。</div>
         </div>
       </div>
 
@@ -18374,31 +18808,18 @@
           <div class="unlock-panel-content">
             <div class="unlock-notice">
               <ol class="unlock-notice-list ctx-detail-ol">
-                <li data-i18n-html="models.details.li1"><strong>底座解锁与按模型请求注入的分工</strong>：客户端语言服务原版会对默认与回落预算实施 256,000
-                  tokens 钳位（256K 限制点），并允许远程实验覆写。底座解锁用于一次性开启「动态跟随（Dynamic）」默认策略并屏蔽远程实验覆写；每次发送消息时，插件再按当次请求实际选中的模型在请求参数
-                  <code>checkpointConfig.maxTokenLimit</code> 中写入你设定的预算。若设定超过 256,000 tokens，仍需底座处于「动态跟随」已解锁状态。
-                </li>
-                <li data-i18n-html="models.details.li2">
-                  <strong>多项安全检查点说明</strong>：客户端包含默认/钳位双检查点、远程实验覆写拦截点以及上下文窗口序列上限检查点；本插件只依赖本地偏好配合每次请求参数写入实现按模型隔离，不会在切换模型时反复改写宿主程序文件。
-                </li>
-                <li data-i18n-html="models.details.li3"><strong>恢复客户端默认 vs
-                    按模型最大可用</strong>：「恢复客户端默认」仅清除请求级覆盖参数，把决定权交回当前语言服务的全局策略（若已开启「动态跟随」则走模型动态默认，无法逐模型单切回原版 256K
-                  钳位）；「按模型最大可用」则按 IDE 元数据公式 <code>maxTokens - maxOutputTokens</code> 计算并显式发送该整数上限。</li>
-                <li data-i18n-html="models.details.li4"><strong>几个数字的区别</strong>：
-                  <div>模型总窗口 / 最大输出：来自 IDE 模型目录与步骤元数据，不代表实际已分配配额。</div>
-                  <div>已保存：你为当前模型或统一模式保存的目标值。</div>
-                  <div>最近请求携带 / 后端实际采用：按当前会话与模型轮次严格隔离对照，尚无对应发送时显示「尚无本次验证」。</div>
-                  <div>服务端报错上限：仅当请求被服务端拒绝且报错给出明确数字时出现。</div>
-                </li>
-                <li data-i18n-html="models.details.li5"><strong>工程范围与预设说明</strong>：128,000 / 256,000 / 512,000
-                  属于插件预设；合法自定义工程范围为 16,384 – 2,097,152 任意整数 tokens，真实超长请求能否被服务端接受取决于各模型自身配额与风控策略。</li>
+                <li data-i18n-html="models.details.li1"><strong>为什么要分「保存」和「保存并应用」</strong>：客户端默认会把上下文限制在 256,000 tokens 以内。点一次「保存并应用」会解除这个 256K 限制并开启跟随模型模式（重启客户端后生效）；之后每次发消息时，插件会自动把你为当前模型保存的长度带过去。</li>
+                <li data-i18n-html="models.details.li2"><strong>几个数字分别是什么意思</strong>：<div>模型总窗口 / 最大输出：模型本身支持的总容量与单次最大回复长度。</div><div>已保存：你给这个模型设定的目标长度。</div><div>最近请求携带 / 实际生效长度：发消息后实际带过去并被客户端采用的长度。</div><div>服务端报错上限：只有请求超限被服务端拒绝时才会显示。</div></li>
+                <li data-i18n-html="models.details.li3"><strong>「恢复客户端默认」和「按模型最大可用」的区别</strong>：「恢复客户端默认」表示不再额外指定数字，交由客户端当前全局规则决定；「按模型最大可用」会按「总窗口 - 最大输出」算出上限并明确带给该模型。</li>
+                <li data-i18n-html="models.details.li4"><strong>生效与限制说明</strong>：<div>已确认：重启客户端并在对话中发消息后，可以看到实际分配的窗口长度已更新。</div><div>注意：超长上下文能否被云端完整接收，仍取决于你当前账号套餐与模型服务端的限制。</div></li>
+                <li data-i18n-html="models.details.li5"><strong>可填范围</strong>：128K / 256K / 512K 是快捷预设，你也可以在 16,384 – 2,097,152 tokens 之间输入任意整数；选「动态跟随」则不固定数字。</li>
               </ol>
             </div>
 
             <div class="unlock-actions-row">
               <button id="btn-restore-unlock" class="unlock-btn unlock-btn-secondary" type="button"
                 data-i18n="models.btn.restoreOriginal">客户端恢复原始设置</button>
-              <button id="btn-refresh-unlock" class="unlock-btn unlock-btn-secondary" type="button" title="重新检测状态"
+              <button id="btn-refresh-unlock" class="unlock-btn unlock-btn-secondary" type="button" title="刷新状态"
                 data-i18n="models.btn.refreshStatus" data-i18n-title="models.btn.refreshStatus">刷新状态</button>
             </div>
 
@@ -18483,7 +18904,7 @@
           </div>
         </div>
         <button id="btn-save-default-view-speed" class="save-default-btn ctx-speed-save" type="button"
-          data-save-default="speed" title="将当前时间范围、趋势模式与排序方式保存为默认视图" data-i18n-title="prefs.saveDefaultTitle"
+          data-save-default="speed" title="保存当前时间范围、趋势模式与排序方式为默认视图" data-i18n-title="prefs.saveDefaultTitle"
           data-i18n="prefs.saveDefault">设为默认</button>
       </div>
 
@@ -18499,13 +18920,12 @@
       <!-- Row 1：模型速度 PK 对比台 + 多系列走势 -->
       <section id="speed-hero" class="ctx-speed-hero">
         <header class="ctx-speed-hero-head">
-          <span class="ctx-speed-hero-title" data-i18n="speed.hero.title">模型速度 PK 对比台</span>
+          <span class="ctx-speed-hero-title" data-i18n="speed.hero.title">模型速度对比</span>
           <span class="ctx-speed-hero-count"><span data-i18n="speed.hero.selectedPrev">已选</span>
             <b id="speed-pk-count">0</b> <span data-i18n="speed.hero.selectedUnit">款</span></span>
           <div id="speed-pk-chips" class="ctx-speed-chips"></div>
           <div class="ctx-speed-hero-actions">
-            <button id="speed-pk-add" class="ctx-speed-ghost-btn" type="button" data-i18n="speed.hero.addModel">+
-              添加模型对比</button>
+            <button id="speed-pk-add" class="ctx-speed-ghost-btn" type="button" data-i18n="speed.hero.addModel">+ 添加模型对比</button>
             <button id="speed-pk-clear" class="ctx-speed-ghost-btn" type="button"
               data-i18n="speed.hero.clear">清空选择</button>
           </div>
@@ -18514,8 +18934,7 @@
           <div id="speed-pk-cards" class="ctx-speed-pk-grid"></div>
           <div class="ctx-speed-trend-panel">
             <div class="ctx-speed-trend-head">
-              <span id="speed-trend-title" class="ctx-speed-trend-title" data-i18n="speed.trend.title">各模型速度走势 ·
-                tok/s</span>
+              <span id="speed-trend-title" class="ctx-speed-trend-title" data-i18n="speed.trend.title">各模型速度走势 · tok/s</span>
               <div id="speed-trend-legend" class="ctx-speed-trend-legend"></div>
             </div>
             <div id="speed-line-chart-wrap" class="ctx-svg-wrap ctx-speed-trend-wrap" style="position:relative;">
@@ -18532,10 +18951,10 @@
       <!-- Row 2：全量模型统计排行 -->
       <section id="speed-rank" class="ctx-speed-rank">
         <header class="ctx-speed-rank-head">
-          <span class="ctx-speed-rank-title" data-i18n="speed.rank.title">全量模型统计排行 · 点击勾选加入对比</span>
+          <span class="ctx-speed-rank-title" data-i18n="speed.rank.title">全部模型实测排行（勾选即可加入上方对比）</span>
           <span id="speed-rank-count" class="ctx-speed-rank-count"></span>
           <div class="ctx-speed-rank-tools">
-            <input id="speed-rank-search" class="ctx-speed-search" type="search" placeholder="过滤模型名称或架构标签"
+            <input id="speed-rank-search" class="ctx-speed-search" type="search" placeholder="搜索模型名称…"
               data-i18n-placeholder="speed.rank.searchPlaceholder" />
             <div id="speed-rank-sort" class="ctx-segmented ctx-speed-seg" role="group" aria-label="排序方式"
               data-i18n-aria="speed.rank.sortAria">
@@ -18550,16 +18969,15 @@
         </header>
         <div class="ctx-speed-rank-thead">
           <span data-i18n="speed.rank.colPick">对比</span>
-          <span data-i18n="speed.rank.colModel">模型规格与配置</span>
-          <span data-i18n="speed.rank.colDist">吞吐速度分布 · tok/s</span>
-          <span data-i18n="speed.rank.colMetric">核心实测指标 · 中位数</span>
+          <span data-i18n="speed.rank.colModel">模型与档位</span>
+          <span data-i18n="speed.rank.colDist">输出速度分布 · tok/s</span>
+          <span data-i18n="speed.rank.colMetric">实测中位数</span>
         </div>
         <div id="speed-rank-rows" class="ctx-speed-rank-rows"></div>
         <div class="ctx-speed-rank-foot">
-          <span class="ctx-speed-rank-note" data-i18n="speed.rank.note">速率仅统计有效 Streaming 生成周期 · 已剔除首次网络握手耗时</span>
+          <span class="ctx-speed-rank-note" data-i18n="speed.rank.note">速度只按开始吐字后的生成时间计算，已扣掉等待首字的时间</span>
           <div class="ctx-speed-rank-foot-actions">
-            <button id="speed-rank-export" class="ctx-speed-ghost-btn" type="button" data-i18n="speed.rank.export">导出
-              CSV</button>
+            <button id="speed-rank-export" class="ctx-speed-ghost-btn" type="button" data-i18n="speed.rank.export">导出 CSV</button>
             <button id="speed-rank-reset" class="ctx-speed-ghost-btn" type="button"
               data-i18n="speed.rank.reset">重置筛选</button>
           </div>
@@ -18588,8 +19006,7 @@
           </div>
           <div id="speed-model-dropdown-menu" class="ag-dropdown-menu"></div>
         </div>
-        <div id="speed-bar-note" class="ctx-chart-note" data-i18n="speed.barNote">以各模型与档位的中位数统计 · 不足 3
-          条标注偏少 · 总耗时受输出长度影响 · 条件相近时才可比较.</div>
+        <div id="speed-bar-note" class="ctx-chart-note" data-i18n="speed.barNote">以各模型与档位的中位数统计；不足 3 条标注“样本少”。总耗时受输出长度影响，条件相近时才可比较。</div>
       </div>
 
     </div>
@@ -18651,8 +19068,7 @@
         <div id="ctx-pools-current-card" class="quota-current-card">
           <div class="key-header">
             <div style="min-width:0;flex:1">
-              <div style="font-size:10.5px;color:var(--ag-text-muted)" data-i18n="accountsTab.mainPoolLabel">当前账号主池
-              </div>
+              <div style="font-size:10.5px;color:var(--ag-text-muted)" data-i18n="accountsTab.mainPoolLabel">当前账号主池</div>
               <div id="ctx-pools-cur-model" class="quota-cur-model-name">—</div>
               <div id="ctx-pools-cur-pool" class="quota-cur-pool-sub"></div>
             </div>
@@ -18677,9 +19093,7 @@
           <span class="quota-subsec-title" data-i18n="quota.compareTitle">📊 本机消耗与共享账号额度对照</span>
         </div>
         <div id="quota-compare-note" class="quota-muted-note" style="margin-bottom:5px"
-          data-i18n="quota.compareDisclaimer">
-          按同一账号与共享池统计。账面百分点下降受多设备使用、取整、重置与滚动恢复影响，不等同于本机单独消耗占比。
-        </div>
+          data-i18n="quota.compareDisclaimer">按同一账号与共享池统计。账面百分点下降受多设备使用、取整、重置与滚动恢复影响，不等同于本机单独消耗占比。</div>
         <div id="quota-compare-list" class="quota-compare-list"></div>
       </div>
     </div>
@@ -18688,9 +19102,9 @@
     <div id="pane-ctx-settings" class="ctx-tab-pane" role="tabpanel" aria-labelledby="tab-ctx-accounts" hidden>
       <div id="settings-fallback-banner" class="ctx-settings-fallback-banner" hidden>
         <div class="ctx-settings-fallback-text">
-          <strong data-i18n="settings.fallback.title">当前使用插件内配置降级视图</strong>
+          <strong data-i18n="settings.fallback.title">当前显示插件内置设置页</strong>
           <span id="settings-fallback-reason-text"
-            data-i18n="settings.fallback.defaultReason">未能挂载到宿主客户端设置页，以下配置仍可直接编辑与保存.</span>
+            data-i18n="settings.fallback.defaultReason">当前页面无法嵌入客户端原生设置栏，你依然可以直接在这里修改并保存所有配置。</span>
         </div>
         <div class="ctx-settings-fallback-actions">
           <button id="btn-settings-retry-host" class="switch-pill-btn active" type="button"
@@ -18723,20 +19137,18 @@
         <!-- 0. 插件外观、停靠位置与顶栏偏好 (ELV-94 & Issue #41) -->
         <div class="ctx-settings-card ctx-slim-prefs" id="ui-slim-prefs-card">
           <div class="ctx-settings-card-hdr">
-            <div class="ctx-settings-card-title" data-i18n="settings.appearance.title">🎨 外观、停靠位置与顶栏偏好</div>
+            <div class="ctx-settings-card-title" data-i18n="settings.appearance.title">🎨 外观、打开位置与顶栏显示</div>
           </div>
 
           <!-- 分组 1 · 看板打开方式 -->
           <section class="ctx-prefs-group" id="ctx-prefs-group-open" aria-labelledby="ctx-prefs-group-open-title">
-            <div class="ctx-prefs-group-title" id="ctx-prefs-group-open-title" data-i18n="settings.groups.openMode">
-              看板打开方式</div>
+            <div class="ctx-prefs-group-title" id="ctx-prefs-group-open-title" data-i18n="settings.groups.openMode">看板打开方式</div>
             <div class="ctx-prefs-rows">
               <div class="ctx-prefs-row" id="row-panel-dock-mode">
                 <div class="ctx-prefs-row-main">
-                  <div class="ctx-prefs-row-title" data-i18n="settings.panelDockMode.label">面板停靠位置</div>
+                  <div class="ctx-prefs-row-title" data-i18n="settings.panelDockMode.label">面板显示位置</div>
                   <div class="ctx-prefs-row-sub" id="panel-dock-mode-desc"
-                    data-i18n="settings.panelDockMode.popoverDesc">
-                    点击顶栏或悬浮球时以浮动弹窗展开详情面板.</div>
+                    data-i18n="settings.panelDockMode.popoverDesc">点击图标时以小弹窗展开面板。</div>
                 </div>
                 <div class="ctx-prefs-row-ctl">
                   <div id="panel-dock-mode-segmented" class="ctx-segmented ctx-seg-pill" role="group"
@@ -18754,10 +19166,8 @@
               <div class="ctx-prefs-row" id="row-autohide-topbar-docked">
                 <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-autohide-topbar-docked"
                   for="chk-autohide-topbar-docked">
-                  <span class="ctx-prefs-row-title" data-i18n="settings.autoHideTopbarDocked.label">
-                    侧栏或独立页展开时收起顶栏</span>
-                  <span class="ctx-prefs-row-sub" data-i18n="settings.autoHideTopbarDocked.desc">
-                    面板停靠在右侧栏或独立页时自动藏起顶栏入口，收起面板后恢复.</span>
+                  <span class="ctx-prefs-row-title" data-i18n="settings.autoHideTopbarDocked.label">侧栏或独立页展开时收起顶栏</span>
+                  <span class="ctx-prefs-row-sub" data-i18n="settings.autoHideTopbarDocked.desc">当面板在右侧栏或独立页打开时自动收起顶栏图标，关闭面板后自动恢复。</span>
                 </label>
                 <div class="ctx-prefs-row-ctl">
                   <label class="ctx-toggle" for="chk-autohide-topbar-docked">
@@ -18770,8 +19180,7 @@
               <div class="ctx-prefs-row ctx-prefs-row-stack" id="row-quick-actions">
                 <div class="ctx-prefs-row-main">
                   <div class="ctx-prefs-row-title" data-i18n="settings.quickActions.title">当前会话快捷操作条</div>
-                  <div class="ctx-prefs-row-sub" data-i18n="settings.quickActions.desc">
-                    一行完成打开、复制与跳转，同一入口不再重复.</div>
+                  <div class="ctx-prefs-row-sub" data-i18n="settings.quickActions.desc">快速在右侧栏、独立页面或外部浏览器打开看板，或复制当前会话看板链接。</div>
                 </div>
                 <div id="dock-quick-open-actions" class="ctx-prefs-action-row">
                   <button id="btn-dock-open-right" class="unlock-btn unlock-btn-primary ctx-prefs-action" type="button"
@@ -18790,14 +19199,12 @@
 
           <!-- 分组 2 · 径向快捷菜单 · 可多选共存 -->
           <section class="ctx-prefs-group" id="ctx-prefs-group-radial" aria-labelledby="ctx-prefs-group-radial-title">
-            <div class="ctx-prefs-group-title" id="ctx-prefs-group-radial-title" data-i18n="settings.groups.radial">
-              径向快捷菜单 · 可多选共存</div>
+            <div class="ctx-prefs-group-title" id="ctx-prefs-group-radial-title" data-i18n="settings.groups.radial">环形快捷菜单 · 可多选</div>
             <div class="ctx-prefs-rows">
               <div class="ctx-prefs-row" id="row-radial-orb">
                 <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-radial-orb" for="chk-radial-orb">
-                  <span class="ctx-prefs-row-title" data-i18n="settings.radial.orb.title">悬浮圆环</span>
-                  <span class="ctx-prefs-row-sub" data-i18n="settings.radial.orb.desc">
-                    窗口顶层可拖拽悬浮球，点击展开 360° 六瓣花环.</span>
+                  <span class="ctx-prefs-row-title" data-i18n="settings.radial.orb.title">悬浮球菜单</span>
+                  <span class="ctx-prefs-row-sub" data-i18n="settings.radial.orb.desc">窗口内可拖动的悬浮球，点击展开环形快捷菜单。</span>
                 </label>
                 <div class="ctx-prefs-row-ctl">
                   <label class="ctx-toggle" for="chk-radial-orb">
@@ -18809,9 +19216,8 @@
 
               <div class="ctx-prefs-row" id="row-radial-topbar">
                 <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-radial-topbar" for="chk-radial-topbar">
-                  <span class="ctx-prefs-row-title" data-i18n="settings.radial.topbar.title">顶栏径向展开</span>
-                  <span class="ctx-prefs-row-sub" data-i18n="settings.radial.topbar.desc">
-                    点击顶栏上下文圆环原地收缩为正圆并向下展开 180° 扇形.</span>
+                  <span class="ctx-prefs-row-title" data-i18n="settings.radial.topbar.title">顶栏扇形菜单</span>
+                  <span class="ctx-prefs-row-sub" data-i18n="settings.radial.topbar.desc">点击顶栏上下文圆环，向下展开半圆快捷菜单。</span>
                 </label>
                 <div class="ctx-prefs-row-ctl">
                   <label class="ctx-toggle" for="chk-radial-topbar">
@@ -18824,9 +19230,8 @@
               <div class="ctx-prefs-row" id="row-radial-bottombar">
                 <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-radial-bottombar"
                   for="chk-radial-bottombar">
-                  <span class="ctx-prefs-row-title" data-i18n="settings.radial.bottombar.title">底栏径向展开</span>
-                  <span class="ctx-prefs-row-sub" data-i18n="settings.radial.bottombar.desc">
-                    点击输入框下方上下文入口原地收缩为正圆并向上展开 180° 扇形.</span>
+                  <span class="ctx-prefs-row-title" data-i18n="settings.radial.bottombar.title">底栏扇形菜单</span>
+                  <span class="ctx-prefs-row-sub" data-i18n="settings.radial.bottombar.desc">点击输入框下方的上下文状态，向上展开半圆快捷菜单。</span>
                 </label>
                 <div class="ctx-prefs-row-ctl">
                   <label class="ctx-toggle" for="chk-radial-bottombar">
@@ -18841,14 +19246,12 @@
 
           <!-- 分组 3 · 页面常驻显示 -->
           <section class="ctx-prefs-group" id="ctx-prefs-group-display" aria-labelledby="ctx-prefs-group-display-title">
-            <div class="ctx-prefs-group-title" id="ctx-prefs-group-display-title" data-i18n="settings.groups.display">
-              页面常驻显示</div>
+            <div class="ctx-prefs-group-title" id="ctx-prefs-group-display-title" data-i18n="settings.groups.display">页面常驻显示</div>
             <div class="ctx-prefs-rows">
               <div class="ctx-prefs-row" id="row-topbar-mode">
                 <div class="ctx-prefs-row-main">
                   <div class="ctx-prefs-row-title" data-i18n="settings.topbarMode.label">顶栏状态条</div>
-                  <div class="ctx-prefs-row-sub" id="topbar-mode-desc" data-i18n="settings.topbarMode.fullDesc">
-                    会话顶栏完整显示上下文、额度、速度与 Token 状态入口.</div>
+                  <div class="ctx-prefs-row-sub" id="topbar-mode-desc" data-i18n="settings.topbarMode.fullDesc">在顶栏完整显示额度、上下文、速度和累计 Token 入口。</div>
                 </div>
                 <div class="ctx-prefs-row-ctl">
                   <div id="topbar-mode-segmented" class="ctx-segmented ctx-seg-pill" role="group" aria-label="顶栏状态条">
@@ -18865,12 +19268,12 @@
               <div class="ctx-prefs-row" id="row-quota-mode">
                 <div class="ctx-prefs-row-main">
                   <div class="ctx-prefs-row-title" data-i18n="settings.quotaBadgeMode.label">顶栏额度窗口</div>
-                  <div class="ctx-prefs-row-sub" data-i18n="settings.quotaBadgeMode.desc">支持右键或 Alt 加点击切换.</div>
+                  <div class="ctx-prefs-row-sub" data-i18n="settings.quotaBadgeMode.desc">左键切换额度窗口，右键或 Alt 加点击打开额度面板。</div>
                 </div>
                 <div class="ctx-prefs-row-ctl">
                   <div id="quota-mode-segmented" class="ctx-segmented ctx-seg-pill" role="group" aria-label="顶栏额度窗口">
                     <button id="btn-quota-mode-auto" class="ctx-seg-btn active" type="button"
-                      data-quota-window-mode="auto" data-i18n="settings.quotaBadgeMode.auto">自动最紧缩</button>
+                      data-quota-window-mode="auto" data-i18n="settings.quotaBadgeMode.auto">最少余量优先</button>
                     <button id="btn-quota-mode-5h" class="ctx-seg-btn" type="button" data-quota-window-mode="5h"
                       data-i18n="settings.quotaBadgeMode.5h">5h 窗口</button>
                     <button id="btn-quota-mode-weekly" class="ctx-seg-btn" type="button" data-quota-window-mode="weekly"
@@ -18885,8 +19288,7 @@
                 <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-composer-quota"
                   for="chk-show-composer-quota">
                   <span class="ctx-prefs-row-title" data-i18n="settings.composerQuota.label">输入框下方状态条</span>
-                  <span class="ctx-prefs-row-sub" data-i18n="settings.composerQuota.desc">
-                    在聊天输入框下方显示速度、Token、上下文与额度摘要.</span>
+                  <span class="ctx-prefs-row-sub" data-i18n="settings.composerQuota.desc">在聊天输入框下方常驻显示速度、Token、上下文和剩余额度。</span>
                 </label>
                 <div class="ctx-prefs-row-ctl">
                   <label class="ctx-toggle" for="chk-show-composer-quota">
@@ -18900,8 +19302,7 @@
                 <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-next-prompt"
                   for="chk-next-prompt-enabled">
                   <span class="ctx-prefs-row-title" data-i18n="settings.nextPrompt.label">下一句预测建议</span>
-                  <span class="ctx-prefs-row-sub" data-i18n="settings.nextPrompt.desc">
-                    默认关闭. 开启后每轮结束会调用当前账号模型并消耗额外额度，按 Tab 填入草稿.</span>
+                  <span class="ctx-prefs-row-sub" data-i18n="settings.nextPrompt.desc">默认关闭。开启后每轮回复结束会自动猜你想问的下一句（会额外消耗一点当前账号额度），按 Tab 键填入。</span>
                 </label>
                 <div class="ctx-prefs-row-ctl">
                   <label class="ctx-toggle" for="chk-next-prompt-enabled">
@@ -18914,9 +19315,8 @@
               <div class="ctx-prefs-row" id="row-turn-footer">
                 <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-turn-footer"
                   for="chk-show-turn-footer-stats">
-                  <span class="ctx-prefs-row-title" data-i18n="settings.turnFooter.label">每轮回复尾部统计</span>
-                  <span class="ctx-prefs-row-sub" data-i18n="settings.turnFooter.desc">
-                    在助手回复操作栏末尾显示本轮模型、用量与耗时微标.</span>
+                  <span class="ctx-prefs-row-title" data-i18n="settings.turnFooter.label">回复底部显示本轮统计</span>
+                  <span class="ctx-prefs-row-sub" data-i18n="settings.turnFooter.desc">在每条 AI 回复下方显示本轮使用的模型、Token 用量和耗时。</span>
                 </label>
                 <div class="ctx-prefs-row-ctl">
                   <label class="ctx-toggle" for="chk-show-turn-footer-stats">
@@ -18930,14 +19330,12 @@
 
           <!-- 分组 4 · 主题与外观定制 -->
           <section class="ctx-prefs-group" id="ctx-prefs-group-theme" aria-labelledby="ctx-prefs-group-theme-title">
-            <div class="ctx-prefs-group-title" id="ctx-prefs-group-theme-title" data-i18n="settings.groups.theme">
-              主题与外观定制</div>
+            <div class="ctx-prefs-group-title" id="ctx-prefs-group-theme-title" data-i18n="settings.groups.theme">主题与外观定制</div>
             <div class="ctx-prefs-rows">
               <div class="ctx-prefs-row" id="row-palette">
                 <div class="ctx-prefs-row-main">
                   <div class="ctx-prefs-row-title" data-i18n="settings.palette.label">主题配色与外观定制</div>
-                  <div class="ctx-prefs-row-sub" data-i18n="settings.palette.desc">
-                    打开调色面板调整主色调、面板明暗与图表色阶.</div>
+                  <div class="ctx-prefs-row-sub" data-i18n="settings.palette.desc">打开调色面板调整主色调、面板明暗与图表色阶。</div>
                 </div>
                 <div class="ctx-prefs-row-ctl">
                   <button id="btn-panel-palette" class="unlock-btn unlock-btn-secondary ctx-prefs-action" type="button"
@@ -18950,7 +19348,7 @@
           <div id="dock-fallback-note" class="ctx-dock-note" hidden></div>
           <div id="dock-page-actions" style="margin-top:6px;display:none">
             <span style="font-size:10.5px;color:var(--ag-text-muted)"
-              data-i18n="settings.dock.pageHint">独立页面已开启，可使用顶部“返回聊天”切回常驻工具栏.</span>
+              data-i18n="settings.dock.pageHint">独立页面已开启，可使用顶部“返回聊天”切回常驻工具栏。</span>
           </div>
 
           <!-- 兼容桥接节点：不下发可见 UI，仅保留旧 API、旧单测与历史持久化契约 -->
@@ -18980,8 +19378,7 @@
                 <button id="btn-acct-import-tools" class="switch-pill-btn" type="button" hidden
                   data-i18n="accounts.importTools">导入 Tools</button>
                 <button id="btn-acct-oauth-add" class="switch-pill-btn active" type="button"
-                  data-i18n="accounts.oauthAdd">+
-                  登录添加</button>
+                  data-i18n="accounts.oauthAdd">+ 登录添加</button>
               </div>
             </div>
             <div id="quota-acct-feedback" class="quota-acct-feedback" hidden></div>
@@ -19061,7 +19458,7 @@
 
             <div class="quota-subcard-row" style="margin-top:8px">
               <span id="settings-compare-link-note" class="quota-muted-note"
-                data-i18n="accountsTab.compareMovedHint">各账号共享额度池与本机消耗对照位于看板第四标签 账号与共享池.</span>
+                data-i18n="accountsTab.compareMovedHint">各账号共享额度池与本机消耗对照位于看板第四标签 账号与共享池。</span>
               <button id="btn-settings-open-pools-tab" class="switch-pill-btn" type="button"
                 data-i18n="accountsTab.openPoolsBtn">打开账号与共享池</button>
             </div>
@@ -19071,54 +19468,52 @@
         <!-- 2. 一键推荐配置与总览（默认不自动应用，需用户预览勾选并确认） -->
         <div class="ctx-settings-card" id="enhance-preset-card">
           <div class="ctx-settings-card-hdr">
-            <div class="ctx-settings-card-title" data-i18n="enhance.preset.title">✨ 一键推荐配置（按需勾选预览）</div>
+            <div class="ctx-settings-card-title" data-i18n="enhance.preset.title">✨ 推荐配置（按需主动应用）</div>
             <span id="enhance-global-badge" class="key-pill pill-muted" data-i18n="settings.common.reading">读取中…</span>
           </div>
-          <div class="ctx-settings-card-desc" data-i18n="enhance.preset.desc">
-            勾选为开，未勾选为关。安装默认全部关闭；只有磁盘上已经打开的项才会显示为开。确认前不会写入。
-          </div>
+          <div class="ctx-settings-card-desc" data-i18n="enhance.preset.desc">勾选为开，未勾选为关。安装默认全部关闭；只有磁盘上已经打开的项才会显示为开。确认前不会写入。</div>
           <div class="ctx-preset-checklist">
             <label class="ctx-preset-check-item">
               <input id="chk-rec-prompt" type="checkbox">
               <div class="ctx-preset-check-meta">
-                <strong data-i18n="enhance.preset.itemPrompt">系统提示词 4 档（极简防幻觉）</strong>
-                <span data-i18n="enhance.preset.itemPromptSub">精简模板套话并保留真实工具契约；仅作用于系统提示，不能保证模型永不犯错。</span>
+                <strong data-i18n="enhance.preset.itemPrompt">精简提示词并减少瞎猜（4 档）</strong>
+                <span data-i18n="enhance.preset.itemPromptSub">保留原有工具功能，要求 AI 没读过文件不瞎猜、没跑过测试不说通过</span>
               </div>
             </label>
             <label class="ctx-preset-check-item">
               <input id="chk-rec-title" type="checkbox">
               <div class="ctx-preset-check-meta">
                 <strong data-i18n="enhance.preset.itemTitle">自动中文会话标题</strong>
-                <span data-i18n="enhance.preset.itemTitleSub">新会话自动生成简体中文标题（等长替换指令文本，不破坏结构）。</span>
+                <span data-i18n="enhance.preset.itemTitleSub">让客户端为新对话生成简短简体中文标题（可单独开关恢复）</span>
               </div>
             </label>
             <label class="ctx-preset-check-item">
               <input id="chk-rec-lang" type="checkbox">
               <div class="ctx-preset-check-meta">
-                <strong data-i18n="enhance.preset.itemLang">客户端简体中文界面（Antigravity 本身）</strong>
-                <span data-i18n="enhance.preset.itemLangSub">仅改变桌面端壳层中文，不影响你选择的插件面板语言。</span>
+                <strong data-i18n="enhance.preset.itemLang">客户端界面简体中文</strong>
+                <span data-i18n="enhance.preset.itemLangSub">把 Antigravity 客户端界面切换成简体中文（随时能切回英文）</span>
               </div>
             </label>
             <label class="ctx-preset-check-item">
               <input id="chk-rec-ctx" type="checkbox">
               <div class="ctx-preset-check-meta">
-                <strong data-i18n="enhance.preset.itemCtx">上下文模式：跟随模型</strong>
-                <span data-i18n="enhance.preset.itemCtxSub">按模型各自支持的最大长度运行，不硬锁固定 983,040 或 512,000。</span>
+                <strong data-i18n="enhance.preset.itemCtx">上下文长度跟随模型（解除 256K 限制）</strong>
+                <span data-i18n="enhance.preset.itemCtxSub">解除客户端默认的 256K 上限，让每个模型用满自己支持的窗口长度</span>
               </div>
             </label>
             <label class="ctx-preset-check-item">
               <input id="chk-rec-rehydrate" type="checkbox">
               <div class="ctx-preset-check-meta">
-                <strong data-i18n="enhance.preset.itemRehydrate">改善 AGY 有损压缩</strong>
-                <span data-i18n="enhance.preset.itemRehydrateSub">压缩后自动把最初要求、最近几轮原话和刚改过的代码补回给 AI（不影响已有其他配置）。</span>
+                <strong data-i18n="enhance.preset.itemRehydrate">压缩后自动补回关键记忆</strong>
+                <span data-i18n="enhance.preset.itemRehydrateSub">压缩后自动把最初要求、最近几轮原话和刚改过的代码补回给 AI（不影响已有其他配置）</span>
               </div>
             </label>
           </div>
           <div class="ctx-settings-card-actions">
             <button id="btn-enhance-preset-apply" class="unlock-btn unlock-btn-primary" type="button"
-              data-i18n="enhance.preset.applyBtn">应用所选推荐配置</button>
+              data-i18n="enhance.preset.applyBtn">应用所选推荐配置…</button>
             <button id="btn-enhance-restore-all" class="unlock-btn unlock-btn-danger" type="button"
-              data-i18n="enhance.restoreAll.btn">全部恢复官方默认</button>
+              data-i18n="enhance.restoreAll.btn">全部恢复官方默认…</button>
           </div>
           <div id="enhance-preset-confirm" class="ctx-enhance-confirm" hidden>
             <div id="enhance-preset-confirm-text"></div>
@@ -19126,7 +19521,7 @@
               <button id="btn-enhance-confirm-cancel" class="unlock-btn unlock-btn-secondary" type="button"
                 data-i18n="models.restartConfirm.cancel">取消</button>
               <button id="btn-enhance-confirm-go" class="unlock-btn unlock-btn-primary" type="button"
-                data-i18n="enhance.confirm.go">确认应用</button>
+                data-i18n="enhance.confirm.go">确认执行</button>
             </div>
           </div>
           <div id="enhance-global-result" class="unlock-result-box" style="display:none;">
@@ -19137,28 +19532,24 @@
               <button id="btn-enhance-restart-host" class="unlock-btn unlock-btn-primary" type="button"
                 data-i18n="models.restartBtn">重启客户端使设置生效</button>
             </div>
-            <div id="enhance-global-manual-note" class="ctx-result-manual-note" hidden data-i18n="models.manualRestart">
-              请手动重启：关闭所有 Antigravity 窗口（包括托盘图标里的“退出”），再重新打开 Antigravity。</div>
+            <div id="enhance-global-manual-note" class="ctx-result-manual-note" hidden data-i18n="models.manualRestart">请手动重启：关闭所有 Antigravity 窗口（包括托盘图标里的“退出”），再重新打开 Antigravity。</div>
           </div>
         </div>
 
         <!-- 2. 客户端界面语言与品牌标题 (Antigravity 本身) -->
         <div class="ctx-settings-card" id="client-brand-lang-card">
           <div class="ctx-settings-card-hdr">
-            <div class="ctx-settings-card-title" data-i18n="settings.clientLang.title">🖥️ 客户端界面语言与品牌（Antigravity 本身）
-            </div>
+            <div class="ctx-settings-card-title" data-i18n="settings.clientLang.title">🖥️ Antigravity 客户端界面语言</div>
             <span id="chinese-badge" class="key-pill pill-muted" data-i18n="settings.common.reading">读取中…</span>
           </div>
-          <div id="chinese-status-desc" class="ctx-settings-card-desc" data-i18n="settings.clientLang.detecting">
-            正在检测桌面端汉化运行状态…</div>
+          <div id="chinese-status-desc" class="ctx-settings-card-desc" data-i18n="settings.clientLang.detecting">正在检测桌面端汉化运行状态…</div>
           <div class="ctx-segmented ctx-lang-segmented" id="client-lang-segmented" role="group" aria-label="客户端界面语言"
             data-i18n-aria="settings.clientLang.aria">
             <button id="btn-client-lang-zh-CN" class="ctx-seg-btn" type="button" data-client-lang="zh-CN">简体中文</button>
             <button id="btn-client-lang-en" class="ctx-seg-btn" type="button" data-client-lang="en">English</button>
           </div>
-          <div class="ctx-small-label" style="margin-top:8px" data-i18n="enhance.brand.label">左上角品牌文字显示（仅作用于左上角品牌位，不影响
-            Logo、菜单或代码）：</div>
-          <div class="ctx-segmented ctx-lang-segmented" id="brand-title-segmented" role="group" aria-label="品牌名称选项"
+          <div class="ctx-small-label" style="margin-top:8px" data-i18n="enhance.brand.label">左上角品牌文字显示（仅作用于左上角品牌位，不影响 Logo、菜单或代码）：</div>
+          <div class="ctx-segmented ctx-lang-segmented" id="brand-title-segmented" role="group" aria-label="品牌显示模式"
             data-i18n-aria="enhance.brand.aria">
             <button id="btn-brand-english" class="ctx-seg-btn active" type="button" data-brand-title="english"
               data-i18n="enhance.brand.english">Antigravity</button>
@@ -19168,8 +19559,7 @@
               data-i18n="enhance.brand.translated">反重力</button>
           </div>
           <div id="brand-apply-feedback" class="ctx-brand-feedback" style="display:none;"></div>
-          <div id="client-lang-license-note" class="ctx-client-lang-note" data-i18n="settings.clientLang.licenseNote">
-            说明：此设置控制 Antigravity 客户端本身，与顶部插件面板语言相互独立。切换客户端语言需重新安装/重启客户端后生效。</div>
+          <div id="client-lang-license-note" class="ctx-client-lang-note" data-i18n="settings.clientLang.licenseNote">说明：此设置控制 Antigravity 客户端本身，与上方插件面板语言相互独立。切换客户端语言需重新安装/重启客户端后生效。由于上游客户端繁體中文词典（qqxpee/antigravity2-cn）未声明开源许可证，暂未内置客户端繁體中文选项。</div>
           <div class="ctx-settings-card-actions">
             <button id="btn-toggle-chinese-module" class="unlock-btn unlock-btn-primary" type="button"
               data-i18n="settings.clientLang.toggle">切换汉化状态</button>
@@ -19188,9 +19578,7 @@
           <div class="ctx-plain-help"
             style="margin:4px 0 8px 0;background:var(--ag-bg-subcard);border:1px solid var(--ag-border-subcard);border-radius:6px;padding:8px 10px;">
             <div style="font-size:11.5px;line-height:1.55;color:var(--ag-text-primary);"
-              data-i18n="enhance.prompt.plainIntro">
-              调整客户端给 AI 的工作说明，让它更重视证据：没读过的文件不猜，没运行的测试不说通过。它不会升级模型底层能力，也不能保证回答永远正确。
-            </div>
+              data-i18n="enhance.prompt.plainIntro">调整客户端给 AI 的工作说明，让它更重视证据：没读过的文件不猜，没运行的测试不说通过。它不会升级模型底层能力，也不能保证回答永远正确。</div>
             <div id="enhance-tier-current-desc"
               style="font-size:11px;line-height:1.5;color:var(--ag-text-secondary);margin-top:4px;">
               当前档位说明加载中…
@@ -19214,27 +19602,27 @@
               <div id="enhance-stat-backup" class="ctx-enhance-stat-val">—</div>
             </div>
           </div>
-          <div id="enhance-tier-grid" class="ctx-tier-grid" role="group" aria-label="规则档位"
+          <div id="enhance-tier-grid" class="ctx-tier-grid" role="group" aria-label="规则档位选择"
             data-i18n-aria="enhance.prompt.aria">
             <button id="enhance-tier-0" class="ctx-tier-btn" type="button" data-enhance-tier="0">
               <span class="ctx-tier-num">0</span>
-              <span class="ctx-tier-name" data-i18n="enhance.tier.0.short">原版</span>
+              <span class="ctx-tier-name" data-i18n="enhance.tier.0.short">0档·官方原版</span>
             </button>
             <button id="enhance-tier-1" class="ctx-tier-btn" type="button" data-enhance-tier="1">
               <span class="ctx-tier-num">1</span>
-              <span class="ctx-tier-name" data-i18n="enhance.tier.1.short">基础</span>
+              <span class="ctx-tier-name" data-i18n="enhance.tier.1.short">1档·仅去推销</span>
             </button>
             <button id="enhance-tier-2" class="ctx-tier-btn" type="button" data-enhance-tier="2">
               <span class="ctx-tier-num">2</span>
-              <span class="ctx-tier-name" data-i18n="enhance.tier.2.short">精简</span>
+              <span class="ctx-tier-name" data-i18n="enhance.tier.2.short">2档·原版精简</span>
             </button>
             <button id="enhance-tier-3" class="ctx-tier-btn" type="button" data-enhance-tier="3">
               <span class="ctx-tier-num">3</span>
-              <span class="ctx-tier-name" data-i18n="enhance.tier.3.short">深度</span>
+              <span class="ctx-tier-name" data-i18n="enhance.tier.3.short">3档·核心重写</span>
             </button>
             <button id="enhance-tier-4" class="ctx-tier-btn" type="button" data-enhance-tier="4">
               <span class="ctx-tier-num">4</span>
-              <span class="ctx-tier-name" data-i18n="enhance.tier.4.short">极简</span>
+              <span class="ctx-tier-name" data-i18n="enhance.tier.4.short">4档·精简+防幻觉</span>
             </button>
           </div>
           <div id="enhance-tier-matrix" class="ctx-tier-matrix">
@@ -19256,13 +19644,12 @@
               <span id="enhance-tier-meaning" class="ctx-tier-matrix-v">—</span>
             </div>
           </div>
-          <div id="enhance-hallucination-note" class="ctx-tier-note-warn" data-i18n="enhance.hallucinationNote">
-            说明：规则档位通过精简冗余指引并强化真实工具核对来规范行为。高档位删减提示模板中的工作指引，不等于删除用户文件或工件本身；是否影响具体能力需在对话中实际验证。</div>
+          <div id="enhance-hallucination-note" class="ctx-tier-note-warn" data-i18n="enhance.hallucinationNote">提示：规则档位通过调整本地提示词模板来引导 AI 行为，仅代表规则文本已写入磁盘程序。它不等于模型能力升级，亦无法确保模型绝对不犯错；高档位删减提示模板中的指引，不等于删除用户文件，实际表现需结合真实对话检验。</div>
           <label class="ctx-toggle-row">
             <div class="ctx-toggle-row-text">
-              <span class="ctx-toggle-row-title" data-i18n="enhance.titlePatch.label">自动生成简体中文会话标题</span>
+              <span class="ctx-toggle-row-title" data-i18n="enhance.titlePatch.label">自动生成简短中文会话标题</span>
               <span class="ctx-toggle-row-sub"
-                data-i18n="enhance.titlePatch.sub">等长替换会话命名提示词，不破坏原有长度对齐；支持随时改回官方英文。</span>
+                data-i18n="enhance.titlePatch.sub">修改对话总结指令为简体中文短标题（等长槽位替换，可随时恢复）</span>
             </div>
             <input id="chk-enhance-chinese-title" type="checkbox">
           </label>
@@ -19279,7 +19666,7 @@
           <!-- 第二层：可展开的“详细说明” -->
           <div class="tech-drawer" id="enhance-details-drawer" style="margin-top:4px">
             <button id="btn-toggle-enhance-details" class="drawer-trigger" aria-expanded="false" type="button">
-              <span class="drawer-trigger-left" data-i18n="enhance.details.toggle">详细说明：来源范围、三层状态与检测依据</span>
+              <span class="drawer-trigger-left" data-i18n="enhance.details.toggle">原理说明与贡献来源</span>
               <span id="enhance-details-arrow" class="drawer-arrow" data-i18n="drawer.expand">▼ 展开</span>
             </button>
             <div id="enhance-details-body" class="drawer-body" style="display:none;">
@@ -19297,7 +19684,7 @@
                 <div id="enhance-binary-list" class="unlock-desc" style="margin-top:6px;"></div>
                 <div class="unlock-credit-row">
                   <span class="unlock-credit-lbl"
-                    data-i18n="enhance.details.credit">恢复操作：点击上方“全部恢复官方默认”将无损还原官方备份模板。</span>
+                    data-i18n="enhance.details.credit">增强与提示词档位思路源自开源贡献 PR #4 (Jia131313)，桌面端与 CLI 解锁逻辑融合自 PR #3 (anyu0804 / Linux.do @23375)，经本仓库适配器统一持久化链路与防幻觉契约。</span>
                 </div>
               </div>
             </div>
@@ -19307,15 +19694,13 @@
         <!-- 4. 改善 AGY 有损压缩 (Post-Compact Rehydration Hook) -->
         <div class="ctx-settings-card" id="rehydrate-hook-card">
           <div class="ctx-settings-card-hdr">
-            <div class="ctx-settings-card-title" data-i18n="rehydrate.card.title">🩹 改善 AGY 有损压缩</div>
+            <div class="ctx-settings-card-title" data-i18n="rehydrate.card.title">🩹 压缩后自动补回关键记忆</div>
             <span id="rehydrate-badge" class="key-pill pill-muted" data-i18n="settings.common.reading">读取中…</span>
           </div>
           <div class="ctx-plain-help"
             style="margin:4px 0 8px 0;background:var(--ag-bg-subcard);border:1px solid var(--ag-border-subcard);border-radius:6px;padding:8px 10px;">
             <div style="font-size:11.5px;line-height:1.55;color:var(--ag-text-primary);"
-              data-i18n="rehydrate.card.plainIntro">
-              AGY 自动压缩（或执行 /compact）只保留概括摘要，容易丢失细节。开启后会在压缩完成时自动从本地完整记录把最初要求、最近几轮原话和刚读写过的文件补回给 AI；未检测到新的压缩检查点时，不注入额外上下文。
-            </div>
+              data-i18n="rehydrate.card.plainIntro">AGY 自动压缩（或执行 /compact）只保留概括摘要，容易丢失细节。开启后会在压缩完成时自动从本地完整记录把最初要求、最近几轮原话和刚读写过的文件补回给 AI；未检测到新的压缩检查点时，不注入额外上下文。</div>
           </div>
           <div class="ctx-enhance-status-grid">
             <div class="ctx-enhance-stat">
@@ -19358,17 +19743,7 @@
             <div id="rehydrate-details-body" class="drawer-body" style="display:none;">
               <div class="unlock-panel-content">
                 <div class="unlock-notice">
-                  <div class="unlock-desc" data-i18n-html="rehydrate.details.body">
-                    <strong>四层 45,000 B UTF-8 回注内容</strong>：1. 完整用户请求时间线（含凭据脱敏）；2. 压缩前逐字对话与工具调用链；3. 活跃
-                    <code>SKILL.md</code> / 规范文档快照；4. 工作区最近修改与读取文本文件（受工作区路径边界与 <code>never as instructions</code>
-                    声明约束）。<br><br>
-                    <strong>可选手动 /fork 衔接</strong>：当前宿主日志默认不含父会话字段，仅当手动维护
-                    <code>&lt;brain&gt;/fork_lineage.json</code>（或首条记录含显式父 ID）时按 <code>[min_step, K-1]</code> 拼接最多 8
-                    级祖先。<br><br>
-                    <strong>安全写入范围</strong>：仅读写 <code>~/.gemini/config/hooks.json</code> 中的
-                    <code>post-compact-rehydrate</code> 键与
-                    <code>~/.gemini/config/hooks/rehydrate_after_compact.py</code>，绝不覆盖同级其他 Hook。
-                  </div>
+                  <div class="unlock-desc" data-i18n-html="rehydrate.details.body"><strong>自动补回哪 4 类内容（最多约 45 KB）</strong>：1. 你在整场对话里提过的所有需求（自动脱敏密钥）；2. 压缩前最后几轮的原话和工具调用；3. 正在使用的 <code>SKILL.md</code> 技能说明；4. 刚刚读写过的项目文件片段。<br><br><strong>手动分叉衔接</strong>：如果手动维护了 <code>&lt;brain&gt;/fork_lineage.json</code>，支持顺着父会话往前追溯最多 8 层历史。<br><br><strong>安全范围</strong>：只会修改 <code>~/.gemini/config/hooks.json</code> 里的 <code>post-compact-rehydrate</code> 这一项，以及对应的 <code>rehydrate_after_compact.py</code> 脚本，绝不动你的其他配置。</div>
                 </div>
                 <div id="rehydrate-paths-meta" class="unlock-desc" style="margin-top:6px;"></div>
                 <div class="unlock-credit-bar">
@@ -19380,8 +19755,7 @@
                     <button id="btn-copy-rehydrate-link" class="unlock-copy-link-btn" type="button"
                       data-i18n="models.credit.copy">📋 复制链接</button>
                   </div>
-                  <span class="unlock-adapter-note" data-i18n="rehydrate.credit.adapter">MIT 独立实现 · 零依赖 Python
-                    3.10+</span>
+                  <span class="unlock-adapter-note" data-i18n="rehydrate.credit.adapter">MIT 独立实现 · 零依赖 Python 3.10+</span>
                 </div>
                 <div id="rehydrate-link-toast" class="unlock-link-toast" style="display:none;" role="status"></div>
               </div>
@@ -19399,7 +19773,7 @@
         <div class="tech-drawer" id="proxy-notun-drawer">
           <button id="btn-toggle-proxy" class="drawer-trigger" aria-expanded="false" type="button">
             <span class="drawer-trigger-left">
-              <span data-i18n="settings.proxy.title">🌐 免 TUN 网络直连（本地代理）</span>
+              <span data-i18n="settings.proxy.title">🌐 免 TUN 网络直连与本地代理</span>
               <span id="proxy-badge" class="key-pill pill-muted" style="margin-left:6px;font-size:10.5px;"
                 data-i18n="settings.common.reading">读取中…</span>
             </span>
@@ -19416,14 +19790,14 @@
               <div style="display:flex;flex-direction:column;gap:8px;margin:8px 0;">
                 <label
                   style="font-size:11px;color:var(--ag-text-secondary);display:flex;flex-direction:column;gap:4px;">
-                  <span data-i18n="settings.proxy.urlLabel">本地代理地址 (例如 http://127.0.0.1:7897 或 socks5://...)：</span>
+                  <span data-i18n="settings.proxy.urlLabel">本地代理地址，如 http://127.0.0.1:7897：</span>
                   <input id="input-proxy-url" type="text" class="unlock-input"
                     style="padding:4px 8px;font-size:11px;background:var(--ag-bg-subcard);border:1px solid var(--ag-border-subcard);color:var(--ag-text-primary);border-radius:4px;"
                     value="http://127.0.0.1:7897" />
                 </label>
                 <label
                   style="font-size:11px;color:var(--ag-text-secondary);display:flex;flex-direction:column;gap:4px;">
-                  <span data-i18n="settings.proxy.bypassLabel">绕过代理列表 (NO_PROXY)：</span>
+                  <span data-i18n="settings.proxy.bypassLabel">绕过代理列表 NO_PROXY：</span>
                   <input id="input-proxy-bypass" type="text" class="unlock-input"
                     style="padding:4px 8px;font-size:11px;background:var(--ag-bg-subcard);border:1px solid var(--ag-border-subcard);color:var(--ag-text-primary);border-radius:4px;"
                     value="localhost,127.0.0.1,::1,<local>" />
@@ -19447,19 +19821,18 @@
         <!-- 6. 面板背景与指标颜色自定义 -->
         <div class="tech-drawer">
           <button id="btn-toggle-colors" class="drawer-trigger" aria-expanded="false" type="button">
-            <span class="drawer-trigger-left"><span data-i18n="settings.colors.title">🎨
-                指标与背景颜色自定义（默认跟随主题）</span></span>
+            <span class="drawer-trigger-left"><span data-i18n="settings.colors.title">🎨 指标与背景颜色自定义</span></span>
             <span id="color-drawer-arrow" class="drawer-arrow" data-i18n="drawer.expandSettings">▼ 展开设置</span>
           </button>
           <div id="color-drawer-body" class="drawer-body" style="display:none;">
             <div class="color-grid">
               <div class="color-item" style="grid-column:1 / -1">
-                <span class="color-item-lbl" data-i18n="settings.colors.panelBg">面板与菜单统一背景色（0级跟随 / 自定义）</span>
+                <span class="color-item-lbl" data-i18n="settings.colors.panelBg">面板与菜单统一背景色</span>
                 <div class="color-item-ctrls">
                   <input id="color-panelBg" class="color-picker" type="color" value="#181818"
-                    data-i18n-aria="settings.colors.panelBg" aria-label="面板背景色" />
+                    data-i18n-aria="settings.colors.panelBg" aria-label="面板与菜单统一背景色" />
                   <button id="swatch-panelBg" class="color-swatch-btn" type="button" data-color-slot="panelBg"
-                    data-color-label="面板与菜单背景色" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                    data-color-label="面板与菜单背景色" data-i18n-title="colors.swatchTitle" title="点击打开调色板"></button>
                   <button id="reset-panelBg" class="color-reset-btn" type="button" data-mode="auto"
                     data-i18n="colors.followTheme">跟随主题</button>
                 </div>
@@ -19468,9 +19841,9 @@
                 <span class="color-item-lbl" data-i18n="settings.colors.ringUsed">圆环已用部分</span>
                 <div class="color-item-ctrls">
                   <input id="color-ringUsed" class="color-picker" type="color" value="#e6e6eb"
-                    data-i18n-aria="settings.colors.ringUsed" aria-label="上下文圆环已用部分颜色" />
+                    data-i18n-aria="settings.colors.ringUsed" aria-label="圆环已用部分" />
                   <button id="swatch-ringUsed" class="color-swatch-btn" type="button" data-color-slot="ringUsed"
-                    data-color-label="圆环已用部分" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                    data-color-label="圆环已用部分" data-i18n-title="colors.swatchTitle" title="点击打开调色板"></button>
                   <button id="reset-ringUsed" class="color-reset-btn" type="button" data-mode="auto"
                     data-i18n="colors.followTheme">跟随主题</button>
                 </div>
@@ -19479,9 +19852,9 @@
                 <span class="color-item-lbl" data-i18n="settings.colors.ringTrack">圆环轨道</span>
                 <div class="color-item-ctrls">
                   <input id="color-ringTrack" class="color-picker" type="color" value="#52525b"
-                    data-i18n-aria="settings.colors.ringTrack" aria-label="圆环轨道颜色" />
+                    data-i18n-aria="settings.colors.ringTrack" aria-label="圆环轨道" />
                   <button id="swatch-ringTrack" class="color-swatch-btn" type="button" data-color-slot="ringTrack"
-                    data-color-label="圆环轨道" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                    data-color-label="圆环轨道" data-i18n-title="colors.swatchTitle" title="点击打开调色板"></button>
                   <button id="reset-ringTrack" class="color-reset-btn" type="button" data-mode="auto"
                     data-i18n="colors.followTheme">跟随主题</button>
                 </div>
@@ -19490,9 +19863,9 @@
                 <span class="color-item-lbl" data-i18n="settings.colors.contextText">上下文用量文字</span>
                 <div class="color-item-ctrls">
                   <input id="color-contextText" class="color-picker" type="color" value="#ececef"
-                    data-i18n-aria="settings.colors.contextText" aria-label="上下文用量文字颜色" />
+                    data-i18n-aria="settings.colors.contextText" aria-label="上下文用量文字" />
                   <button id="swatch-contextText" class="color-swatch-btn" type="button" data-color-slot="contextText"
-                    data-color-label="上下文用量文字" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                    data-color-label="上下文用量文字" data-i18n-title="colors.swatchTitle" title="点击打开调色板"></button>
                   <button id="reset-contextText" class="color-reset-btn" type="button" data-mode="auto"
                     data-i18n="colors.followTheme">跟随主题</button>
                 </div>
@@ -19501,9 +19874,9 @@
                 <span class="color-item-lbl" data-i18n="settings.colors.speedText">输出速度</span>
                 <div class="color-item-ctrls">
                   <input id="color-speedText" class="color-picker" type="color" value="#38bdf8"
-                    data-i18n-aria="settings.colors.speedText" aria-label="输出速度颜色" />
+                    data-i18n-aria="settings.colors.speedText" aria-label="输出速度" />
                   <button id="swatch-speedText" class="color-swatch-btn" type="button" data-color-slot="speedText"
-                    data-color-label="输出速度" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                    data-color-label="输出速度" data-i18n-title="colors.swatchTitle" title="点击打开调色板"></button>
                   <button id="reset-speedText" class="color-reset-btn" type="button" data-mode="auto"
                     data-i18n="colors.followTheme">跟随主题</button>
                 </div>
@@ -19512,9 +19885,9 @@
                 <span class="color-item-lbl" data-i18n="settings.colors.tokenTotal">累计 token 用量</span>
                 <div class="color-item-ctrls">
                   <input id="color-tokenTotal" class="color-picker" type="color" value="#c084fc"
-                    data-i18n-aria="settings.colors.tokenTotal" aria-label="累计 token 用量颜色" />
+                    data-i18n-aria="settings.colors.tokenTotal" aria-label="累计 token 用量" />
                   <button id="swatch-tokenTotal" class="color-swatch-btn" type="button" data-color-slot="tokenTotal"
-                    data-color-label="累计 token 用量" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                    data-color-label="累计 token 用量" data-i18n-title="colors.swatchTitle" title="点击打开调色板"></button>
                   <button id="reset-tokenTotal" class="color-reset-btn" type="button" data-mode="auto"
                     data-i18n="colors.followTheme">跟随主题</button>
                 </div>
@@ -19523,9 +19896,9 @@
                 <span class="color-item-lbl" data-i18n="settings.colors.tokenAccent">其他 token 指标</span>
                 <div class="color-item-ctrls">
                   <input id="color-tokenAccent" class="color-picker" type="color" value="#a78bfa"
-                    data-i18n-aria="settings.colors.tokenAccent" aria-label="其他 token 指标颜色" />
+                    data-i18n-aria="settings.colors.tokenAccent" aria-label="其他 token 指标" />
                   <button id="swatch-tokenAccent" class="color-swatch-btn" type="button" data-color-slot="tokenAccent"
-                    data-color-label="其他 token 指标" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                    data-color-label="其他 token 指标" data-i18n-title="colors.swatchTitle" title="点击打开调色板"></button>
                   <button id="reset-tokenAccent" class="color-reset-btn" type="button" data-mode="auto"
                     data-i18n="colors.followTheme">跟随主题</button>
                 </div>
@@ -19548,11 +19921,11 @@
           <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:11px">
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--ag-text-secondary)">
               <input id="check-auto-update" type="checkbox">
-              <span data-i18n="tokens.update.auto">启动时自动检查更新（不自动安装）</span>
+              <span data-i18n="tokens.update.auto">启动时自动检查更新但不自动安装</span>
             </label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--ag-text-secondary)">
               <input id="check-allow-beta-updates" type="checkbox">
-              <span data-i18n="tokens.update.allowBeta">接收预发布版本推送（Beta 通道）</span>
+              <span data-i18n="tokens.update.allowBeta">接收 Beta 通道预发布版本推送</span>
             </label>
           </div>
         </div>
@@ -19565,16 +19938,14 @@
 <dialog id="global-restart-modal" class="ag-modal-overlay" hidden aria-modal="true"
   aria-labelledby="modal-restart-title">
   <div class="ag-modal-card">
-    <div id="modal-restart-title" class="ag-modal-title" data-i18n="models.restartConfirm.title">重启 Antigravity 客户端
-    </div>
-    <div id="modal-restart-text" class="ag-modal-body" data-i18n="models.restartConfirm.text">重启会中断正在运行的任务。请先保存未保存的内容。
-    </div>
+    <div id="modal-restart-title" class="ag-modal-title" data-i18n="models.restartConfirm.title">重启 Antigravity 客户端</div>
+    <div id="modal-restart-text" class="ag-modal-body" data-i18n="models.restartConfirm.text">重启会中断正在运行的任务。请先保存未保存的内容。</div>
     <div id="modal-restart-feedback" class="ag-modal-feedback" hidden></div>
     <div class="ag-modal-actions">
       <button id="btn-modal-restart-cancel" class="unlock-btn unlock-btn-secondary" type="button"
         data-i18n="models.restartConfirm.cancel">取消</button>
       <button id="btn-modal-restart-confirm" class="unlock-btn unlock-btn-primary" type="button"
-        data-i18n="models.restartConfirm.go">确认重启</button>
+        data-i18n="models.restartConfirm.go">重启</button>
     </div>
   </div>
 </dialog>
@@ -19596,7 +19967,7 @@
 </div>
 
 <!-- 弹出式面板 2: Token 用量一览 (#panel-tokens, 730px) -->
-<section id="panel-tokens" class="ag-panel" hidden aria-label="Token 用量一览" data-i18n-aria="badge.tokens.aria">
+<section id="panel-tokens" class="ag-panel" hidden aria-label="Token 用量总览" data-i18n-aria="badge.tokens.aria">
   <div class="panel-header-bar">
     <div class="panel-title panel-title-tokens">
       <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"
@@ -19629,15 +20000,14 @@
         <button id="src-tab-cli" class="switch-pill-btn" type="button" data-i18n="tokens.src.cli">CLI</button>
       </div>
       <div class="view-switch-bar">
-        <button id="tok-view-tokens" class="switch-pill-btn active" type="button" data-i18n="tokens.view.tokens">Token
-          统计</button>
+        <button id="tok-view-tokens" class="switch-pill-btn active" type="button" data-i18n="tokens.view.tokens">Token 统计</button>
         <button id="tok-view-models" class="switch-pill-btn" type="button" data-i18n="tokens.view.models">按模型</button>
         <button id="tok-view-cost" class="switch-pill-btn" type="button" data-i18n="tokens.view.cost">API 参考金额</button>
         <button id="tok-view-requests" class="switch-pill-btn" type="button"
           data-i18n="tokens.view.requests">实时请求</button>
       </div>
       <button id="btn-save-default-view-tokens" class="save-default-btn" type="button" data-save-default="tokens"
-        title="将当前时间范围、趋势模式与排序方式保存为默认视图" data-i18n-title="prefs.saveDefaultTitle"
+        title="保存当前时间范围、趋势模式与排序方式为默认视图" data-i18n-title="prefs.saveDefaultTitle"
         data-i18n="prefs.saveDefault">设为默认</button>
     </div>
 
@@ -19686,8 +20056,7 @@
       <div
         style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--ag-border-subcard)">
         <div style="display:flex;align-items:center;gap:6px">
-          <span style="font-size:11.5px;font-weight:600;color:var(--ag-text-primary)" data-i18n="plan.detail.title">💎
-            AI 订阅与额度详情</span>
+          <span style="font-size:11.5px;font-weight:600;color:var(--ag-text-primary)" data-i18n="plan.detail.title">💎 AI 订阅与额度详情</span>
           <span id="plan-save-feedback" style="font-size:10px;color:var(--ag-text-muted);display:none"></span>
         </div>
       </div>
@@ -19708,8 +20077,7 @@
             <div id="direct-tier-trigger" class="ag-dropdown-trigger" tabindex="0"
               title="套餐规格与档位覆盖 · 可手动指定 5x 或 20x 档位或自动检测" data-i18n-title="plan.tier.title">
               <span id="direct-tier-label" class="ag-dropdown-label"
-                style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" data-i18n="plan.tier.auto">✨
-                自动检测</span>
+                style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" data-i18n="plan.tier.auto">✨ 自动检测</span>
               <div class="ag-dropdown-arrow">
                 <svg viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.5"
                   stroke-linecap="round" stroke-linejoin="round">
@@ -19752,11 +20120,10 @@
             <option value="CN 中国大陆">🇨🇳 CN 中国大陆</option>
           </select>
           <div id="direct-country-wrap" class="ag-dropdown-wrapper" style="flex:1;min-width:0;max-width:270px">
-            <div id="direct-country-trigger" class="ag-dropdown-trigger" tabindex="0" title="仅作为本地显示记录，不修改实际 Google 账号"
+            <div id="direct-country-trigger" class="ag-dropdown-trigger" tabindex="0" title="仅作为本地显示记录 · 不修改实际 Google 账号"
               data-i18n-title="plan.country.title">
               <span id="direct-country-label" class="ag-dropdown-label"
-                style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" data-i18n="plan.country.auto">🌐 未设置 /
-                自动</span>
+                style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" data-i18n="plan.country.auto">🌐 未设置 / 自动</span>
               <div class="ag-dropdown-arrow">
                 <svg viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.5"
                   stroke-linecap="round" stroke-linejoin="round">
@@ -19844,7 +20211,7 @@
         <dd style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <span id="p-det-price">$19.99</span>
           <span id="p-det-price-tag" class="key-pill pill-muted plan-source-pill"
-            style="font-size:9.5px;padding:1px 4px;display:none" data-i18n="plan.tag.regionRef">参考价</span>
+            style="font-size:9.5px;padding:1px 4px;display:none" data-i18n="plan.tag.regionRef">官方定价</span>
           <div id="price-mode-switch-group" style="display:inline-flex;align-items:center;gap:4px;margin-left:4px">
             <button id="btn-mode-preset" class="switch-pill-btn active" type="button"
               style="padding:1px 6px;font-size:10px" data-i18n="plan.price.modePreset">跟随参考价</button>
@@ -19881,30 +20248,28 @@
       <div id="plan-custom-form"
         style="display:none;margin-top:8px;padding:10px;background:var(--ag-bg-subcard);border:1px solid var(--ag-border-subcard);border-radius:6px">
         <div style="font-size:11px;font-weight:600;margin-bottom:6px;color:var(--ag-text-primary)"
-          data-i18n="plan.form.title">
-          设置当前账号订阅信息
-        </div>
+          data-i18n="plan.form.title">设置当前账号订阅信息</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
           <div style="min-width:0">
             <label style="font-size:10px;color:var(--ag-text-muted);display:block;margin-bottom:2px"
               data-i18n="plan.form.acqLabel">获取方式 / 活动来源</label>
             <select id="select-custom-acq" aria-label="获取方式 / 活动来源" data-i18n-aria="plan.form.acqLabel"
               style="display:none">
-              <option value="normal_paid" data-i18n="plan.acqOpt.normal_paid">正常付费订阅</option>
-              <option value="student_offer" data-i18n="plan.acqOpt.student_offer">学生认证优惠</option>
-              <option value="pixel_bundle" data-i18n="plan.acqOpt.pixel_bundle">Google Pixel 设备赠送</option>
-              <option value="chromebook_bundle" data-i18n="plan.acqOpt.chromebook_bundle">Chromebook Plus 设备赠送</option>
-              <option value="samsung_galaxy" data-i18n="plan.acqOpt.samsung_galaxy">Samsung Galaxy 设备指定活动</option>
-              <option value="jio_offer" data-i18n="plan.acqOpt.jio_offer">Jio 运营商套餐权益</option>
-              <option value="partner_carrier" data-i18n="plan.acqOpt.partner_carrier">其他运营商 / 合作伙伴权益</option>
-              <option value="family_sharing" data-i18n="plan.acqOpt.family_sharing">家庭组共享 / 他人赠送</option>
-              <option value="official_promo" data-i18n="plan.acqOpt.official_promo">官方限时试用 / 促销活动</option>
-              <option value="custom_source" data-i18n="plan.acqOpt.custom_source">其他 / 自由命名</option>
+              <option value="normal_paid" data-i18n="plan.acqOpt.normal_paid">正常官方付费订阅</option>
+              <option value="student_offer" data-i18n="plan.acqOpt.student_offer">学生教育优惠 · Google AI Pro</option>
+              <option value="pixel_bundle" data-i18n="plan.acqOpt.pixel_bundle">Pixel 手机购机赠送权益</option>
+              <option value="chromebook_bundle" data-i18n="plan.acqOpt.chromebook_bundle">Chromebook 购机赠送权益</option>
+              <option value="samsung_galaxy" data-i18n="plan.acqOpt.samsung_galaxy">Samsung Galaxy 手机赠送权益</option>
+              <option value="jio_offer" data-i18n="plan.acqOpt.jio_offer">Jio 运营商优惠活动</option>
+              <option value="partner_carrier" data-i18n="plan.acqOpt.partner_carrier">合作运营商 / 活动赠送</option>
+              <option value="family_sharing" data-i18n="plan.acqOpt.family_sharing">Google 家庭共享成员</option>
+              <option value="official_promo" data-i18n="plan.acqOpt.official_promo">官方试用 / 促销优惠</option>
+              <option value="custom_source" data-i18n="plan.acqOpt.custom_source">其他自定义渠道</option>
             </select>
             <div id="select-custom-acq-dropdown-wrap" class="ag-dropdown-wrapper ag-dropdown-compact">
               <div id="select-custom-acq-dropdown-trigger" class="ag-dropdown-trigger" tabindex="0">
                 <span id="select-custom-acq-dropdown-label" class="ag-dropdown-label"
-                  data-i18n="plan.acqOpt.normal_paid">正常付费订阅</span>
+                  data-i18n="plan.acqOpt.normal_paid">正常官方付费订阅</span>
                 <div class="ag-dropdown-arrow">
                   <svg viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.5"
                     stroke-linecap="round" stroke-linejoin="round">
@@ -19932,11 +20297,10 @@
         </div>
         <div style="margin-bottom:6px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
-            <label style="font-size:10px;color:var(--ag-text-muted)" data-i18n="plan.form.presetLabel">预设订阅国家与汇率 ·
-              可选快捷套用</label>
+            <label style="font-size:10px;color:var(--ag-text-muted)" data-i18n="plan.form.presetLabel">预设订阅国家与汇率 · 可选快捷套用</label>
             <span id="region-cny-preview" style="font-size:9.5px;color:var(--ag-text-secondary)"></span>
           </div>
-          <select id="select-custom-region-preset" aria-label="预设订阅国家与汇率" data-i18n-aria="plan.form.presetLabel"
+          <select id="select-custom-region-preset" aria-label="预设订阅国家与汇率 · 可选快捷套用" data-i18n-aria="plan.form.presetLabel"
             style="display:none">
             <option value="" data-i18n="plan.form.presetPlaceholder">选择预设地区 · 自动填入价格与汇率</option>
             <option value="US">🇺🇸 US 美国 · $19.99/月 · ≈ ¥134.3</option>
@@ -19979,7 +20343,7 @@
             <label style="font-size:10px;color:var(--ag-text-muted);display:block;margin-bottom:2px"
               data-i18n="plan.form.countryLabel">账号所在地区 · 仅本地记录</label>
             <input id="input-custom-country" class="ag-sub-input" type="text" placeholder="例如 US 美国"
-              data-i18n-placeholder="plan.form.countryPh" title="仅作为本地显示记录，不修改实际 Google 账号"
+              data-i18n-placeholder="plan.form.countryPh" title="仅作为本地显示记录 · 不修改实际 Google 账号"
               data-i18n-title="plan.country.title"
               style="width:100%;font-size:11px;padding:4px 6px;box-sizing:border-box;background:var(--ag-bg-input);border:1px solid var(--ag-border-subcard);border-radius:4px;color:var(--ag-text-primary)">
           </div>
@@ -20230,15 +20594,10 @@
         <!-- 详细分析与未计价原因 -->
         <div id="cost-breakdown-info"
           style="font-size:10.5px;color:var(--ag-text-secondary);line-height:1.4;padding-top:6px;border-top:1px solid var(--ag-border-subcard)"
-          data-i18n="cost.analyzing">
-          正在分析请求模型与计价覆盖率…
-        </div>
+          data-i18n="cost.analyzing">正在分析请求模型与计价覆盖率…</div>
 
         <div style="font-size:10px;color:var(--ag-text-muted);line-height:1.4;margin-top:8px"
-          data-i18n="cost.disclaimer">
-          注：此折算反映按公开零售价调用同等资源之费用，包月订阅/活动赠送与 API 零售非同类计费模式，该差额不等于真实节省现金；缓存读取按 10%
-          优惠计价；不含缓存存储费与搜索落地费用。缓存可在多次请求中重复读取相同上下文，该总量不代表独立文本量或用户输入字数。
-        </div>
+          data-i18n="cost.disclaimer">注：以上金额是按官方 API 公开单价折算的参考花费。包月订阅、活动赠送与按量付费计费方式不同，差额仅供对比参考，不代表实际省下的钱；缓存读取按 1 折优惠计算，不含缓存存储和联网搜索费用。</div>
 
         <!-- 底部收起详情按钮 -->
         <div style="display:flex;justify-content:center;margin-top:10px">
@@ -20262,8 +20621,7 @@
       <div class="model-usage-header">
         <div>
           <div class="model-usage-title" data-i18n="modelsUsage.title">按模型 Token 用量</div>
-          <div id="model-usage-subtitle" class="model-usage-subtitle" data-i18n="modelsUsage.subtitle">查看桌面端与 CLI 各模型每日
-            Token 消耗及占比分布。</div>
+          <div id="model-usage-subtitle" class="model-usage-subtitle" data-i18n="modelsUsage.subtitle">查看桌面端与 CLI 各模型每日 Token 消耗及占比分布。</div>
         </div>
       </div>
 
@@ -20303,9 +20661,9 @@
             style="font-size:10px;padding:1px 6px">--</span>
         </div>
         <div class="model-usage-nav-btns">
-          <button id="btn-model-win-prev" class="heat-nav-btn" type="button" title="查看更早区间"
+          <button id="btn-model-win-prev" class="heat-nav-btn" type="button" title="查看更早时间段"
             data-i18n-title="modelsUsage.prevTitle">‹</button>
-          <button id="btn-model-win-next" class="heat-nav-btn" type="button" title="查看更新区间"
+          <button id="btn-model-win-next" class="heat-nav-btn" type="button" title="查看更新时间段"
             data-i18n-title="modelsUsage.nextTitle" disabled>›</button>
         </div>
       </div>
@@ -20321,8 +20679,7 @@
         <div id="model-usage-xaxis" class="model-usage-xaxis"></div>
       </div>
 
-      <div id="model-usage-empty" class="model-usage-empty" style="display:none" data-i18n="modelsUsage.empty">当前时间窗暂无
-        Token 用量记录</div>
+      <div id="model-usage-empty" class="model-usage-empty" style="display:none" data-i18n="modelsUsage.empty">当前时间窗暂无 Token 用量记录</div>
       <div id="model-usage-legend" class="model-usage-legend"></div>
     </div>
 
@@ -20344,7 +20701,7 @@
             <button id="req-filter-error" class="switch-pill-btn" type="button"
               data-i18n="reqLog.filterError">异常</button>
           </div>
-          <div id="req-sort-bar" class="source-switch-bar req-sort-bar" role="group" aria-label="排序方式"
+          <div id="req-sort-bar" class="source-switch-bar req-sort-bar" role="group" aria-label="请求排序方式"
             data-i18n-aria="reqLog.sortAria">
             <button id="req-sort-time" class="switch-pill-btn active" type="button" data-req-sort="time_desc"
               data-i18n="reqLog.sortTime">时间</button>
@@ -20385,8 +20742,7 @@
           </thead>
           <tbody id="req-live-tbody"></tbody>
         </table>
-        <div id="req-live-empty" class="req-live-empty" style="display:none" data-i18n="reqLog.empty">当前筛选条件下暂无请求记录
-        </div>
+        <div id="req-live-empty" class="req-live-empty" style="display:none" data-i18n="reqLog.empty">当前筛选条件下暂无请求记录</div>
       </div>
       <div id="req-live-more-wrap" class="req-live-more-wrap" style="display:none">
         <button id="btn-req-live-more" class="req-load-more-btn" type="button"></button>
@@ -20403,8 +20759,7 @@
             data-i18n="tokens.card.includeCache">含缓存读取</div>
           <div class="t-card-val" id="t-total-val">--</div>
           <div class="t-card-sub" id="t-total-sub" data-i18n="common.loading">读取中...</div>
-          <div class="t-card-cost" id="t-total-cost" data-i18n="tokens.card.costPlaceholder">≈ $0.00 (¥0.00) · 日均 $0.00
-          </div>
+          <div class="t-card-cost" id="t-total-cost" data-i18n="tokens.card.costPlaceholder">≈ $0.00 (¥0.00) · 日均 $0.00</div>
         </div>
         <div class="t-card">
           <div class="t-card-lbl"><span data-i18n="tokens.card.today">今日使用</span><span
@@ -20418,23 +20773,21 @@
               style="color:var(--ag-custom-token-accent,var(--ag-token-accent-default))">Month</span></div>
           <div class="t-card-val" id="t-month-val">--</div>
           <div class="t-card-sub" id="t-month-sub" data-i18n="common.loading">读取中...</div>
-          <div class="t-card-cost" id="t-month-cost" data-i18n="tokens.card.costPlaceholder">≈ $0.00 (¥0.00) · 日均 $0.00
-          </div>
+          <div class="t-card-cost" id="t-month-cost" data-i18n="tokens.card.costPlaceholder">≈ $0.00 (¥0.00) · 日均 $0.00</div>
         </div>
         <div class="t-card">
           <div class="t-card-lbl"><span data-i18n="tokens.card.year">年度使用</span><span
               style="color:var(--ag-custom-token-accent,var(--ag-token-accent-default))">Year</span></div>
           <div class="t-card-val" id="t-year-val">--</div>
           <div class="t-card-sub" id="t-year-sub" data-i18n="common.loading">读取中...</div>
-          <div class="t-card-cost" id="t-year-cost" data-i18n="tokens.card.costPlaceholder">≈ $0.00 (¥0.00) · 日均 $0.00
-          </div>
+          <div class="t-card-cost" id="t-year-cost" data-i18n="tokens.card.costPlaceholder">≈ $0.00 (¥0.00) · 日均 $0.00</div>
         </div>
       </div>
 
       <!-- 按当前来源汇总的输入/输出/缓存读取占比明细条 -->
       <div id="token-cache-breakdown" class="token-cache-breakdown">
         <div class="tcb-item">
-          <span class="tcb-lbl" data-i18n="tokens.cache.uncachedInput">输入</span>
+          <span class="tcb-lbl" data-i18n="tokens.cache.uncachedInput">新输入未缓存</span>
           <strong class="tcb-val" id="tcb-input-val">--</strong>
         </div>
         <div class="tcb-item">
@@ -20442,7 +20795,7 @@
           <strong class="tcb-val" id="tcb-cache-val">--</strong>
         </div>
         <div class="tcb-item">
-          <span class="tcb-lbl" data-i18n="tokens.cache.totalInput">总输入(输入+缓存)</span>
+          <span class="tcb-lbl" data-i18n="tokens.cache.totalInput">总输入含缓存</span>
           <strong class="tcb-val" id="tcb-total-input-val">--</strong>
         </div>
         <div class="tcb-item">
@@ -20466,14 +20819,14 @@
             <span id="first-use-badge" class="first-use-badge"
               data-i18n="tokens.heat.firstUsePlaceholder">首次使用：--</span>
             <div class="heat-win-nav">
-              <button id="h-page-prev" class="heat-nav-btn" type="button" title="查看更早的 12 个月窗口"
+              <button id="h-page-prev" class="heat-nav-btn" type="button" title="上一个周期"
                 data-i18n-title="tokens.heat.prevTitle" disabled>‹</button>
               <span id="h-win-range">--</span>
-              <button id="h-page-next" class="heat-nav-btn" type="button" title="查看更新的 12 个月窗口"
+              <button id="h-page-next" class="heat-nav-btn" type="button" title="下一个周期"
                 data-i18n-title="tokens.heat.nextTitle" disabled>›</button>
             </div>
           </div>
-          <div class="heat-tabs" id="heat-tabs-bar" role="tablist" aria-label="热力图统计周期"
+          <div class="heat-tabs" id="heat-tabs-bar" role="tablist" aria-label="热力图时间维度"
             data-i18n-aria="tokens.heat.tabsAria">
             <div class="heat-tab-thumb" id="heat-tab-thumb" aria-hidden="true"></div>
             <button class="heat-tab-btn active" id="h-tab-daily" role="tab" aria-selected="true" type="button"
@@ -20513,8 +20866,7 @@
           </div>
           <div class="heat-sum-item">
             <span class="heat-sum-label" data-i18n="tokens.heat.sumActiveAvg">活跃日均:</span>
-            <span id="h-sum-active-avg" class="heat-sum-val" data-i18n="tokens.heat.activeAvgPlaceholder">$0.00
-              (0天)</span>
+            <span id="h-sum-active-avg" class="heat-sum-val" data-i18n="tokens.heat.activeAvgPlaceholder">$0.00 (0天)</span>
           </div>
           <div id="h-sum-sub-ratio-wrap" class="heat-sum-item" style="display:none">
             <span class="heat-sum-label" data-i18n="tokens.heat.sumSubRatio">订阅性价比:</span>
@@ -20522,30 +20874,28 @@
               style="color:var(--ag-token-accent-default,#a78bfa)">--</span>
           </div>
         </div>
-        <div class="heat-cost-disclaimer" data-i18n="tokens.heat.disclaimer">
-          注：按日聚合按基础档估算，未拆分长上下文分档，结果偏下限。有逐请求记录时优先精确入账。
-        </div>
+        <div class="heat-cost-disclaimer" data-i18n="tokens.heat.disclaimer">注：按日聚合按基础档估算，未拆分长上下文分档，结果偏下限。有逐请求记录时优先精确入账。</div>
         <div
           style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px;color:var(--ag-text-muted);flex-wrap:wrap;gap:6px">
           <span data-i18n="tokens.heat.tip">点击或悬浮格子查看当日详细 Token 构成</span>
           <div style="display:flex;align-items:center;gap:6px">
             <div id="heat-legend-scale" style="display:flex;align-items:center;gap:4px;cursor:pointer"
-              title="点击任一色块单独修改该档位颜色，或点击文字展开设置" data-i18n-title="tokens.heat.legendTitle">
+              title="点击任意档位色块即可单独自定义该档颜色" data-i18n-title="tokens.heat.legendTitle">
               <span data-i18n="tokens.heat.less">少</span>
               <button id="heat-leg-0" class="heat-leg-swatch" type="button" data-color-slot="heatLvl0"
-                data-color-label="色阶第 1 档（少/无用量）" title="第 1 档（少/无用量）：点击单独修改此格颜色"
+                data-color-label="色阶第 1 档（少/无用量）" title="热力图第1档：少/无用量（点击独立调色）"
                 data-i18n-title="colors.lvl0Title"></button>
               <button id="heat-leg-1" class="heat-leg-swatch" type="button" data-color-slot="heatLvl1"
-                data-color-label="色阶第 2 档（低用量）" title="第 2 档（低用量）：点击单独修改此格颜色"
+                data-color-label="色阶第 2 档（低用量）" title="热力图第2档：低用量（点击独立调色）"
                 data-i18n-title="colors.lvl1Title"></button>
               <button id="heat-leg-2" class="heat-leg-swatch" type="button" data-color-slot="heatLvl2"
-                data-color-label="色阶第 3 档（中等用量）" title="第 3 档（中等用量）：点击单独修改此格颜色"
+                data-color-label="色阶第 3 档（中等用量）" title="热力图第3档：中等用量（点击独立调色）"
                 data-i18n-title="colors.lvl2Title"></button>
               <button id="heat-leg-3" class="heat-leg-swatch" type="button" data-color-slot="heatLvl3"
-                data-color-label="色阶第 4 档（高用量）" title="第 4 档（高用量）：点击单独修改此格颜色"
+                data-color-label="色阶第 4 档（高用量）" title="热力图第4档：高用量（点击独立调色）"
                 data-i18n-title="colors.lvl3Title"></button>
               <button id="heat-leg-4" class="heat-leg-swatch" type="button" data-color-slot="heatLvl4"
-                data-color-label="色阶第 5 档（多/峰值用量）" title="第 5 档（多/峰值用量）：点击单独修改此格颜色"
+                data-color-label="色阶第 5 档（多/峰值用量）" title="热力图第5档：多/峰值用量（点击独立调色）"
                 data-i18n-title="colors.lvl4Title"></button>
               <span data-i18n="tokens.heat.more">多</span>
             </div>
@@ -20556,7 +20906,7 @@
       <!-- 二级交互折叠区（就近放置于面板 A 内部）：面板背景色 + 热力图 5 档色阶预设、5 档逐格独立自定义与两端插值自定义 -->
       <div class="tech-drawer" style="margin-top:2px">
         <button id="btn-toggle-token-colors" class="drawer-trigger" aria-expanded="false" type="button">
-          <span class="drawer-trigger-left"><span data-i18n="tokens.colors.title">🎨 热力图色阶与面板外观自定义（默认跟随主题）</span></span>
+          <span class="drawer-trigger-left"><span data-i18n="tokens.colors.title">🎨 热力图色阶与面板外观自定义</span></span>
           <span id="token-color-drawer-arrow" class="drawer-arrow" data-i18n="drawer.expandSettings">▼ 展开设置</span>
         </button>
         <div id="token-color-drawer-body" class="drawer-body" style="display:none;">
@@ -20601,8 +20951,7 @@
             <div class="heat-lvl-custom-hdr">
               <span style="font-size:11px;color:var(--ag-text-secondary);font-weight:500"
                 data-i18n="tokens.heat.customTitle">5 档逐格独立自定义（点击任意一格或图例「少 ▢▢▢▢▢ 多」单独调色，可设 5 种不同颜色）：</span>
-              <button id="reset-heat-lvls" class="color-reset-btn" type="button" data-i18n="tokens.heat.resetLvls">恢复 5
-                档预设</button>
+              <button id="reset-heat-lvls" class="color-reset-btn" type="button" data-i18n="tokens.heat.resetLvls">恢复 5 档预设</button>
             </div>
             <div class="heat-lvl-grid" id="heat-lvl-grid">
               <div class="heat-lvl-item">
@@ -20717,7 +21066,7 @@
       <section id="cross-session-insights-section" class="csi-section">
         <div class="csi-hdr">
           <div class="csi-hdr-left">
-            <span class="csi-title" data-i18n="tokens.insights.title">跨会话全局洞察大盘</span>
+            <span class="csi-title" data-i18n="tokens.insights.title">全部对话统计总览</span>
             <span id="csi-date-filter-pill" class="csi-date-pill" hidden></span>
             <button id="btn-csi-clear-date" class="ctx-mini-link-btn" type="button" hidden
               data-i18n="tokens.insights.clearDate">显示全部日期</button>
@@ -20726,37 +21075,36 @@
         </div>
 
         <div class="csi-7d-card">
-          <div class="csi-subhdr" data-i18n="tokens.insights.chart7dTitle">近 7 天成对 Token 与估算费用</div>
-          <svg id="csi-7d-chart-svg" class="csi-7d-chart-svg" viewBox="0 0 640 110" aria-label="近 7 天成对 Token 与估算费用"
+          <div class="csi-subhdr" data-i18n="tokens.insights.chart7dTitle">近 7 天 Token 用量与预估花费</div>
+          <svg id="csi-7d-chart-svg" class="csi-7d-chart-svg" viewBox="0 0 640 110" aria-label="近 7 天 Token 用量与预估花费"
             data-i18n-aria="tokens.insights.chart7dTitle"></svg>
         </div>
 
         <div class="csi-boards-grid">
           <div class="csi-board-card">
-            <div class="csi-subhdr" data-i18n="tokens.insights.topTools">高频工具榜</div>
+            <div class="csi-subhdr" data-i18n="tokens.insights.topTools">最常用工具</div>
             <div id="csi-top-tools" class="csi-board-list"></div>
           </div>
           <div class="csi-board-card">
-            <div class="csi-subhdr" data-i18n="tokens.insights.topCommands">高频命令榜</div>
+            <div class="csi-subhdr" data-i18n="tokens.insights.topCommands">最常用命令</div>
             <div id="csi-top-commands" class="csi-board-list"></div>
           </div>
           <div class="csi-board-card">
-            <div class="csi-subhdr" data-i18n="tokens.insights.topSkills">技能加载榜</div>
+            <div class="csi-subhdr" data-i18n="tokens.insights.topSkills">最常用技能</div>
             <div id="csi-top-skills" class="csi-board-list"></div>
           </div>
         </div>
 
         <div class="csi-archives-wrap">
           <div class="csi-archives-toolbar">
-            <span class="csi-subhdr" data-i18n="tokens.insights.archivesTitle">会话档案卡片流</span>
+            <span class="csi-subhdr" data-i18n="tokens.insights.archivesTitle">历史对话列表</span>
             <input id="csi-archive-search" class="tl-filter-input" type="text" placeholder="搜索会话标题或工作区…"
               data-i18n-placeholder="tokens.insights.searchPh">
             <div id="csi-workspace-filters" class="csi-workspace-filters"></div>
             <div id="csi-archive-sorts" class="ctx-segmented" role="group">
               <button class="ctx-seg-btn active" type="button" data-csi-sort="recent"
                 data-i18n="tokens.insights.sortRecent">按最近活跃</button>
-              <button class="ctx-seg-btn" type="button" data-csi-sort="tokens" data-i18n="tokens.insights.sortTokens">按
-                Token 最多</button>
+              <button class="ctx-seg-btn" type="button" data-csi-sort="tokens" data-i18n="tokens.insights.sortTokens">按 Token 最多</button>
               <button class="ctx-seg-btn" type="button" data-csi-sort="cost"
                 data-i18n="tokens.insights.sortCost">按估算花费</button>
             </div>
@@ -20769,17 +21117,17 @@
 </section>
 
 <!-- 自定义颜色选取器面板（替换系统原生取色器） -->
-<div id="color-picker-popover" hidden role="dialog" aria-label="颜色选取器" data-i18n-aria="cp.title">
+<div id="color-picker-popover" hidden role="dialog" aria-label="🎨 颜色选取器" data-i18n-aria="cp.title">
   <div class="cp-header">
     <div class="cp-title">
       <span data-i18n="cp.title">🎨 颜色选取器</span>
       <span id="cp-target-name" class="cp-target-lbl"></span>
     </div>
-    <button id="cp-close" class="panel-icon-btn" type="button" aria-label="关闭颜色选取器"
+    <button id="cp-close" class="panel-icon-btn" type="button" aria-label="关闭调色器"
       data-i18n-aria="cp.closeAria">×</button>
   </div>
   <div class="cp-toolbar">
-    <button id="cp-eyedropper" class="cp-eyedropper-btn" type="button" title="从屏幕吸取颜色"
+    <button id="cp-eyedropper" class="cp-eyedropper-btn" type="button" title="屏幕取色器 (吸管)"
       data-i18n-title="cp.eyedropperTitle" data-i18n="cp.eyedropper">🖊 取色</button>
     <div class="cp-presets" id="cp-presets">
       <button class="cp-preset-dot" type="button" data-cp-hex="#ef4444" style="background:#ef4444"
@@ -20810,7 +21158,7 @@
   <div class="cp-rows">
     <div class="cp-row">
       <span class="cp-fmt-lbl">HEX</span>
-      <input id="cp-input-hex" class="cp-fmt-input" type="text" value="#652ab7" spellcheck="false" aria-label="HEX 色值输入"
+      <input id="cp-input-hex" class="cp-fmt-input" type="text" value="#652ab7" spellcheck="false" aria-label="HEX 色值"
         data-i18n-aria="cp.hexAria" />
       <button id="cp-copy-hex" class="cp-copy-btn" type="button" title="复制 HEX" data-i18n-title="cp.copyHex">📋</button>
     </div>
@@ -20820,14 +21168,14 @@
         <div class="cp-row">
           <span class="cp-fmt-lbl">RGB</span>
           <input id="cp-input-rgb" class="cp-fmt-input" type="text" value="rgb(101, 42, 183)" spellcheck="false"
-            aria-label="RGB 色值输入" data-i18n-aria="cp.rgbAria" />
+            aria-label="RGB 色值" data-i18n-aria="cp.rgbAria" />
           <button id="cp-copy-rgb" class="cp-copy-btn" type="button" title="复制 RGB"
             data-i18n-title="cp.copyRgb">📋</button>
         </div>
         <div class="cp-row">
           <span class="cp-fmt-lbl">HSL</span>
           <input id="cp-input-hsl" class="cp-fmt-input" type="text" value="hsl(265, 63%, 44%)" spellcheck="false"
-            aria-label="HSL 色值输入" data-i18n-aria="cp.hslAria" />
+            aria-label="HSL 色值" data-i18n-aria="cp.hslAria" />
           <button id="cp-copy-hsl" class="cp-copy-btn" type="button" title="复制 HSL"
             data-i18n-title="cp.copyHsl">📋</button>
         </div>
@@ -20835,14 +21183,13 @@
     </details>
   </div>
   <div class="cp-footer">
-    <span id="cp-status-msg" style="font-size:10.5px;color:var(--ag-text-muted)" data-i18n="cp.hint">支持直接输入或粘贴 HEX
-      色值</span>
+    <span id="cp-status-msg" style="font-size:10.5px;color:var(--ag-text-muted)" data-i18n="cp.hint">支持直接输入或粘贴 HEX 色值</span>
     <button id="cp-reset-slot" class="color-reset-btn" type="button" data-i18n="cp.followTheme">跟随主题</button>
   </div>
 </div>
 
 <!-- 全局在线更新浮层（跨面板独立定位与显示） -->
-<div class="update-popover" id="update-popover" style="display:none" role="dialog" aria-label="版本更新详情"
+<div class="update-popover" id="update-popover" style="display:none" role="dialog" aria-label="软件更新"
   data-i18n-aria="update.dialogAria">
   <div class="update-pop-hdr">
     <div style="display:flex;align-items:center;gap:6px">
@@ -20853,9 +21200,7 @@
     <button id="btn-close-update-pop" class="panel-icon-btn" type="button"
       style="padding:1px 5px;font-size:13px">×</button>
   </div>
-  <div id="up-pop-body" class="update-pop-body" data-i18n="update.checking">
-    正在检测最新版本…
-  </div>
+  <div id="up-pop-body" class="update-pop-body" data-i18n="update.checking">正在检测最新版本…</div>
   <div id="up-pop-footer" class="update-pop-footer">
     <button id="btn-view-release-page" class="switch-pill-btn" type="button"
       data-i18n="update.viewRelease">查看发布页</button>
@@ -20931,7 +21276,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
           <button id="quota-basis-help" class="quota-help-btn" type="button" data-i18n-title="quota.basisNote"
-            data-i18n-aria="quota.basisNote" title="百分比与重置时间来自宿主接口；「约剩余 Token」按本机输入+缓存+输出原始 Token 统计。">?</button>
+            data-i18n-aria="quota.basisNote" title="百分比和重置时间直接取自客户端接口；「约剩余 Token」是根据本机消耗粗略推算的参考值，如果多台设备共用账号或同池混用不同模型会有偏差，数据不足时不会强行估算。">?</button>
           <span id="quota-cur-status" class="key-pill pill-muted" data-i18n="quota.state.unknown">未知</span>
           <span id="quota-cur-pace-pill" class="quota-pace-tier-pill" hidden></span>
         </div>
@@ -20970,7 +21315,7 @@
     <!-- 模型 Prompt Cache 保活协议与保障（保留在额度面板内作为诊断信息） -->
     <div id="quota-keepalive-section" class="quota-accounts-section">
       <div class="quota-subsec-header">
-        <span class="quota-subsec-title" data-i18n="keepalive.title">🧊 模型缓存保活状态与协议核查</span>
+        <span class="quota-subsec-title" data-i18n="keepalive.title">🧊 缓存保活状态说明</span>
         <span id="keepalive-status-pill" class="key-pill pill-muted" data-i18n="accounts.keepaliveOff">默认关闭</span>
       </div>
       <div class="quota-subcard">
@@ -20996,7 +21341,7 @@
   </button>
 
   <!-- 组 1: 轮次/步数与速度 (悬停查看详情) -->
-  <button id="csb-group-speed" class="csb-pill csb-speed-pill" type="button" aria-label="Speed & turn details"
+  <button id="csb-group-speed" class="csb-pill csb-speed-pill" type="button" aria-label="速度与轮次详情"
     data-i18n-aria="composer.speedAria" data-tooltip="输出速度与会话轮步">
     <svg class="csb-svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -21010,7 +21355,7 @@
 
   <!-- 组 2: Token 用量与缓存命中率胶囊 (悬停预览 + 单击直达实时请求) -->
   <div id="csb-group-tokens" class="csb-pill csb-tokens-pill" tabindex="0" role="button" aria-haspopup="dialog"
-    aria-expanded="false" aria-label="Token usage & cache stats" data-i18n-aria="composer.tokensAria">
+    aria-expanded="false" aria-label="Token 用量与缓存统计" data-i18n-aria="composer.tokensAria">
     <svg class="csb-svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse>
@@ -21020,26 +21365,26 @@
     <span id="csb-tokens-text" class="csb-text">—</span>
 
     <!-- 正上方 5 行卡片（居中锚定、含上下文分段进度条与阈值告警） -->
-    <div id="token-five-line-card" class="token-five-line-card" role="dialog" aria-label="Token usage & cache breakdown"
+    <div id="token-five-line-card" class="token-five-line-card" role="dialog" aria-label="Token 用量与缓存明细"
       data-i18n-aria="composer.cardAria" hidden>
       <div class="tfl-row tfl-hdr">
-        <span class="tfl-label" data-i18n="composer.card.tokenUsage">Token Usage</span>
+        <span class="tfl-label" data-i18n="composer.card.tokenUsage">Token 用量</span>
         <span id="tfl-val-total" class="tfl-val tfl-bold">—</span>
       </div>
       <div class="tfl-row">
-        <span class="tfl-label" data-i18n="composer.card.cacheHit">Cache Hit</span>
+        <span class="tfl-label" data-i18n="composer.card.cacheHit">缓存命中</span>
         <span id="tfl-val-hit" class="tfl-val">—</span>
       </div>
       <div class="tfl-row">
-        <span class="tfl-label" data-i18n="composer.card.uncachedInput">Uncached Input</span>
+        <span class="tfl-label" data-i18n="composer.card.uncachedInput">未缓存输入</span>
         <span id="tfl-val-uncached" class="tfl-val">—</span>
       </div>
       <div class="tfl-row">
-        <span class="tfl-label" data-i18n="composer.card.cacheRead">Cache Read</span>
+        <span class="tfl-label" data-i18n="composer.card.cacheRead">缓存读取</span>
         <span id="tfl-val-cached" class="tfl-val">—</span>
       </div>
       <div class="tfl-row">
-        <span class="tfl-label" data-i18n="composer.card.output">Output</span>
+        <span class="tfl-label" data-i18n="composer.card.output">输出</span>
         <span id="tfl-val-output" class="tfl-val">—</span>
       </div>
       <div class="tfl-sep"></div>
@@ -21062,7 +21407,7 @@
   </div>
 
   <!-- 组 3: 上下文小圆环与百分比 (悬停显示已用/上限/剩余) -->
-  <button id="csb-group-context" class="csb-pill csb-context-pill" type="button" aria-label="Context details"
+  <button id="csb-group-context" class="csb-pill csb-context-pill" type="button" aria-label="上下文详情"
     data-i18n-aria="composer.contextAria" data-tooltip="上下文详情">
     <span class="csb-ring-morph-wrap">
       <svg id="csb-context-svg" class="csb-svg-icon csb-ring-svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
@@ -21449,7 +21794,7 @@ const PANEL_I18N = {
   'accounts.toggleNeedSaveDraft': { 'zh-CN': '规则有未保存修改，请先点击保存规则', 'zh-TW': '規則有未儲存修改，請先點擊儲存規則', en: 'Save pending rule edits before toggling auto-switch.' },
   'accounts.toggleNeedCandidates': { 'zh-CN': '启用自动切号前请先勾选至少 1 个备选账号', 'zh-TW': '啟用自動切號前請先勾選至少 1 個備選帳號', en: 'Select at least 1 candidate account before enabling auto-switch.' },
   'accounts.ruleThreshold': { 'zh-CN': '阈值需要在 1% 到 95% 之间', 'zh-TW': '閾值需在 1% 到 95% 之間', en: 'Enter a threshold from 1% to 95%.' },
-  'accounts.blockedReason.restartWindow': { 'zh-CN': '当前需要重启才能切号。等待只剩一个空闲窗口。', 'zh-TW': '目前需要重新啟動才能切號。等待只剩一個閒置視窗。', en: 'Switch requires a restart. Waiting for a single idle window.' },
+  'accounts.blockedReason.restartWindow': { 'zh-CN': '切号需要重启客户端，正在等其他窗口关闭（只剩一个空闲窗口时自动切换）。', 'zh-TW': '切號需要重新啟動用戶端，正在等其他視窗關閉（只剩一個閒置視窗時自動切換）。', en: 'Switch requires a restart. Waiting for a single idle window.' },
   'compact.settings.title': { 'zh-CN': '上下文压缩', 'zh-TW': '上下文壓縮', en: 'Context compaction' },
   'compact.settings.now': { 'zh-CN': '压缩当前会话', 'zh-TW': '壓縮目前工作階段', en: 'Compact current chat' },
   'compact.settings.auto': { 'zh-CN': '自动压缩', 'zh-TW': '自動壓縮', en: 'Auto-compact' },
@@ -21457,63 +21802,94 @@ const PANEL_I18N = {
   'compact.settings.invalid': { 'zh-CN': '请输入 50 到 99 的整数阈值。', 'zh-TW': '請輸入 50 到 99 的整數閾值。', en: 'Enter a whole-number threshold between 50 and 99.' },
   'compact.settings.saveFailed': { 'zh-CN': '压缩设置未保存。', 'zh-TW': '壓縮設定未儲存。', en: 'Compaction settings were not saved.' },
   'compact.settings.busy': { 'zh-CN': '等待当前生成或压缩完成。', 'zh-TW': '等待目前生成或壓縮完成。', en: 'Wait for the current response or compaction to finish.' },
-  'compact.settings.unavailable': { 'zh-CN': '当前会话无法执行官方 /compact。', 'zh-TW': '目前工作階段無法執行官方 /compact。', en: 'The official /compact command is unavailable for this chat.' },
-  'compact.settings.draft': { 'zh-CN': '需要一个空闲、无草稿和附件的会话输入框。', 'zh-TW': '需要一個閒置、無草稿及附件的輸入框。', en: 'Requires one idle composer with no draft or attachments.' },
+  'compact.settings.unavailable': { 'zh-CN': '当前对话暂时无法执行 /compact 压缩。', 'zh-TW': '目前對話暫時無法執行 /compact 壓縮。', en: 'The official /compact command is unavailable for this chat.' },
+  'compact.settings.draft': { 'zh-CN': '请先清空输入框里的草稿和待发附件，并等回复结束后再压缩。', 'zh-TW': '請先清空輸入框內的草稿與待傳附件，並等回覆結束後再壓縮。', en: 'Requires one idle composer with no draft or attachments.' },
   'compact.settings.noModel': { 'zh-CN': '请先在当前会话中选择一个可用模型。', 'zh-TW': '請先在目前工作階段中選擇一個可用模型。', en: 'Select an available model in the current chat first.' },
-  'compact.settings.submitted': { 'zh-CN': '已提交官方 /compact，进度见顶栏圆环。', 'zh-TW': '已送出官方 /compact，進度見頂欄圓環。', en: 'Official /compact sent. Progress appears in the context ring.' },
+  'compact.settings.submitted': { 'zh-CN': '已发送 /compact 压缩指令，可在顶栏圆环查看进度。', 'zh-TW': '已送出 /compact 壓縮指令，可在頂欄圓環查看進度。', en: 'Official /compact sent. Progress appears in the context ring.' },
   // 顶部入口单元与气泡
-  'badge.aria': { 'zh-CN': '会话与上下文统计', 'zh-TW': '對話與 Context 統計', en: 'Session and context statistics' },
+  'badge.aria': { 'zh-CN': '当前对话与上下文用量', 'zh-TW': '目前對話與 Context 用量', en: 'Session and context statistics' },
   'badge.reading': { 'zh-CN': '读取中…', 'zh-TW': '讀取中…', en: 'Loading…' },
-  'badge.speed.aria': { 'zh-CN': '当前会话平均生成速度与耗时统计', 'zh-TW': '目前工作階段平均生成速度與耗時統計', en: 'Session average output speed and latency' },
-  'badge.tokens.aria': { 'zh-CN': 'Token 用量一览', 'zh-TW': 'Token 用量總覽', en: 'Token usage overview' },
+  'badge.speed.aria': { 'zh-CN': '当前对话平均生成速度与耗时', 'zh-TW': '目前對話平均生成速度與耗時', en: 'Session average output speed and latency' },
+  'badge.tokens.aria': { 'zh-CN': 'Token 用量总览', 'zh-TW': 'Token 用量總覽', en: 'Token usage overview' },
   'badge.cli.aria': { 'zh-CN': '启动 CLI', 'zh-TW': '啟動 CLI', en: 'Launch CLI' },
-  'badge.cli.title': { 'zh-CN': '一键启动 Antigravity CLI 终端并进入当前项目目录', 'zh-TW': '一鍵啟動 Antigravity CLI 終端機並進入目前專案目錄', en: 'Launch Antigravity CLI in the current workspace' },
-  'badge.overflow.aria': { 'zh-CN': '更多统计指标', 'zh-TW': '更多統計指標', en: 'More metrics' },
+  'badge.cli.title': { 'zh-CN': '打开终端并在当前项目目录启动 Antigravity CLI', 'zh-TW': '開啟終端機並在目前專案目錄啟動 Antigravity CLI', en: 'Launch Antigravity CLI in the current workspace' },
+  'badge.overflow.aria': { 'zh-CN': '更多统计入口', 'zh-TW': '更多統計入口', en: 'More metrics' },
   'tip.title.default': { 'zh-CN': '上下文窗口：', 'zh-TW': 'Context 視窗：', en: 'Context window:' },
-  'tip.pct.notReady': { 'zh-CN': '数据尚未就绪', 'zh-TW': '資料尚未就緒', en: 'Data not ready' },
-  'tip.detail.loading': { 'zh-CN': '正在读取当前会话上下文用量…', 'zh-TW': '正在讀取目前對話 Context 用量…', en: 'Reading current session context usage…' },
+  'tip.pct.notReady': { 'zh-CN': '正在准备数据', 'zh-TW': '正在準備資料', en: 'Data not ready' },
+  'tip.detail.loading': { 'zh-CN': '正在读取当前对话的上下文用量…', 'zh-TW': '正在讀取目前對話的 Context 用量…', en: 'Reading current session context usage…' },
+  'ctxPop.aria': { 'zh-CN': '上下文窗口概览', 'zh-TW': '上下文視窗概覽', en: 'Context window overview' },
+  'ctxPop.title': { 'zh-CN': '上下文窗口', 'zh-TW': '上下文視窗', en: 'Context window' },
+  'ctxPop.modeAria': { 'zh-CN': '图表样式', 'zh-TW': '圖表樣式', en: 'Chart style' },
+  'ctxPop.compactBtn': { 'zh-CN': '压缩对话', 'zh-TW': '壓縮對話', en: 'Compact session' },
+  'ctxPop.compactingBtn': { 'zh-CN': '压缩中…', 'zh-TW': '壓縮中…', en: 'Compacting…' },
+  'ctxPop.untilCompact': { 'zh-CN': '距自动压缩还剩 {val}', 'zh-TW': '距自動壓縮還剩 {val}', en: '{val} until auto-compact' },
+  'ctxPop.atCompactThreshold': { 'zh-CN': '已达自动压缩线 · 可立即压缩', 'zh-TW': '已達自動壓縮線 · 可立即壓縮', en: 'At auto-compact threshold' },
+  'ctxPop.compactingStatus': { 'zh-CN': '正在压缩当前对话…', 'zh-TW': '正在壓縮目前對話…', en: 'Compacting session…' },
+  'ctxPop.remainingBudget': { 'zh-CN': '剩余可用 {val}', 'zh-TW': '剩餘可用 {val}', en: '{val} remaining' },
+  'ctxPop.waitCapacity': { 'zh-CN': '发送消息后确认窗口上限', 'zh-TW': '傳送訊息後確認視窗上限', en: 'Send a message to confirm limit' },
+  'ctxPop.updatedJustNow': { 'zh-CN': '刚刚更新 · 发送消息后自动刷新', 'zh-TW': '剛剛更新 · 傳送訊息後自動重新整理', en: 'Last updated just now. Send a message to refresh.' },
+  'ctxPop.updatedAgo': { 'zh-CN': '{t}前更新 · 点击立即刷新', 'zh-TW': '{t}前更新 · 點擊立即重新整理', en: 'Updated {t} ago · Click to refresh' },
+  'ctxPop.refreshing': { 'zh-CN': '正在刷新上下文数据…', 'zh-TW': '正在重新整理上下文資料…', en: 'Refreshing context usage…' },
+  'ctxPop.seeBreakdown': { 'zh-CN': '查看详细构成', 'zh-TW': '查看詳細構成', en: 'See detailed breakdown' },
+  'ctxPop.hideBreakdown': { 'zh-CN': '收起详细构成', 'zh-TW': '收起詳細構成', en: 'Hide detailed breakdown' },
+  'ctxPop.modeBar': { 'zh-CN': '横条', 'zh-TW': '橫條', en: 'Bar' },
+  'ctxPop.modeRing': { 'zh-CN': '圆环', 'zh-TW': '圓環', en: 'Ring' },
+  'ctxPop.openInspector': { 'zh-CN': '打开上下文内容拆解 ›', 'zh-TW': '開啟上下文內容拆解 ›', en: 'Open full context inspector ›' },
+  'ctxPop.cat.messages': { 'zh-CN': '对话消息', 'zh-TW': '對話訊息', en: 'Messages' },
+  'ctxPop.cat.user': { 'zh-CN': '用户提问', 'zh-TW': '使用者提問', en: 'User prompts' },
+  'ctxPop.cat.assistant': { 'zh-CN': 'AI 回复', 'zh-TW': 'AI 回覆', en: 'Assistant replies' },
+  'ctxPop.cat.tools': { 'zh-CN': '工具调用与结果', 'zh-TW': '工具呼叫與結果', en: 'Tool calls & outputs' },
+  'ctxPop.cat.definitions': { 'zh-CN': '内置与 MCP 工具说明', 'zh-TW': '內建與 MCP 工具說明', en: 'System & MCP tools' },
+  'ctxPop.cat.system': { 'zh-CN': '系统提示与规则', 'zh-TW': '系統提示與規則', en: 'System & rules' },
+  'ctxPop.cat.skills': { 'zh-CN': '已加载技能', 'zh-TW': '已載入技能', en: 'Skills' },
+  'ctxPop.cat.thinking': { 'zh-CN': '思考过程', 'zh-TW': '思考過程', en: 'Thinking' },
+  'ctxPop.cat.attachments': { 'zh-CN': '图片与附件', 'zh-TW': '圖片與附件', en: 'Attachments' },
+  'ctxPop.cat.summaries': { 'zh-CN': '历史压缩摘要', 'zh-TW': '歷史壓縮摘要', en: 'Compacted summary' },
+  'ctxPop.cat.overhead': { 'zh-CN': '其他系统开销', 'zh-TW': '其他系統開銷', en: 'Protocol overhead' },
+  'ctxPop.cat.compactBuffer': { 'zh-CN': '自动压缩预留空间', 'zh-TW': '自動壓縮預留空間', en: 'Autocompact buffer' },
+  'ctxPop.cat.free': { 'zh-CN': '剩余可用空间', 'zh-TW': '剩餘可用空間', en: 'Free space' },
   'overflow.aria': { 'zh-CN': '切换统计面板菜单', 'zh-TW': '切換統計面板選單', en: 'Switch metrics panel menu' },
   'overflow.panelSwitcherAria': { 'zh-CN': '切换统计面板', 'zh-TW': '切換統計面板', en: 'Switch statistics panel' },
   'overflow.context': { 'zh-CN': '当前上下文', 'zh-TW': '目前 Context', en: 'Current context' },
-  'overflow.contextDetail': { 'zh-CN': '上下文详情与历史', 'zh-TW': 'Context 詳情與歷史', en: 'Context & history' },
+  'overflow.contextDetail': { 'zh-CN': '上下文趋势与明细', 'zh-TW': 'Context 趨勢與明細', en: 'Context & history' },
   'overflow.speed': { 'zh-CN': '输出速度对比', 'zh-TW': '輸出速度對比', en: 'Output speed' },
-  'overflow.tokens': { 'zh-CN': 'Token 累计用量', 'zh-TW': 'Token 累計用量', en: 'Token usage' },
+  'overflow.tokens': { 'zh-CN': '累计 Token 用量', 'zh-TW': '累計 Token 用量', en: 'Token usage' },
   'overflow.cacheHit': { 'zh-CN': '缓存命中率', 'zh-TW': '快取命中率', en: 'Cache hit rate' },
-  'overflow.requests': { 'zh-CN': '实时请求明细', 'zh-TW': '即時請求明細', en: 'Live requests' },
+  'overflow.requests': { 'zh-CN': '请求记录', 'zh-TW': '請求紀錄', en: 'Live requests' },
   'overflow.cli': { 'zh-CN': '启动 CLI 终端', 'zh-TW': '啟動 CLI 終端機', en: 'Launch CLI' },
-  'overflow.showRadialOrb': { 'zh-CN': '显示悬浮圆球', 'zh-TW': '顯示懸浮圓球', en: 'Show Floating Orb' },
+  'overflow.showRadialOrb': { 'zh-CN': '显示悬浮球', 'zh-TW': '顯示懸浮球', en: 'Show Floating Orb' },
   'overflow.showRadialOrbAction': { 'zh-CN': '恢复', 'zh-TW': '恢復', en: 'Show' },
-  'radial.orb.aria': { 'zh-CN': '上下文悬浮圆环与快捷径向菜单', 'zh-TW': '上下文懸浮圓環與捷徑徑向選單', en: 'Floating context ring and radial quick menu' },
-  'radial.orb.title': { 'zh-CN': '点击展开或收起径向菜单 · 拖动调位 · 右键隐藏', 'zh-TW': '點擊展開或收合徑向選單 · 拖曳調位 · 右鍵隱藏', en: 'Click to toggle radial menu · Drag to move · Right-click to hide' },
-  'radial.orb.hiddenToast': { 'zh-CN': '已隐藏悬浮圆球，可从顶栏菜单或配置页随时恢复显示.', 'zh-TW': '已隱藏懸浮圓球，可從頂欄選單或設定頁隨時恢復顯示.', en: 'Floating orb hidden. Restore it anytime from the topbar menu or Settings.' },
-  'radial.center.closeAria': { 'zh-CN': '收起径向菜单', 'zh-TW': '收合徑向選單', en: 'Close radial menu' },
+  'radial.orb.aria': { 'zh-CN': '上下文悬浮球与快捷菜单', 'zh-TW': '上下文懸浮球與捷徑選單', en: 'Floating context ring and radial quick menu' },
+  'radial.orb.title': { 'zh-CN': '点击展开或收起菜单 · 拖动调整位置 · 右键隐藏', 'zh-TW': '點擊展開或收合選單 · 拖曳調整位置 · 右鍵隱藏', en: 'Click to toggle radial menu · Drag to move · Right-click to hide' },
+  'radial.orb.hiddenToast': { 'zh-CN': '已隐藏悬浮球，可随时从顶栏菜单或设置页恢复显示。', 'zh-TW': '已隱藏懸浮球，可隨時從頂欄選單或設定頁恢復顯示。', en: 'Floating orb hidden. Restore it anytime from the topbar menu or Settings.' },
+  'radial.center.closeAria': { 'zh-CN': '收起快捷菜单', 'zh-TW': '收合捷徑選單', en: 'Close radial menu' },
   'radial.center.closeTitle': { 'zh-CN': '点击或按 Esc 收起', 'zh-TW': '點擊或按 Esc 收合', en: 'Click or press Esc to close' },
   'radial.item.context': { 'zh-CN': '当前会话', 'zh-TW': '目前工作階段', en: 'Session' },
   'radial.item.quota': { 'zh-CN': '模型额度', 'zh-TW': '模型額度', en: 'Quota' },
   'radial.item.tokens': { 'zh-CN': 'Token 统计', 'zh-TW': 'Token 統計', en: 'Tokens' },
   'radial.item.speed': { 'zh-CN': '速度对比', 'zh-TW': '速度對比', en: 'Speed' },
-  'radial.item.requests': { 'zh-CN': '实时请求', 'zh-TW': '即時請求', en: 'Requests' },
+  'radial.item.requests': { 'zh-CN': '请求记录', 'zh-TW': '請求紀錄', en: 'Requests' },
   'radial.item.cli': { 'zh-CN': '启动 CLI', 'zh-TW': '啟動 CLI', en: 'Launch CLI' },
-  'radial.item.cliRightHint': { 'zh-CN': '启动 CLI · 右键直达配置', 'zh-TW': '啟動 CLI · 右鍵直達設定', en: 'Launch CLI · Right-click for Settings' },
+  'radial.item.cliRightHint': { 'zh-CN': '左键启动 CLI · 右键打开设置', 'zh-TW': '左鍵啟動 CLI · 右鍵開啟設定', en: 'Launch CLI · Right-click for Settings' },
   'cli.launching': { 'zh-CN': '正在打开 Antigravity CLI…', 'zh-TW': '正在開啟 Antigravity CLI…', en: 'Opening Antigravity CLI…' },
   'cli.launched': { 'zh-CN': '已启动 CLI：{path}', 'zh-TW': '已啟動 CLI：{path}', en: 'CLI launched: {path}' },
   'cli.error': { 'zh-CN': '启动 CLI 失败：{err}', 'zh-TW': '啟動 CLI 失敗：{err}', en: 'Failed to launch CLI: {err}' },
   'cli.unavailable': { 'zh-CN': '当前环境不支持启动 CLI', 'zh-TW': '目前環境不支援啟動 CLI', en: 'CLI launch is unavailable in this environment' },
 
   // 上下文面板头部与分页
-  'panel.ctx.aria': { 'zh-CN': '会话与上下文详情', 'zh-TW': '對話與 Context 詳細資訊', en: 'Session & Context Details' },
+  'panel.ctx.aria': { 'zh-CN': '对话与上下文详情', 'zh-TW': '對話與 Context 詳情', en: 'Session & Context Details' },
   'panel.ctx.title': { 'zh-CN': '💬 当前会话上下文', 'zh-TW': '💬 目前對話 Context', en: 'ACM' },
   'panel.ctx.fullName': { 'zh-CN': 'Antigravity Context Meter', 'zh-TW': 'Antigravity Context Meter', en: 'Antigravity Context Meter' },
   'panel.ctx.viewModel': { 'zh-CN': '查看模型', 'zh-TW': '檢視模型', en: 'Model' },
-  'panel.ctx.viewModelTitle': { 'zh-CN': '按厂商查看不同模型的上下文设置', 'zh-TW': '依廠商檢視不同模型的上下文設定', en: 'Inspect context settings by vendor and model' },
+  'panel.ctx.viewModelTitle': { 'zh-CN': '查看各个模型的上下文长度设置', 'zh-TW': '檢視各個模型的上下文長度設定', en: 'Inspect context settings by vendor and model' },
   'panel.ctx.loadingModels': { 'zh-CN': '正在读取模型…', 'zh-TW': '正在讀取模型…', en: 'Loading models…' },
   'panel.ctx.backCurrent': { 'zh-CN': '回到当前模型', 'zh-TW': '回到目前模型', en: 'Back to current' },
-  'panel.ctx.backCurrentTitle': { 'zh-CN': '回到当前会话正在使用的模型', 'zh-TW': '回到目前工作階段正在使用的模型', en: 'Switch back to the active session model' },
+  'panel.ctx.backCurrentTitle': { 'zh-CN': '切回当前对话正在使用的模型', 'zh-TW': '切回目前對話正在使用的模型', en: 'Switch back to the active session model' },
   'header.settings.aria': { 'zh-CN': '打开设置', 'zh-TW': '開啟設定', en: 'Open settings' },
   'header.settings.title': { 'zh-CN': '设置语言、代理与外观', 'zh-TW': '設定語言、代理與外觀', en: 'Language, proxy & appearance settings' },
   'header.github.aria': { 'zh-CN': '打开 GitHub 仓库', 'zh-TW': '開啟 GitHub 儲存庫', en: 'Open GitHub repository' },
   'header.update.aria': { 'zh-CN': '检查插件更新', 'zh-TW': '檢查外掛更新', en: 'Check for updates' },
-  'header.palette.aria': { 'zh-CN': '外观与调色设置', 'zh-TW': '外觀與配色設定', en: 'Appearance & color settings' },
+  'header.palette.aria': { 'zh-CN': '外观与颜色设置', 'zh-TW': '外觀與顏色設定', en: 'Appearance & color settings' },
   'header.close.aria': { 'zh-CN': '收起详情', 'zh-TW': '收起詳細資訊', en: 'Close panel' },
   'tabs.aria': { 'zh-CN': '上下文面板分页', 'zh-TW': '上下文面板分頁', en: 'Context panel tabs' },
   'tab.session': { 'zh-CN': '当前会话', 'zh-TW': '目前工作階段', en: 'Session' },
@@ -21523,61 +21899,61 @@ const PANEL_I18N = {
   'tab.settings': { 'zh-CN': '配置', 'zh-TW': '配置', en: 'setting' },
 
   // 分页 1: 当前会话
-  'session.costBar.title': { 'zh-CN': '当前模型调用的 API 等值参考金额，按已返回用量或实时生成估算', 'zh-TW': '目前模型呼叫的 API 等值參考金額，依已回傳用量或即時生成估算', en: 'Estimated API-equivalent cost for the current model (based on returned usage or live output)' },
-  'session.roundCost': { 'zh-CN': '本轮估值：{val}', 'zh-TW': '本輪估值：{val}', en: 'This turn: {val}' },
-  'session.sessionCost': { 'zh-CN': '当前会话合计：{val}', 'zh-TW': '目前工作階段合計：{val}', en: 'Session total: {val}' },
-  'session.roundCost.dash': { 'zh-CN': '本轮估值：—', 'zh-TW': '本輪估算：—', en: 'This turn: —' },
-  'session.sessionCost.dash': { 'zh-CN': '当前会话合计：—', 'zh-TW': '目前對話合計：—', en: 'Session total: —' },
-  'session.keySummary.title': { 'zh-CN': '⭐ 核心用量速览', 'zh-TW': '⭐ 核心用量速覽', en: '⭐ Context Summary' },
+  'session.costBar.title': { 'zh-CN': '按官方 API 公开单价折算的参考花费（非订阅实际扣费）', 'zh-TW': '依官方 API 公開單價換算的參考花費（非訂閱實際扣費）', en: 'Estimated API-equivalent cost for the current model (based on returned usage or live output)' },
+  'session.roundCost': { 'zh-CN': '本轮约：{val}', 'zh-TW': '本輪約：{val}', en: 'This turn: {val}' },
+  'session.sessionCost': { 'zh-CN': '本对话合计：{val}', 'zh-TW': '本對話合計：{val}', en: 'Session total: {val}' },
+  'session.roundCost.dash': { 'zh-CN': '本轮约：—', 'zh-TW': '本輪約：—', en: 'This turn: —' },
+  'session.sessionCost.dash': { 'zh-CN': '本对话合计：—', 'zh-TW': '本對話合計：—', en: 'Session total: —' },
+  'session.keySummary.title': { 'zh-CN': '⭐ 用量概览', 'zh-TW': '⭐ 用量概覽', en: '⭐ Context Summary' },
   'session.badge.reading': { 'zh-CN': '读取中', 'zh-TW': '讀取中', en: 'Loading' },
   'session.stat.used': { 'zh-CN': '当前已用', 'zh-TW': '目前已用', en: 'Used' },
-  'session.stat.limit': { 'zh-CN': '预算上限', 'zh-TW': '預算上限', en: 'Budget Limit' },
+  'session.stat.limit': { 'zh-CN': '窗口上限', 'zh-TW': '視窗上限', en: 'Budget Limit' },
   'session.stat.remaining': { 'zh-CN': '剩余可用', 'zh-TW': '剩餘可用', en: 'Remaining' },
-  'session.keyTakeaway.loading': { 'zh-CN': '正在计算核心指标…', 'zh-TW': '正在計算核心指標…', en: 'Calculating key metrics…' },
-  'session.speedSummary.title': { 'zh-CN': '⚡ 最新生成速度与耗时', 'zh-TW': '⚡ 最新生成速度與耗時', en: '⚡ Latest Speed & Latency' },
+  'session.keyTakeaway.loading': { 'zh-CN': '正在统计用量…', 'zh-TW': '正在統計用量…', en: 'Calculating key metrics…' },
+  'session.speedSummary.title': { 'zh-CN': '⚡ 生成速度与耗时', 'zh-TW': '⚡ 生成速度與耗時', en: '⚡ Latest Speed & Latency' },
   'session.speed.pending': { 'zh-CN': '待生成', 'zh-TW': '待生成', en: 'Idle' },
   'session.speed.rate': { 'zh-CN': '输出速度', 'zh-TW': '輸出速度', en: 'Output Speed' },
   'session.speed.duration': { 'zh-CN': '生成耗时', 'zh-TW': '生成耗時', en: 'Duration' },
   'session.speed.ttft': { 'zh-CN': '首字延迟', 'zh-TW': '首字延遲', en: 'TTFT' },
   'session.speed.tokens': { 'zh-CN': '本次输出', 'zh-TW': '本次輸出', en: 'Output' },
-  'session.speed.wait': { 'zh-CN': '等待首次模型输出产生速度统计…', 'zh-TW': '等待首次模型輸出產生速度統計…', en: 'Waiting for the first model response…' },
+  'session.speed.wait': { 'zh-CN': '发出第一条消息后，这里会显示生成速度与耗时…', 'zh-TW': '發出第一則訊息後，這裡會顯示生成速度與耗時…', en: 'Waiting for the first model response…' },
   'session.compact.title': { 'zh-CN': '上下文设置', 'zh-TW': '上下文設定', en: 'Context Settings' },
   'session.compact.savedLabel': { 'zh-CN': '本模型已保存：', 'zh-TW': '本模型已儲存：', en: 'Saved for model: ' },
   'session.compact.clientLabel': { 'zh-CN': '客户端当前使用：', 'zh-TW': '用戶端目前使用：', en: 'Client active: ' },
   'session.compact.gotoModels': { 'zh-CN': '去模型设置 ›', 'zh-TW': '前往模型設定 ›', en: 'Model settings ›' },
-  'session.techDrawer.title': { 'zh-CN': '📋 底层技术参数与附件审计', 'zh-TW': '📋 底層技術參數與附件稽核', en: '📋 Technical Metrics & Attachment Audit' },
+  'session.techDrawer.title': { 'zh-CN': '📋 请求原始数据与附件检查', 'zh-TW': '📋 請求原始資料與附件檢查', en: '📋 Technical Metrics & Attachment Audit' },
   'session.techDrawer.expand': { 'zh-CN': '▼ 点击展开明细', 'zh-TW': '▼ 點擊展開明細', en: '▼ Show details' },
   'session.techDrawer.collapse': { 'zh-CN': '▲ 点击收起明细', 'zh-TW': '▲ 點擊收起明細', en: '▲ Hide details' },
   'session.tech.checking': { 'zh-CN': '正在核对请求和附件…', 'zh-TW': '正在核對請求與附件…', en: 'Checking requests and attachments…' },
   'session.tech.latestReq': { 'zh-CN': '最近一次模型请求', 'zh-TW': '最近一次模型請求', en: 'Latest Model Request' },
   'session.tech.reqStatus': { 'zh-CN': '请求状态', 'zh-TW': '請求狀態', en: 'Request status' },
-  'session.tech.actual': { 'zh-CN': '模型返回输入＋输出', 'zh-TW': '模型回傳輸入＋輸出', en: 'Returned input + output' },
-  'session.tech.estimate': { 'zh-CN': '客户端估算，可能漏附件', 'zh-TW': '用戶端估算，可能漏附件', en: 'Client estimate' },
-  'session.tech.budget': { 'zh-CN': '客户端预算字段', 'zh-TW': '用戶端預算欄位', en: 'Client budget field' },
-  'session.tech.serviceLimit': { 'zh-CN': '该次报错的服务端限制', 'zh-TW': '該次報錯的伺服器端限制', en: 'Server limit from error' },
-  'session.tech.percent': { 'zh-CN': '相对客户端预算', 'zh-TW': '相對用戶端預算', en: 'Share of client budget' },
-  'session.tech.sessionHeading': { 'zh-CN': '整个会话累计内容 · 本地估算', 'zh-TW': '整段對話累計內容 · 本機估算', en: 'Cumulative Session Content · Local Estimate' },
-  'session.tech.sessionTotal': { 'zh-CN': '可读取文本 token 估算', 'zh-TW': '可讀取文字 Token 估算', en: 'Readable text token est.' },
+  'session.tech.actual': { 'zh-CN': '服务端返回（输入＋输出）', 'zh-TW': '伺服器回傳（輸入＋輸出）', en: 'Returned input + output' },
+  'session.tech.estimate': { 'zh-CN': '本地字数估算（不含图片等未知附件）', 'zh-TW': '本機字數估算（不含圖片等未知附件）', en: 'Client estimate' },
+  'session.tech.budget': { 'zh-CN': '本次窗口上限', 'zh-TW': '本次視窗上限', en: 'Client budget field' },
+  'session.tech.serviceLimit': { 'zh-CN': '服务端报错提示的上限', 'zh-TW': '伺服器報錯提示的上限', en: 'Server limit from error' },
+  'session.tech.percent': { 'zh-CN': '占窗口比例', 'zh-TW': '佔視窗比例', en: 'Share of client budget' },
+  'session.tech.sessionHeading': { 'zh-CN': '整场对话累计内容（本地估算）', 'zh-TW': '整場對話累計內容（本機估算）', en: 'Cumulative Session Content · Local Estimate' },
+  'session.tech.sessionTotal': { 'zh-CN': '可读文字估算 Token', 'zh-TW': '可讀文字估算 Token', en: 'Readable text token est.' },
   'session.tech.scanning': { 'zh-CN': '扫描中…', 'zh-TW': '掃描中…', en: 'Scanning…' },
-  'session.tech.characters': { 'zh-CN': '实际读取文字字符数', 'zh-TW': '實際讀取文字字元數', en: 'Readable characters' },
+  'session.tech.characters': { 'zh-CN': '读取到的总字数', 'zh-TW': '讀取到的總字數', en: 'Readable characters' },
   'session.tech.user': { 'zh-CN': '用户消息', 'zh-TW': '使用者訊息', en: 'User messages' },
   'session.tech.assistant': { 'zh-CN': '模型回复', 'zh-TW': '模型回覆', en: 'Assistant replies' },
-  'session.tech.thinking': { 'zh-CN': '可见思考内容', 'zh-TW': '可見思考內容', en: 'Visible thinking' },
-  'session.tech.tools': { 'zh-CN': '工具调用与工具输出', 'zh-TW': '工具呼叫與工具輸出', en: 'Tool calls & outputs' },
+  'session.tech.thinking': { 'zh-CN': '模型思考过程', 'zh-TW': '模型思考過程', en: 'Visible thinking' },
+  'session.tech.tools': { 'zh-CN': '工具调用与返回结果', 'zh-TW': '工具呼叫與回傳結果', en: 'Tool calls & outputs' },
   'session.tech.summaries': { 'zh-CN': '历史压缩摘要', 'zh-TW': '歷史壓縮摘要', en: 'Compressed summaries' },
-  'session.tech.system': { 'zh-CN': '当前系统提示与工具定义', 'zh-TW': '目前系統提示與工具定義', en: 'System prompt & tools' },
-  'session.tech.injections': { 'zh-CN': '规则、恢复与系统注入', 'zh-TW': '規則、恢復與系統注入', en: 'Rules & context injections' },
-  'session.tech.skills': { 'zh-CN': '技能文件指令加载', 'zh-TW': '技能檔案指令載入', en: 'Skill instructions loaded' },
-  'session.tech.compositionGap': { 'zh-CN': '实报与本地估算差异', 'zh-TW': '實報與本機估算差異', en: 'Actual vs local est. delta' },
-  'session.tech.gapVal': { 'zh-CN': '实报 {actual} vs 估算≈{est} ({diff})', 'zh-TW': '實報 {actual} vs 估算≈{est} ({diff})', en: 'Actual {actual} vs est. ≈{est} ({diff})' },
+  'session.tech.system': { 'zh-CN': '系统提示词与工具说明', 'zh-TW': '系統提示詞與工具說明', en: 'System prompt & tools' },
+  'session.tech.injections': { 'zh-CN': '规则与自动补回内容', 'zh-TW': '規則與自動補回內容', en: 'Rules & context injections' },
+  'session.tech.skills': { 'zh-CN': '已加载的技能说明', 'zh-TW': '已載入的技能說明', en: 'Skill instructions loaded' },
+  'session.tech.compositionGap': { 'zh-CN': '实际用量与本地估算差值', 'zh-TW': '實際用量與本機估算差值', en: 'Actual vs local est. delta' },
+  'session.tech.gapVal': { 'zh-CN': '实际 {actual} vs 估算≈{est} ({diff})', 'zh-TW': '實際 {actual} vs 估算≈{est} ({diff})', en: 'Actual {actual} vs est. ≈{est} ({diff})' },
   'session.tech.subCount': { 'zh-CN': '{range} · {count} 次', 'zh-TW': '{range} · {count} 次', en: '{range} · {count}x' },
-  'session.tech.attachments': { 'zh-CN': '上传／输出附件文本', 'zh-TW': '上傳／輸出附件文字', en: 'Attachment text' },
-  'session.tech.steps': { 'zh-CN': '历史步骤完整性', 'zh-TW': '歷史步驟完整性', en: 'History completeness' },
-  'session.tech.filesHeading': { 'zh-CN': '附件逐项检查', 'zh-TW': '附件逐項檢查', en: 'Attachment Inspection' },
-  'session.tech.rescan': { 'zh-CN': '重新扫描整段会话与附件', 'zh-TW': '重新掃描整段對話與附件', en: 'Rescan session & attachments' },
+  'session.tech.attachments': { 'zh-CN': '附件可读文字', 'zh-TW': '附件可讀文字', en: 'Attachment text' },
+  'session.tech.steps': { 'zh-CN': '已读取消息条数', 'zh-TW': '已讀取訊息筆數', en: 'History completeness' },
+  'session.tech.filesHeading': { 'zh-CN': '附件明细', 'zh-TW': '附件明細', en: 'Attachment Inspection' },
+  'session.tech.rescan': { 'zh-CN': '重新扫描本对话与附件', 'zh-TW': '重新掃描本對話與附件', en: 'Rescan session & attachments' },
   'session.tech.note': {
-    'zh-CN': '会话累计包括可读取的全部归档历史；已压缩内容仍计入累计。它不等于当前实际发送给模型的上下文，不能用累计值除以 1M 判断剩余空间。附件原文与工具读出的文本可能在历史中分别出现，各按一次出现计入。尚未发送的草稿与待上传附件不在归档内，暂未计入；新上传可能使下一次请求明显增长。<br><br>本地 token 区间是文本启发式估算，不是 Gemini 分词结果，也不是严格上下界。图像、音视频、加密文件、不可访问文件和未解析部分会明确列为未知。未知内容不按零处理；只有服务端返回的用量才标为实际统计。此功能不向外部发送文件，不执行宏或公式。',
-    'zh-TW': '工作階段累計包含可讀取的全部封存歷史；已壓縮內容仍計入累計。它不等於目前實際傳送給模型的上下文，不能用累計值除以 1M 判斷剩餘空間。附件原文與工具讀出的文字可能在歷史中分別出現，各按一次出現計入。尚未傳送的草稿與待上傳附件不在封存內，暫未計入；新上傳可能使下一次請求明顯增長。<br><br>本機 token 區間是文字啟發式估算，不是 Gemini 分詞結果，也不是嚴格上下界。影像、音視訊、加密檔案、無法存取檔案與未解析部分會明確列為未知。未知內容不按零處理；只有伺服器端回傳的用量才標為實際統計。此功能不向外部傳送檔案，不執行巨集或公式。',
+    'zh-CN': '「整场对话累计」把历史记录里能读到的文字都加在一起（包括已经被压缩过的旧消息），所以它不等于当前单次发给模型的上下文，不能直接拿它对比窗口上限。还没发出去的草稿和待传文件不会计入。<br><br>本地 Token 只是按字数粗略估算，图片、音视频、加密或读不到的文件会标为「未知」（不会当成 0），只有服务端返回的数字才是精确用量。所有扫描都在本机完成，不会向外发送任何文件。',
+    'zh-TW': '「整場對話累計」把歷史紀錄中可讀取的文字全部加總（包含已被壓縮過的舊訊息），因此不等於目前單次傳給模型的上下文，不能直接拿來對比視窗上限。尚未送出的草稿與待傳檔案不會計入。<br><br>本機 Token 僅依字數粗略估算，圖片、音訊視訊、加密或無法讀取的檔案會標示為「未知」（不會當作 0），只有伺服器回傳的數字才是精確用量。所有掃描皆在本機完成，不會向外傳送任何檔案。',
     en: 'Cumulative session totals include all readable archived history (including compressed turns). They do not equal the active context sent to the model and must not be divided by 1M to judge remaining space. Attachment text and tool-read text may appear separately in history and are counted per occurrence. Unsent drafts and pending uploads are excluded.<br><br>Local token ranges are text heuristics, not exact Gemini tokenization or strict bounds. Images, audio/video, encrypted, inaccessible, or unparsed items are marked unknown (never zero). Only server-returned counts are labeled actual usage. No files are sent externally and no macros are executed.'
   },
 
@@ -21611,16 +21987,16 @@ const PANEL_I18N = {
   'models.summary.mode': { 'zh-CN': '当前模式', 'zh-TW': '目前模式', en: 'Active Mode' },
   'models.summary.model': { 'zh-CN': '当前模型', 'zh-TW': '目前模型', en: 'Active Model' },
   'models.summary.length': { 'zh-CN': '目标设置与状态', 'zh-TW': '目標設定與狀態', en: 'Target & Status' },
-  'models.status.savedPendingDispatch': { 'zh-CN': '已保存，下一次发送时尝试应用', 'zh-TW': '已儲存，下一次發送時嘗試套用', en: 'Saved; will attempt to apply on next message' },
-  'models.status.dispatchedPendingConfirm': { 'zh-CN': '已发送设置，等待确认', 'zh-TW': '已發送設定，等待確認', en: 'Setting dispatched; awaiting confirmation' },
-  'models.status.confirmed': { 'zh-CN': '实际预算已确认', 'zh-TW': '實際預算已確認', en: 'Observed budget confirmed' },
-  'models.status.mismatch': { 'zh-CN': '未生效：目标值与观测值不一致', 'zh-TW': '未生效：目標值與觀測值不一致', en: 'Not active: target differs from observed budget' },
-  'models.card.targetTitle': { 'zh-CN': '目标设置', 'zh-TW': '目標設定', en: 'Target Setting' },
-  'models.card.actualRequestTitle': { 'zh-CN': '实际请求值', 'zh-TW': '實際請求值', en: 'Actual Request' },
+  'models.status.savedPendingDispatch': { 'zh-CN': '已保存，下次发消息时生效', 'zh-TW': '已儲存，下次發送訊息時生效', en: 'Saved; will attempt to apply on next message' },
+  'models.status.dispatchedPendingConfirm': { 'zh-CN': '已随消息发出，等待回复确认', 'zh-TW': '已隨訊息送出，等待回覆確認', en: 'Setting dispatched; awaiting confirmation' },
+  'models.status.confirmed': { 'zh-CN': '已确认生效', 'zh-TW': '已確認生效', en: 'Observed budget confirmed' },
+  'models.status.mismatch': { 'zh-CN': '未生效：实际长度与设置不一致', 'zh-TW': '未生效：實際長度與設定不一致', en: 'Not active: target differs from observed budget' },
+  'models.card.targetTitle': { 'zh-CN': '你设置的长度', 'zh-TW': '你設定的長度', en: 'Target Setting' },
+  'models.card.actualRequestTitle': { 'zh-CN': '本次发出的参数', 'zh-TW': '本次送出的參數', en: 'Actual Request' },
   'models.card.convoIdTitle': { 'zh-CN': '对应会话', 'zh-TW': '對應工作階段', en: 'Conversation' },
-  'models.card.convoIdSide': { 'zh-CN': '发生调用的会话标识', 'zh-TW': '觸發呼叫的工作階段識別碼', en: 'Conversation ID of call' },
-  'models.card.diagnosisTitle': { 'zh-CN': '生效诊断', 'zh-TW': '生效診斷', en: 'Diagnosis' },
-  'models.card.diagnosisSide': { 'zh-CN': '目标值与观测值比对结果', 'zh-TW': '目標值與觀測值比對結果', en: 'Target vs. observed comparison' },
+  'models.card.convoIdSide': { 'zh-CN': '最近一次调用所在的对话', 'zh-TW': '最近一次呼叫所在的對話', en: 'Conversation ID of call' },
+  'models.card.diagnosisTitle': { 'zh-CN': '生效状态', 'zh-TW': '生效狀態', en: 'Diagnosis' },
+  'models.card.diagnosisSide': { 'zh-CN': '核对设置是否已在对话里生效', 'zh-TW': '核對設定是否已在對話中生效', en: 'Target vs. observed comparison' },
   'models.card.modelUnavailable': { 'zh-CN': '不可用', 'zh-TW': '不可用', en: 'Unavailable' },
   'models.card.modelHistorical': { 'zh-CN': '历史归档', 'zh-TW': '歷史歸檔', en: 'Historical' },
   'models.summary.unconfirmed': { 'zh-CN': '待确认', 'zh-TW': '待確認', en: 'Pending' },
@@ -21628,36 +22004,36 @@ const PANEL_I18N = {
   'models.status.pendingRestart': { 'zh-CN': '待重启生效', 'zh-TW': '待重啟生效', en: 'Pending Restart' },
   'models.summary.modelDefault': { 'zh-CN': '使用模型默认值', 'zh-TW': '使用模型預設值', en: 'Use model default' },
   'models.summary.unifiedTarget': { 'zh-CN': '所有模型统一生效', 'zh-TW': '所有模型統一生效', en: 'All models unified' },
-  'models.card.detailsToggle': { 'zh-CN': '详细信息（配置来源、请求参数与预算验证）', 'zh-TW': '詳細資訊（設定來源、請求參數與預算驗證）', en: 'Details (Source, request params & budget)' },
-  'models.card.requestSide': { 'zh-CN': '本次请求发送给底座的参数', 'zh-TW': '本次請求發送給底座的參數', en: 'Limit sent in request' },
-  'models.card.client': { 'zh-CN': '底座引擎', 'zh-TW': '底座引擎', en: 'Base Engine' },
-  'models.card.clientSide': { 'zh-CN': '底座透传与门禁状态', 'zh-TW': '底座透傳與門禁狀態', en: 'Pass-through & gate status' },
-  'models.card.observedBudget': { 'zh-CN': '实测预算', 'zh-TW': '實測預算', en: 'Observed Budget' },
-  'models.card.observedBudgetNone': { 'zh-CN': '尚未观测', 'zh-TW': '尚未觀測', en: 'Not observed yet' },
-  'models.card.observedBudgetSide': { 'zh-CN': '对话中实际分配', 'zh-TW': '對話中實際分配', en: 'Allocated in live turns' },
+  'models.card.detailsToggle': { 'zh-CN': '展开查看实际生效长度、速度与计算说明', 'zh-TW': '展開檢視實際生效長度、速度與計算說明', en: 'Details (Source, request params & budget)' },
+  'models.card.requestSide': { 'zh-CN': '发消息时带给客户端的长度参数', 'zh-TW': '發訊息時帶給用戶端的長度參數', en: 'Limit sent in request' },
+  'models.card.client': { 'zh-CN': '客户端限制', 'zh-TW': '用戶端限制', en: 'Base Engine' },
+  'models.card.clientSide': { 'zh-CN': '客户端是否已解除默认 256K 限制', 'zh-TW': '用戶端是否已解除預設 256K 限制', en: 'Pass-through & gate status' },
+  'models.card.observedBudget': { 'zh-CN': '实际生效上限', 'zh-TW': '實際生效上限', en: 'Observed Budget' },
+  'models.card.observedBudgetNone': { 'zh-CN': '发消息后确认', 'zh-TW': '發訊息後確認', en: 'Not observed yet' },
+  'models.card.observedBudgetSide': { 'zh-CN': '对话中实际分配到的窗口大小', 'zh-TW': '對話中實際分配到的視窗大小', en: 'Allocated in live turns' },
   'models.card.observedSpeed': { 'zh-CN': '实测速度', 'zh-TW': '實測速度', en: 'Observed Speed' },
   'models.card.observedSpeedNone': { 'zh-CN': '暂无实测数据', 'zh-TW': '暫無實測資料', en: 'No speed data yet' },
   'models.card.gotoSpeed': { 'zh-CN': '查看速度对比 ›', 'zh-TW': '檢視速度對比 ›', en: 'Compare speed ›' },
   'models.preset.aria': { 'zh-CN': '上下文长度预设', 'zh-TW': '上下文長度預設', en: 'Context length presets' },
   'models.preset.default': { 'zh-CN': '恢复客户端默认', 'zh-TW': '恢復用戶端預設', en: 'Restore Client Default' },
-  'models.preset.defaultSub': { 'zh-CN': '清除请求覆盖，由当前底座策略决定', 'zh-TW': '清除請求覆寫，由目前底座策略決定', en: 'Clear request override; follow active host policy' },
+  'models.preset.defaultSub': { 'zh-CN': '不单独指定长度，跟随客户端当前规则', 'zh-TW': '不單獨指定長度，跟隨用戶端目前規則', en: 'Clear request override; follow active host policy' },
   'models.preset.p128Sub': { 'zh-CN': '插件预设 · 128,000 tokens', 'zh-TW': '外掛預設 · 128,000 tokens', en: 'Plugin preset · 128,000 tokens' },
   'models.preset.p256Sub': { 'zh-CN': '插件预设 · 256,000 tokens', 'zh-TW': '外掛預設 · 256,000 tokens', en: 'Plugin preset · 256,000 tokens' },
   'models.preset.p512Sub': { 'zh-CN': '插件预设 · 512,000 tokens', 'zh-TW': '外掛預設 · 512,000 tokens', en: 'Plugin preset · 512,000 tokens' },
   'models.preset.modelMax': { 'zh-CN': '按模型最大可用', 'zh-TW': '依模型最大可用', en: 'Max Usable for Model' },
-  'models.preset.modelMaxSub': { 'zh-CN': '总窗口 - 最大输出（需元数据）', 'zh-TW': '總視窗 - 最大輸出（需中繼資料）', en: 'Context window - max output (needs metadata)' },
+  'models.preset.modelMaxSub': { 'zh-CN': '模型总窗口减去最大输出长度', 'zh-TW': '模型總視窗減去最大輸出長度', en: 'Context window - max output (needs metadata)' },
   'models.preset.dynamic': { 'zh-CN': '动态跟随', 'zh-TW': '動態跟隨', en: 'Dynamic Follow' },
-  'models.preset.dynamicSub': { 'zh-CN': '不固定数值，按底座动态计算', 'zh-TW': '不固定數值，依底座動態計算', en: 'No fixed cap; compute dynamically on host' },
+  'models.preset.dynamicSub': { 'zh-CN': '不设固定数字，按模型自身上限自动分配', 'zh-TW': '不設固定數字，依模型自身上限自動分配', en: 'No fixed cap; compute dynamically on host' },
   'models.cap.window': { 'zh-CN': '模型总窗口', 'zh-TW': '模型總視窗', en: 'Context Window' },
   'models.cap.output': { 'zh-CN': '最大输出', 'zh-TW': '最大輸出', en: 'Max Output' },
-  'models.cap.modelMax': { 'zh-CN': '模型理论输入上限', 'zh-TW': '模型理論輸入上限', en: 'Model Theoretical Input Cap' },
+  'models.cap.modelMax': { 'zh-CN': '模型最大可输入长度', 'zh-TW': '模型最大可輸入長度', en: 'Model Theoretical Input Cap' },
   'models.cap.clientPolicy': { 'zh-CN': '当前客户端限制', 'zh-TW': '目前用戶端限制', en: 'Current Client Policy Limit' },
-  'models.cap.defaultCap': { 'zh-CN': '当前策略默认预算', 'zh-TW': '目前策略預設預算', en: 'Current Strategy Default' },
-  'models.cap.range': { 'zh-CN': '当前可采纳输入范围', 'zh-TW': '目前可採納輸入範圍', en: 'Adoptable Input Range' },
+  'models.cap.defaultCap': { 'zh-CN': '当前默认上限', 'zh-TW': '目前預設上限', en: 'Current Strategy Default' },
+  'models.cap.range': { 'zh-CN': '当前可设置范围', 'zh-TW': '目前可設定範圍', en: 'Adoptable Input Range' },
   'models.cap.formulaLbl': { 'zh-CN': '来源与计算说明', 'zh-TW': '來源與計算說明', en: 'Source & Formula' },
   'models.cap.saved': { 'zh-CN': '已保存', 'zh-TW': '已儲存', en: 'Saved' },
   'models.cap.sent': { 'zh-CN': '最近请求携带', 'zh-TW': '最近請求攜帶', en: 'Last Request' },
-  'models.cap.adopted': { 'zh-CN': '后端实际采用', 'zh-TW': '後端實際採用', en: 'Backend Adopted' },
+  'models.cap.adopted': { 'zh-CN': '实际生效长度', 'zh-TW': '實際生效長度', en: 'Backend Adopted' },
   'models.card.tierCaps': { 'zh-CN': '档位能力', 'zh-TW': '檔位能力', en: 'Tier Capabilities' },
   'models.custom.label': { 'zh-CN': '自定义长度', 'zh-TW': '自訂長度', en: 'Custom limit' },
   'models.custom.placeholder': { 'zh-CN': '输入整数，例如 333333', 'zh-TW': '輸入整數，例如 333333', en: 'Enter integer, e.g. 333333' },
@@ -21668,22 +22044,22 @@ const PANEL_I18N = {
   'models.btn.save': { 'zh-CN': '保存', 'zh-TW': '儲存', en: 'Save' },
   'models.btn.saveApply': { 'zh-CN': '保存并应用', 'zh-TW': '儲存並套用', en: 'Save & Apply' },
   'models.btn.reset': { 'zh-CN': '恢复默认', 'zh-TW': '還原預設', en: 'Reset to Default' },
-  'models.help.line1': { 'zh-CN': '保存：记住当前模型的设置。底座引擎：一次性解除 256K 限制并启用动态跟随。', 'zh-TW': '儲存：記住目前模型的設定。底座引擎：一次性解除 256K 限制並啟用動態跟隨。', en: 'Save: record limit for this model. Engine: unlock 256K limit and enable dynamic follow.' },
-  'models.help.line2': { 'zh-CN': '各模型根据保存的设置独立生效，多会话与模型切换互不干扰。', 'zh-TW': '各模型依儲存的設定獨立生效，多工作階段與模型切換互不干擾。', en: 'Each model applies its saved setting independently without crosstalk across sessions or switches.' },
+  'models.help.line1': { 'zh-CN': '点「保存」只记住该模型的长度；如果要设超过 256K，请点一次「保存并应用」解除客户端默认 256K 限制。', 'zh-TW': '點「儲存」只記住此模型的長度；若要設超過 256K，請點一次「儲存並套用」解除用戶端預設 256K 限制。', en: 'Save: record limit for this model. Engine: unlock 256K limit and enable dynamic follow.' },
+  'models.help.line2': { 'zh-CN': '不同模型可以分别设置不同长度，多开对话或中途切换模型互不影响。', 'zh-TW': '不同模型可以分別設定不同長度，多開對話或中途切換模型互不影響。', en: 'Each model applies its saved setting independently without crosstalk across sessions or switches.' },
   'models.details.title': { 'zh-CN': '详细说明', 'zh-TW': '詳細說明', en: 'Details & Notes' },
-  'models.details.li1': { 'zh-CN': '<strong>设置存在哪里</strong>：模型设置保存在插件的本地设置文件里，按模型产品记录。「应用」会把一种设置写入客户端的语言服务，重启后由新进程读取。', 'zh-TW': '<strong>設定儲存在哪裡</strong>：模型設定儲存在外掛的本機設定檔中，依模型產品記錄。「套用」會將設定寫入用戶端語言服務，重新啟動後由新行程讀取。', en: '<strong>Where settings live</strong>: Per-model preferences are stored in local plugin settings. "Apply" writes the selected limit to the client language server for the next restart.' },
+  'models.details.li1': { 'zh-CN': '<strong>为什么要分「保存」和「保存并应用」</strong>：客户端默认会把上下文限制在 256,000 tokens 以内。点一次「保存并应用」会解除这个 256K 限制并开启跟随模型模式（重启客户端后生效）；之后每次发消息时，插件会自动把你为当前模型保存的长度带过去。', 'zh-TW': '<strong>為什麼要分「儲存」與「儲存並套用」</strong>：用戶端預設會將上下文限制在 256,000 tokens 以內。點一次「儲存並套用」會解除此 256K 限制並開啟跟隨模型模式（重新啟動用戶端後生效）；之後每次發送訊息時，外掛會自動把你為目前模型儲存的長度帶過去。', en: '<strong>Where settings live</strong>: Per-model preferences are stored in local plugin settings. "Apply" writes the selected limit to the client language server for the next restart.' },
   'models.details.li2': {
-    'zh-CN': '<strong>几个数字的区别</strong>：<div>已保存：你为模型记下的目标。</div><div>请求携带：本次对话请求实际发送给底座的参数。</div><div>底座引擎：底座语言服务的动态跟随状态。</div><div>实测预算：对话请求中客户端实际分配的上下文预算。</div><div>服务端报错上限：只有服务端拒绝请求时才会出现。</div>',
-    'zh-TW': '<strong>幾個數字的區別</strong>：<div>已儲存：你為模型記下的目標。</div><div>請求攜帶：本次對話請求實際發送給底座的參數。</div><div>底座引擎：底座語言服務的動態跟隨狀態。</div><div>實測預算：對話請求中用戶端實際分配的上下文預算。</div><div>伺服器端報錯上限：只有伺服器端拒絕請求時才會出現。</div>',
+    'zh-CN': '<strong>几个数字分别是什么意思</strong>：<div>模型总窗口 / 最大输出：模型本身支持的总容量与单次最大回复长度。</div><div>已保存：你给这个模型设定的目标长度。</div><div>最近请求携带 / 实际生效长度：发消息后实际带过去并被客户端采用的长度。</div><div>服务端报错上限：只有请求超限被服务端拒绝时才会显示。</div>',
+    'zh-TW': '<strong>幾個數字分別是什麼意思</strong>：<div>模型總視窗 / 最大輸出：模型本身支援的總容量與單次最大回覆長度。</div><div>已儲存：你給這個模型設定的目標長度。</div><div>最近請求攜帶 / 實際生效長度：發訊息後實際帶過去並被用戶端採用的長度。</div><div>伺服器端報錯上限：只有請求超限被伺服器拒絕時才會顯示。</div>',
     en: '<strong>Understanding the numbers</strong>:<div>Saved: target limit for this model.</div><div>Request Attached: parameter sent in this turn.</div><div>Base Engine: follow state of the language server.</div><div>Observed budget: actual budget allocated in live turns.</div><div>Service limit: appears only when the server rejects a request.</div>'
   },
-  'models.details.li3': { 'zh-CN': '<strong>影响范围</strong>：底座引擎采用动态跟随架构，每个对话请求按当前所选模型分别携带独立上下文参数，多会话与多模型并发隔离生效。', 'zh-TW': '<strong>影響範圍</strong>：底座引擎採用動態跟隨架構，每個對話請求按目前所選模型分別攜帶獨立上下文參數，多工作階段與多模型並發隔離生效。', en: '<strong>Scope</strong>: The base engine uses a dynamic follow architecture, where each request carries independent context limits per model with full multi-session isolation.' },
+  'models.details.li3': { 'zh-CN': '<strong>「恢复客户端默认」和「按模型最大可用」的区别</strong>：「恢复客户端默认」表示不再额外指定数字，交由客户端当前全局规则决定；「按模型最大可用」会按「总窗口 - 最大输出」算出上限并明确带给该模型。', 'zh-TW': '<strong>「恢復用戶端預設」與「依模型最大可用」的區別</strong>：「恢復用戶端預設」表示不再額外指定數字，交由用戶端目前全域規則決定；「依模型最大可用」會依「總視窗 - 最大輸出」算出上限並明確帶給該模型。', en: '<strong>Scope</strong>: The base engine uses a dynamic follow architecture, where each request carries independent context limits per model with full multi-session isolation.' },
   'models.details.li4': {
-    'zh-CN': '<strong>验证范围</strong>：<div>已验证：客户端重启后读到了新设置，并在之后的会话中观测到对应预算。</div><div>未验证：真实超长请求能否被服务端完整接受；账号风险未知。</div>',
-    'zh-TW': '<strong>驗證範圍</strong>：<div>已驗證：用戶端重啟後讀到了新設定，並在之後的對話中觀測到對應預算。</div><div>未驗證：真實超長請求能否被伺服器端完整接受；帳號風險未知。</div>',
+    'zh-CN': '<strong>生效与限制说明</strong>：<div>已确认：重启客户端并在对话中发消息后，可以看到实际分配的窗口长度已更新。</div><div>注意：超长上下文能否被云端完整接收，仍取决于你当前账号套餐与模型服务端的限制。</div>',
+    'zh-TW': '<strong>生效與限制說明</strong>：<div>已確認：重新啟動用戶端並在對話中發訊息後，可以看到實際分配的視窗長度已更新。</div><div>注意：超長上下文能否被雲端完整接收，仍取決於你目前帳號方案與模型伺服器的限制。</div>',
     en: '<strong>Verification scope</strong>:<div>Verified: client read the new setting after restart and live turns showed the updated budget.</div><div>Unverified: whether the server accepts full ultra-long requests; account risk is unknown.</div>'
   },
-  'models.details.li5': { 'zh-CN': '<strong>精确数值</strong>：512K = 512,000 tokens；可设置范围 16,384 – 2,097,152 tokens；跟随模型不固定数值。', 'zh-TW': '<strong>精確數值</strong>：512K = 512,000 tokens；可設定範圍 16,384 – 2,097,152 tokens；跟隨模型不固定數值。', en: '<strong>Exact values</strong>: 512K = 512,000 tokens; allowed range 16,384 – 2,097,152 tokens; Follow Model has no fixed cap.' },
+  'models.details.li5': { 'zh-CN': '<strong>可填范围</strong>：128K / 256K / 512K 是快捷预设，你也可以在 16,384 – 2,097,152 tokens 之间输入任意整数；选「动态跟随」则不固定数字。', 'zh-TW': '<strong>可填範圍</strong>：128K / 256K / 512K 是快速預設，你也可以在 16,384 – 2,097,152 tokens 之間輸入任意整數；選「動態跟隨」則不固定數字。', en: '<strong>Exact values</strong>: 512K = 512,000 tokens; allowed range 16,384 – 2,097,152 tokens; Follow Model has no fixed cap.' },
   'models.btn.restoreOriginal': { 'zh-CN': '客户端恢复原始设置', 'zh-TW': '用戶端恢復原始設定', en: 'Restore Client Default' },
   'models.btn.refreshStatus': { 'zh-CN': '刷新状态', 'zh-TW': '重新整理狀態', en: 'Refresh' },
   'models.status.detecting': { 'zh-CN': '正在检测当前 Antigravity 状态…', 'zh-TW': '正在偵測目前 Antigravity 狀態…', en: 'Detecting current Antigravity status…' },
@@ -21753,7 +22129,7 @@ const PANEL_I18N = {
   'speed.metric.duration': { 'zh-CN': '总耗时', 'zh-TW': '總耗時', en: 'Duration' },
   'speed.filter.source': { 'zh-CN': '数据源', 'zh-TW': '資料來源', en: 'Source' },
   'speed.filter.metric': { 'zh-CN': '对比指标', 'zh-TW': '對比指標', en: 'Metric' },
-  'speed.hero.title': { 'zh-CN': '模型速度 PK 对比台', 'zh-TW': '模型速度 PK 對比台', en: 'Model Speed PK Board' },
+  'speed.hero.title': { 'zh-CN': '模型速度对比', 'zh-TW': '模型速度對比', en: 'Model Speed PK Board' },
   'speed.hero.selectedPrev': { 'zh-CN': '已选', 'zh-TW': '已選', en: 'Picked' },
   'speed.hero.selectedUnit': { 'zh-CN': '款', 'zh-TW': '款', en: 'models' },
   'speed.hero.addModel': { 'zh-CN': '+ 添加模型对比', 'zh-TW': '+ 新增模型對比', en: '+ Add model' },
@@ -21794,24 +22170,24 @@ const PANEL_I18N = {
   'session.preset.name': { 'zh-CN': '预设名称', 'zh-TW': '預設名稱', en: 'Preset name' },
   'session.preset.submit': { 'zh-CN': '保存', 'zh-TW': '儲存', en: 'Save' },
   'session.preset.cancel': { 'zh-CN': '取消', 'zh-TW': '取消', en: 'Cancel' },
-  'session.widget.requestCost': { 'zh-CN': '单次请求费用与缓存节省', 'zh-TW': '單次請求費用與快取節省', en: 'Request costs and cache savings' },
+  'session.widget.requestCost': { 'zh-CN': '单次请求花费与缓存省钱明细', 'zh-TW': '單次請求花費與快取省錢明細', en: 'Request costs and cache savings' },
   'session.requestCost.empty': { 'zh-CN': '暂无已完成的请求', 'zh-TW': '暫無已完成的請求', en: 'No completed requests' },
   'session.requestCost.total': { 'zh-CN': '会话估算 {cost} · 缓存节省 {savings} · {percent}', 'zh-TW': '工作階段估算 {cost} · 快取節省 {savings} · {percent}', en: 'Session estimate {cost} · Cache saved {savings} · {percent}' },
   'session.requestCost.tokens': { 'zh-CN': '新增 {input} · 缓存 {cache} · 输出 {output}', 'zh-TW': '新增 {input} · 快取 {cache} · 輸出 {output}', en: 'Input {input} · Cached {cache} · Output {output}' },
   'session.requestCost.price': { 'zh-CN': '估算 {cost} · 节省 {savings}', 'zh-TW': '估算 {cost} · 節省 {savings}', en: 'Estimate {cost} · Saved {savings}' },
   'session.requestCost.unpriced': { 'zh-CN': '{n} 次无费率', 'zh-TW': '{n} 次無費率', en: '{n} requests without rates' },
-  'speed.rank.title': { 'zh-CN': '全量模型统计排行 · 点击勾选加入对比', 'zh-TW': '全量模型統計排行 · 點擊勾選加入對比', en: 'All model ranking · tick to compare' },
+  'speed.rank.title': { 'zh-CN': '全部模型实测排行（勾选即可加入上方对比）', 'zh-TW': '全部模型實測排行（勾選即可加入上方對比）', en: 'All model ranking · tick to compare' },
   'speed.rank.countTotal': { 'zh-CN': '共 {n} 个已测模型', 'zh-TW': '共 {n} 個已測模型', en: '{n} measured models' },
-  'speed.rank.searchPlaceholder': { 'zh-CN': '过滤模型名称或架构标签', 'zh-TW': '過濾模型名稱或架構標籤', en: 'Filter model or tag' },
+  'speed.rank.searchPlaceholder': { 'zh-CN': '搜索模型名称…', 'zh-TW': '搜尋模型名稱…', en: 'Filter model or tag' },
   'speed.rank.sortAria': { 'zh-CN': '排序方式', 'zh-TW': '排序方式', en: 'Sort' },
   'speed.rank.sortTps': { 'zh-CN': '中位速度降序', 'zh-TW': '中位速度降序', en: 'Median speed desc' },
   'speed.rank.sortTtft': { 'zh-CN': '首字延迟升序', 'zh-TW': '首字延遲升序', en: 'TTFT asc' },
   'speed.rank.sortSamples': { 'zh-CN': '样本数降序', 'zh-TW': '樣本數降序', en: 'Samples desc' },
   'speed.rank.colPick': { 'zh-CN': '对比', 'zh-TW': '對比', en: 'Pick' },
-  'speed.rank.colModel': { 'zh-CN': '模型规格与配置', 'zh-TW': '模型規格與設定', en: 'Model & config' },
-  'speed.rank.colDist': { 'zh-CN': '吞吐速度分布 · tok/s', 'zh-TW': '吞吐速度分布 · tok/s', en: 'Throughput · tok/s' },
-  'speed.rank.colMetric': { 'zh-CN': '核心实测指标 · 中位数', 'zh-TW': '核心實測指標 · 中位數', en: 'Core metrics · median' },
-  'speed.rank.note': { 'zh-CN': '速率仅统计有效 Streaming 生成周期 · 已剔除首次网络握手耗时', 'zh-TW': '速率僅統計有效 Streaming 生成週期 · 已剔除首次網路握手耗時', en: 'Rate counts valid streaming cycles only · first handshake excluded' },
+  'speed.rank.colModel': { 'zh-CN': '模型与档位', 'zh-TW': '模型與檔位', en: 'Model & config' },
+  'speed.rank.colDist': { 'zh-CN': '输出速度分布 · tok/s', 'zh-TW': '輸出速度分布 · tok/s', en: 'Throughput · tok/s' },
+  'speed.rank.colMetric': { 'zh-CN': '实测中位数', 'zh-TW': '實測中位數', en: 'Core metrics · median' },
+  'speed.rank.note': { 'zh-CN': '速度只按开始吐字后的生成时间计算，已扣掉等待首字的时间', 'zh-TW': '速度只依開始吐字後的生成時間計算，已扣掉等待首字的時間', en: 'Rate counts valid streaming cycles only · first handshake excluded' },
   'speed.rank.export': { 'zh-CN': '导出 CSV', 'zh-TW': '匯出 CSV', en: 'Export CSV' },
   'speed.rank.exportOk': { 'zh-CN': '已导出 {n} 行', 'zh-TW': '已匯出 {n} 行', en: 'Exported {n} rows' },
   'speed.rank.reset': { 'zh-CN': '重置筛选', 'zh-TW': '重置篩選', en: 'Reset filters' },
@@ -21838,7 +22214,7 @@ const PANEL_I18N = {
   'settings.title': { 'zh-CN': '设置语言、网络代理与外观', 'zh-TW': '設定語言、網路代理與外觀', en: 'Settings: Language, Proxy & Appearance' },
   'settings.panelLang.title': { 'zh-CN': '🌐 Context Meter 插件面板语言', 'zh-TW': '🌐 Context Meter 外掛面板語言', en: '🌐 Context Meter Panel Language' },
   'settings.panelLang.aria': { 'zh-CN': '插件面板语言', 'zh-TW': '外掛面板語言', en: 'Panel language' },
-  'settings.panelLang.desc': { 'zh-CN': '控制 Context Meter 面板、按钮、图表与提示文字. 切换立即生效并保存，重启后保留；不改写上下文长度，不触发重启.', 'zh-TW': '控制 Context Meter 面板、按鈕、圖表與提示文字. 切換立即生效並儲存，重啟後保留；不改寫上下文長度，不觸發重啟.', en: 'Controls Context Meter UI, charts, and messages. Applies and saves immediately without changing context limits or restarting.' },
+  'settings.panelLang.desc': { 'zh-CN': '修改插件面板、按钮、图表和提示的显示语言。切换后立即生效，不需要重启客户端。', 'zh-TW': '修改外掛面板、按鈕、圖表與提示的顯示語言。切換後立即生效，無需重新啟動用戶端。', en: 'Controls Context Meter UI, charts, and messages. Applies and saves immediately without changing context limits or restarting.' },
   'settings.panelLang.saved': { 'zh-CN': '已切换并保存', 'zh-TW': '已切換並儲存', en: 'Saved' },
   'settings.panelLang.saveLocal': { 'zh-CN': '已切换，仅本地生效', 'zh-TW': '已切換，僅本機生效', en: 'Applied locally' },
   'settings.clientLang.title': { 'zh-CN': '🖥️ Antigravity 客户端界面语言', 'zh-TW': '🖥️ Antigravity 用戶端介面語言', en: '🖥️ Antigravity Client UI Language' },
@@ -21935,7 +22311,7 @@ const PANEL_I18N = {
   'reqLog.loadMore': { 'zh-CN': '加载更多 ({n} 条剩余)', 'zh-TW': '載入更多 (剩餘 {n} 筆)', en: 'Load more ({n} remaining)' },
   'reqLog.tipInputBreakdown': { 'zh-CN': '未缓存输入 {inp} · 缓存读取 {cache} · 总输入 {total}', 'zh-TW': '未快取輸入 {inp} · 快取讀取 {cache} · 總輸入 {total}', en: 'Uncached {inp} · Cache read {cache} · Total in {total}' },
   'reqLog.tipOutputBreakdown': { 'zh-CN': '总输出 {out}（含思考 {think}）', 'zh-TW': '總輸出 {out}（含思考 {think}）', en: 'Output {out} (incl. thinking {think})' },
-  'reqLog.tipSubagent': { 'zh-CN': '子代理调用', 'zh-TW': '子代理呼叫', en: 'Subagent call' },
+  'reqLog.tipSubagent': { 'zh-CN': '子智能体调用', 'zh-TW': '子智慧體呼叫', en: 'Subagent call' },
   'reqLog.syncPricing': { 'zh-CN': '同步价格', 'zh-TW': '同步價格', en: 'Sync Prices' },
   'reqLog.syncPricingTitle': { 'zh-CN': '从 models.dev 与 LiteLLM 同步最新模型定价', 'zh-TW': '從 models.dev 與 LiteLLM 同步最新模型定價', en: 'Sync latest model prices from models.dev & LiteLLM' },
   'reqLog.syncPricingTitleUpdated': { 'zh-CN': '已同步 {count} 个模型（来源：{sources} · {time}），点击重新同步', 'zh-TW': '已同步 {count} 個模型（來源：{sources} · {time}），點擊重新同步', en: 'Synced {count} models ({sources} · {time}). Click to refresh' },
@@ -21949,9 +22325,9 @@ const PANEL_I18N = {
   'reqLog.speedOverallNote': { 'zh-CN': '缺少纯流式耗时字段，按总耗时估算参考速率', 'zh-TW': '缺少純串流耗時欄位，依總耗時估算參考速率', en: 'Streaming duration missing; reference rate estimated from total duration' },
   'reqLog.speedReason.awaiting_first_token': { 'zh-CN': '等待首字响应中，暂未开始计算速率', 'zh-TW': '等待首字回應中，暫未開始計算速率', en: 'Awaiting first token; speed not yet available' },
   'reqLog.speedReason.no_output_tokens': { 'zh-CN': '无有效输出 Token，无法计算生成速率', 'zh-TW': '無有效輸出 Token，無法計算生成速率', en: 'No output tokens; unable to calculate speed' },
-  'reqLog.speedReason.non_streaming_final': { 'zh-CN': '非流式终态无流式输出窗口，不伪造生成速率', 'zh-TW': '非串流終態無串流輸出視窗，不偽造生成速率', en: 'Non-streaming final without stream window; speed omitted' },
-  'reqLog.speedReason.missing_duration': { 'zh-CN': '缺少总耗时与流式耗时字段，无法计算生成速率', 'zh-TW': '缺少總耗時與串流耗時欄位，無法計算生成速率', en: 'Missing duration telemetry; unable to calculate speed' },
-  'reqLog.speedReason.missing_streaming_duration': { 'zh-CN': '缺少纯流式耗时且样本过小，不估算生成速率', 'zh-TW': '缺少純串流耗時且樣本過小，不估算生成速率', en: 'Missing streaming duration on small output; speed omitted' },
+  'reqLog.speedReason.non_streaming_final': { 'zh-CN': '非流式返回，无法计算吐字速度', 'zh-TW': '非串流回傳，無法計算吐字速度', en: 'Non-streaming final without stream window; speed omitted' },
+  'reqLog.speedReason.missing_duration': { 'zh-CN': '缺少耗时数据，无法计算生成速度', 'zh-TW': '缺少耗時資料，無法計算生成速度', en: 'Missing duration telemetry; unable to calculate speed' },
+  'reqLog.speedReason.missing_streaming_duration': { 'zh-CN': '缺少流式耗时且字数太少，暂不估算速度', 'zh-TW': '缺少串流耗時且字數太少，暫不估算速度', en: 'Missing streaming duration on small output; speed omitted' },
   'composer.speedTurns': { 'zh-CN': '{turns} 轮 {steps} 步 · {speed}', 'zh-TW': '{turns} 輪 {steps} 步 · {speed}', en: '{turns} turns {steps} steps · {speed}' },
   'composer.tokenCache': { 'zh-CN': '{tokens} · 缓存 {hit}', 'zh-TW': '{tokens} · 快取 {hit}', en: '{tokens} · Cache {hit}' },
   'composer.tokenCacheTitle': { 'zh-CN': '会话累计 {tokens} · 会话缓存命中率 {hit}（点击直达实时请求）', 'zh-TW': '會話累計 {tokens} · 會話快取命中率 {hit}（點擊直達即時請求）', en: 'Session total {tokens} · Session Cache Hit Rate {hit} (click for live requests)' },
@@ -22001,9 +22377,9 @@ const PANEL_I18N = {
   'composer.runtime.reason.queued': { 'zh-CN': '排队中', 'zh-TW': '排隊中', en: 'Queued' },
   'composer.runtime.reason.compacting': { 'zh-CN': '压缩上下文中', 'zh-TW': '壓縮上下文中', en: 'Compacting' },
   'composer.runtime.reason.slow_wait': { 'zh-CN': '等待较慢', 'zh-TW': '等待較慢', en: 'Waiting slowly' },
-  'composer.runtime.reason.compact_kv_recompute': { 'zh-CN': '跨模型压缩重算缓存', 'zh-TW': '跨模型壓縮重算快取', en: 'Cross-model compact KV recompute' },
+  'composer.runtime.reason.compact_kv_recompute': { 'zh-CN': '跨模型压缩后重新计算缓存', 'zh-TW': '跨模型壓縮後重新計算快取', en: 'Cross-model compact KV recompute' },
   'composer.runtime.reason.retrying': { 'zh-CN': '自动重试中', 'zh-TW': '自動重試中', en: 'Retrying' },
-  'composer.runtime.reason.reconnecting': { 'zh-CN': '连接抖动', 'zh-TW': '連線抖動', en: 'Reconnecting' },
+  'composer.runtime.reason.reconnecting': { 'zh-CN': '网络重连中', 'zh-TW': '網路重連中', en: 'Reconnecting' },
   'composer.runtime.reason.disconnected': { 'zh-CN': '连接断开', 'zh-TW': '連線中斷', en: 'Disconnected' },
   'composer.runtime.reason.offline': { 'zh-CN': '网络离线', 'zh-TW': '網路離線', en: 'Offline' },
   'composer.runtime.reason.request_error': { 'zh-CN': '请求异常', 'zh-TW': '請求異常', en: 'Request error' },
@@ -22051,30 +22427,30 @@ const PANEL_I18N = {
   'tokens.cache.zeroInputNote': { 'zh-CN': '当前来源总输入为 0，缓存读取占比不适用。', 'zh-TW': '目前來源總輸入為 0，快取讀取佔比不適用。', en: 'Total input is 0 for active source; cache ratio is N/A.' },
 
   // 生成体验面板多语标签
-  'session.speedSummary.titleNoBolt': { 'zh-CN': '生成体验与速度统计', 'zh-TW': '生成體驗與速度統計', en: 'Generation Speed & Experience' },
+  'session.speedSummary.titleNoBolt': { 'zh-CN': '生成速度与耗时', 'zh-TW': '生成速度與耗時', en: 'Generation Speed & Experience' },
   'session.speed.avgStreamRate': { 'zh-CN': '会话平均速率', 'zh-TW': '工作階段平均速率', en: 'Session Avg Speed' },
   'session.speed.avgTip': { 'zh-CN': '当前会话平均生成速度：{avgTps} tok/s{overallPart}（共 {count} 轮，累计 {totalTok} tokens / {totalDur}s）', 'zh-TW': '目前工作階段平均生成速度：{avgTps} tok/s{overallPart}（共 {count} 輪，累計 {totalTok} tokens / {totalDur}s）', en: 'Session average speed: {avgTps} tok/s{overallPart} ({count} turns, {totalTok} tokens / {totalDur}s)' },
   'session.speed.avgOverallPart': { 'zh-CN': '，整体含等待 {overallTps} tok/s', 'zh-TW': '，整體含等待 {overallTps} tok/s', en: ', overall {overallTps} tok/s' },
-  'session.speed.streamRate': { 'zh-CN': '本轮纯流式', 'zh-TW': '本輪純串流', en: 'Latest Stream Speed' },
+  'session.speed.streamRate': { 'zh-CN': '实时吐字速度', 'zh-TW': '即時吐字速度', en: 'Latest Stream Speed' },
   'session.speed.breakdown.sessionAvg': { 'zh-CN': '当前会话平均速度', 'zh-TW': '目前工作階段平均速度', en: 'Session Average Speed' },
   'session.speed.shortSampleBadge': { 'zh-CN': '短样本', 'zh-TW': '短樣本', en: 'Short sample' },
   'session.speed.shortWindowEst': { 'zh-CN': '短窗口估算 (参考)', 'zh-TW': '短視窗估算 (參考)', en: 'Short-Window Est. (Ref)' },
-  'session.speed.shortWindowNote': { 'zh-CN': '流式窗口过短（可能包含思考 Token 集中吐出），未作主速度高亮展示。', 'zh-TW': '流式視窗過短（可能含思考 Token 集中吐出），未作主速度高亮展示。', en: 'Short streaming window (may include buffered thinking tokens); omitted from headline speed.' },
+  'session.speed.shortWindowNote': { 'zh-CN': '本次流式输出时间很短（可能是缓存或思考内容集中返回），换算速度偏高仅供参考。', 'zh-TW': '本次串流輸出時間很短（可能是快取或思考內容集中回傳），換算速度偏高僅供參考。', en: 'Short streaming window (may include buffered thinking tokens); omitted from headline speed.' },
   'session.speed.details': { 'zh-CN': '拆解', 'zh-TW': '拆解', en: 'Details' },
   'session.speed.hideDetails': { 'zh-CN': '收起', 'zh-TW': '收起', en: 'Hide' },
   'session.speed.breakdown.eScore': { 'zh-CN': '综合效率评分', 'zh-TW': '綜合效率評分', en: 'Efficiency E' },
-  'session.speed.breakdown.ttft': { 'zh-CN': '首字延迟档位', 'zh-TW': '首字延遲檔位', en: 'TTFT Tier' },
-  'session.speed.breakdown.stream': { 'zh-CN': '纯流式速度档位', 'zh-TW': '純流式速度檔位', en: 'Stream Speed Tier' },
+  'session.speed.breakdown.ttft': { 'zh-CN': '首字等待评价', 'zh-TW': '首字等待評價', en: 'TTFT Tier' },
+  'session.speed.breakdown.stream': { 'zh-CN': '吐字速度评价', 'zh-TW': '吐字速度評價', en: 'Stream Speed Tier' },
   'session.speed.breakdown.overall': { 'zh-CN': '整体平均速率 (对照)', 'zh-TW': '整體平均速率 (對照)', en: 'Overall Avg (Ref)' },
-  'session.speed.breakdown.duration': { 'zh-CN': '总生成耗时档位', 'zh-TW': '總生成耗時檔位', en: 'Total Duration Tier' },
-  'session.speed.breakdown.stability': { 'zh-CN': '流式稳定性评估', 'zh-TW': '流式穩定性評估', en: 'Stream Stability' },
-  'session.speed.breakdown.basis': { 'zh-CN': '体量调节依据', 'zh-TW': '體量調節依據', en: 'Scale Basis' },
+  'session.speed.breakdown.duration': { 'zh-CN': '总耗时评价', 'zh-TW': '總耗時評價', en: 'Total Duration Tier' },
+  'session.speed.breakdown.stability': { 'zh-CN': '输出平顺度', 'zh-TW': '輸出平順度', en: 'Stream Stability' },
+  'session.speed.breakdown.basis': { 'zh-CN': '任务字数参考', 'zh-TW': '任務字數參考', en: 'Scale Basis' },
   'session.speed.stabilityOk': { 'zh-CN': '输出平稳 ({n} 块 · CV {cv})', 'zh-TW': '輸出平穩 ({n} 塊 · CV {cv})', en: 'Steady ({n} chunks · CV {cv})' },
   'session.speed.stabilityHighVar': { 'zh-CN': '波动较大 ({n} 块 · CV {cv})', 'zh-TW': '波動較大 ({n} 塊 · CV {cv})', en: 'High variance ({n} chunks · CV {cv})' },
-  'session.speed.stabilityUnverified': { 'zh-CN': '暂无法评估 (未采集到足够真实流式分块间隔)', 'zh-TW': '暫無法評估 (未採集到足夠真實流式分塊間隔)', en: 'Unable to evaluate (insufficient real chunk intervals)' },
-  'session.speed.scoreSkippedSparse': { 'zh-CN': '样本不足 · 跳过综合评分', 'zh-TW': '樣本不足 · 略過綜合評分', en: 'Insufficient sample · Skipped' },
-  'session.speed.scoreSkippedMissing': { 'zh-CN': '指标缺失 · 不补造评分', 'zh-TW': '指標缺失 · 不補造評分', en: 'Missing metrics · Skipped' },
-  'session.speed.mockTag': { 'zh-CN': '模拟验收', 'zh-TW': '模擬驗收', en: 'Mock Verification' },
+  'session.speed.stabilityUnverified': { 'zh-CN': '输出太短，暂无法判断平顺度', 'zh-TW': '輸出太短，暫無法判斷平順度', en: 'Unable to evaluate (insufficient real chunk intervals)' },
+  'session.speed.scoreSkippedSparse': { 'zh-CN': '字数太少 · 不计算评分', 'zh-TW': '字數太少 · 不計算評分', en: 'Insufficient sample · Skipped' },
+  'session.speed.scoreSkippedMissing': { 'zh-CN': '数据不全 · 不计算评分', 'zh-TW': '資料不全 · 不計算評分', en: 'Missing metrics · Skipped' },
+  'session.speed.mockTag': { 'zh-CN': '测试数据', 'zh-TW': '測試資料', en: 'Mock Verification' },
   'session.latestCall.unknownMappedModel': { 'zh-CN': '未知模型 (无映射 · 原始 {id})', 'zh-TW': '未知模型 (無對映 · 原始 {id})', en: 'Unknown Model (Unmapped · {id})' },
   'session.latestCall.rawIdNote': { 'zh-CN': '原始 ID: {id}', 'zh-TW': '原始 ID: {id}', en: 'Raw ID: {id}' },
 
@@ -22086,15 +22462,15 @@ const PANEL_I18N = {
   'session.latestCall.statusCanceled': { 'zh-CN': '已取消', 'zh-TW': '已取消', en: 'Canceled' },
   'session.latestCall.statusFailed': { 'zh-CN': '失败', 'zh-TW': '失敗', en: 'Failed' },
   'session.latestCall.statusUnknown': { 'zh-CN': '未知', 'zh-TW': '未知', en: 'Unknown' },
-  'session.latestCall.agentMain': { 'zh-CN': '主代理', 'zh-TW': '主代理', en: 'Main' },
-  'session.latestCall.agentSub': { 'zh-CN': '子代理', 'zh-TW': '子代理', en: 'Subagent' },
-  'session.latestCall.agentUnknown': { 'zh-CN': '未知归属 (缺可靠身份字段)', 'zh-TW': '未知歸屬 (缺可靠身分欄位)', en: 'Unattributed (missing agent field)' },
+  'session.latestCall.agentMain': { 'zh-CN': '主对话', 'zh-TW': '主對話', en: 'Main' },
+  'session.latestCall.agentSub': { 'zh-CN': '子智能体', 'zh-TW': '子智慧體', en: 'Subagent' },
+  'session.latestCall.agentUnknown': { 'zh-CN': '未标明来源', 'zh-TW': '未標明來源', en: 'Unattributed (missing agent field)' },
   'session.latestCall.missingParentStep': { 'zh-CN': '缺可靠父步骤字段', 'zh-TW': '缺可靠父步驟欄位', en: 'missing parent step field' },
   'session.latestCall.inlineTokens': { 'zh-CN': '入 {inp} · 出 {out}', 'zh-TW': '入 {inp} · 出 {out}', en: 'In {inp} · Out {out}' },
   'session.latestCall.inlineCache': { 'zh-CN': '缓存 {val}', 'zh-TW': '快取 {val}', en: 'Cache {val}' },
   'session.latestCall.fieldTime': { 'zh-CN': '调用时间', 'zh-TW': '呼叫時間', en: 'Call Time' },
-  'session.latestCall.fieldModelId': { 'zh-CN': '稳定模型标识', 'zh-TW': '穩定模型識別碼', en: 'Model ID' },
-  'session.latestCall.fieldModelLabel': { 'zh-CN': '展示名与档位', 'zh-TW': '顯示名稱與檔位', en: 'Display & Effort' },
+  'session.latestCall.fieldModelId': { 'zh-CN': '模型原始 ID', 'zh-TW': '模型原始 ID', en: 'Model ID' },
+  'session.latestCall.fieldModelLabel': { 'zh-CN': '模型名称与档位', 'zh-TW': '模型名稱與檔位', en: 'Display & Effort' },
   'session.latestCall.fieldInput': { 'zh-CN': '未缓存新输入', 'zh-TW': '未快取新輸入', en: 'Input Uncached' },
   'session.latestCall.fieldCacheRead': { 'zh-CN': '缓存读取', 'zh-TW': '快取讀取', en: 'Cache Read' },
   'session.latestCall.fieldTotalInput': { 'zh-CN': '总输入含缓存', 'zh-TW': '總輸入含快取', en: 'Total Input' },
@@ -22103,7 +22479,7 @@ const PANEL_I18N = {
   'session.latestCall.fieldTtft': { 'zh-CN': '首字延迟', 'zh-TW': '首字延遲', en: 'TTFT' },
   'session.latestCall.fieldDuration': { 'zh-CN': '总耗时', 'zh-TW': '總耗時', en: 'Duration' },
   'session.latestCall.fieldSpeed': { 'zh-CN': '输出速度', 'zh-TW': '輸出速度', en: 'Speed' },
-  'session.latestCall.fieldAgent': { 'zh-CN': '代理归属', 'zh-TW': '代理歸屬', en: 'Agent Attribution' },
+  'session.latestCall.fieldAgent': { 'zh-CN': '调用来源', 'zh-TW': '呼叫來源', en: 'Agent Attribution' },
   'session.latestCall.fieldStatus': { 'zh-CN': '调用状态', 'zh-TW': '呼叫狀態', en: 'Status' },
   'session.latestCall.unknownVal': { 'zh-CN': '未知', 'zh-TW': '未知', en: 'Unknown' },
   'session.latestCall.naVal': { 'zh-CN': '不适用', 'zh-TW': '不適用', en: 'N/A' },
@@ -22125,17 +22501,17 @@ const PANEL_I18N = {
   'session.timeline.event.inject': { 'zh-CN': '注入', 'zh-TW': '注入', en: 'Inject' },
   'session.timeline.event.model': { 'zh-CN': '切模型', 'zh-TW': '切模型', en: 'Model' },
   'session.timeline.event.mode': { 'zh-CN': '切模式', 'zh-TW': '切模式', en: 'Mode' },
-  'session.timeline.tabTurns': { 'zh-CN': '轮次与 Δ', 'zh-TW': '輪次與 Δ', en: 'Turns & Δ' },
+  'session.timeline.tabTurns': { 'zh-CN': '每轮变化', 'zh-TW': '每輪變化', en: 'Turns & Δ' },
   'session.timeline.tabTiming': { 'zh-CN': '阶段耗时', 'zh-TW': '階段耗時', en: 'Timing' },
   'session.timeline.tabFiles': { 'zh-CN': '文件活动', 'zh-TW': '檔案活動', en: 'Files' },
   'session.timeline.tabCommands': { 'zh-CN': '命令执行', 'zh-TW': '命令執行', en: 'Commands' },
-  'session.timeline.tabFleet': { 'zh-CN': 'Agent 家族', 'zh-TW': 'Agent 家族', en: 'Agents' },
-  'session.timeline.deltaModeAll': { 'zh-CN': '全量+Δ', 'zh-TW': '全量+Δ', en: 'Full+Δ' },
-  'session.timeline.deltaModeOnly': { 'zh-CN': '仅看增量 Δ', 'zh-TW': '僅看增量 Δ', en: 'Δ Only' },
+  'session.timeline.tabFleet': { 'zh-CN': '子智能体', 'zh-TW': '子智慧體', en: 'Agents' },
+  'session.timeline.deltaModeAll': { 'zh-CN': '总量与增减', 'zh-TW': '總量與增減', en: 'Full+Δ' },
+  'session.timeline.deltaModeOnly': { 'zh-CN': '只看增减', 'zh-TW': '只看增減', en: 'Δ Only' },
   'session.timeline.sortAria': { 'zh-CN': '时间线排序方式', 'zh-TW': '時間軸排序方式', en: 'Timeline sort order' },
   'session.timeline.sortNewest': { 'zh-CN': '最新', 'zh-TW': '最新', en: 'Newest' },
   'session.timeline.sortOldest': { 'zh-CN': '最早', 'zh-TW': '最早', en: 'Oldest' },
-  'session.timeline.sortDelta': { 'zh-CN': '按 Δ 最大', 'zh-TW': '依 Δ 最大', en: 'Max Δ' },
+  'session.timeline.sortDelta': { 'zh-CN': '按单次暴涨排序', 'zh-TW': '依單次暴漲排序', en: 'Max Δ' },
   'session.trend.title': { 'zh-CN': '上下文趋势', 'zh-TW': '上下文趨勢', en: 'Context Trend' },
   'session.trend.modeTotal': { 'zh-CN': '总量', 'zh-TW': '總量', en: 'Total' },
   'session.trend.modeDelta': { 'zh-CN': '增量 Δ', 'zh-TW': '增量 Δ', en: 'Delta Δ' },
@@ -22144,8 +22520,8 @@ const PANEL_I18N = {
   'session.trend.basisServer': { 'zh-CN': '服务端用量', 'zh-TW': '伺服器用量', en: 'Server Usage' },
   'session.trend.basisEstimate': { 'zh-CN': '本地估算', 'zh-TW': '本機估算', en: 'Local Estimate' },
   'session.trend.basisMixed': { 'zh-CN': '实测+估算', 'zh-TW': '實測+估算', en: 'Mixed Basis' },
-  'session.trend.empty': { 'zh-CN': '当前会话暂无上下文趋势点，触发对话后自动生成.', 'zh-TW': '目前工作階段尚無上下文趨勢點，觸發對話後自動產生.', en: 'No context trend points recorded for this session yet.' },
-  'session.trend.inspectHint': { 'zh-CN': '悬停或点击柱条核对当步上下文读数与下方请求明细.', 'zh-TW': '懸停或點擊長條核對當步上下文讀數與下方請求明細.', en: 'Hover or click a bar to inspect step tokens and sync with details below.' },
+  'session.trend.empty': { 'zh-CN': '当前对话还没有上下文趋势记录，发消息后会自动生成。', 'zh-TW': '目前對話尚無上下文趨勢紀錄，發送訊息後會自動產生。', en: 'No context trend points recorded for this session yet.' },
+  'session.trend.inspectHint': { 'zh-CN': '鼠标悬停或点击柱条，查看这一步的上下文明细。', 'zh-TW': '滑鼠懸停或點擊長條，檢視這一步的上下文明細。', en: 'Hover or click a bar to inspect step tokens and sync with details below.' },
   'session.trend.inspectFmt': { 'zh-CN': '{label} · 上下文 {total} ({delta}) · 新输入 {inp} + 缓存 {cap}{model}', 'zh-TW': '{label} · 上下文 {total} ({delta}) · 新輸入 {inp} + 快取 {cap}{model}', en: '{label} · Context {total} ({delta}) · In {inp} + Cache {cap}{model}' },
   'session.trend.truncatedNote': { 'zh-CN': '仅展示最近 {shown}/{total} 步', 'zh-TW': '僅顯示最近 {shown}/{total} 步', en: 'Latest {shown}/{total}' },
   'session.trend.svgAria': { 'zh-CN': '上下文总量与增量趋势图', 'zh-TW': '上下文總量與增量趨勢圖', en: 'Context window total and delta trend chart' },
@@ -22171,10 +22547,10 @@ const PANEL_I18N = {
   'session.timeline.filterSlow': { 'zh-CN': '慢命令(≥5s)', 'zh-TW': '慢命令(≥5s)', en: 'Slow(≥5s)' },
   'session.timeline.filterBg': { 'zh-CN': '后台', 'zh-TW': '背景', en: 'Background' },
   'session.timeline.cmdSearchPh': { 'zh-CN': '按程序或命令关键字筛选…', 'zh-TW': '依程式或命令關鍵字篩選…', en: 'Filter by program or command…' },
-  'session.timeline.fleetSummary': { 'zh-CN': '主会话独占 {main} tok · 家族总计 {fleet} tok（已去重校验，绝不重复计算）', 'zh-TW': '主工作階段獨佔 {main} tok · 家族總計 {fleet} tok（已去重校驗，絕不重複計算）', en: 'Main only {main} tok · Fleet total {fleet} tok (deduplicated)' },
+  'session.timeline.fleetSummary': { 'zh-CN': '主对话 {main} tok · 含子任务总计 {fleet} tok（已去重）', 'zh-TW': '主對話 {main} tok · 含子任務總計 {fleet} tok（已去重）', en: 'Main only {main} tok · Fleet total {fleet} tok (deduplicated)' },
   'session.timeline.fleetMain': { 'zh-CN': '主会话自身', 'zh-TW': '主工作階段自身', en: 'Primary Session' },
   'session.timeline.fleetCollabTitle': { 'zh-CN': '主子协作时间线 ({n})', 'zh-TW': '主子協作時間線 ({n})', en: 'Agent Collaboration Timeline ({n})' },
-  'session.timeline.fleetTasksTitle': { 'zh-CN': '任务与调度记录 ({n} · 宿主暂未提供任务依赖 DAG)', 'zh-TW': '任務與排程紀錄 ({n} · 宿主暫未提供任務依賴 DAG)', en: 'Tasks & Schedules ({n} · Host omits dependency DAG)' },
+  'session.timeline.fleetTasksTitle': { 'zh-CN': '任务与定时记录 ({n})', 'zh-TW': '任務與排程紀錄 ({n})', en: 'Tasks & Schedules ({n} · Host omits dependency DAG)' },
   'session.timeline.fleetTasksEmpty': { 'zh-CN': '当前会话暂无显式任务或调度工具记录。', 'zh-TW': '目前工作階段尚無顯式任務或排程工具紀錄。', en: 'No explicit task or schedule tool calls recorded.' },
   'session.timeline.fleetUnlinked': { 'zh-CN': '存在 {n} 次父级步骤不明确的子代理调用（已独立归类，未混入主会话或已归因列表）。', 'zh-TW': '存在 {n} 次父步驟不明確的子代理呼叫（已獨立歸類，未混入主工作階段或已歸因清單）。', en: '{n} unlinked subagent call(s) preserved separately without guessing parent.' },
   'session.timeline.modelBreakdownTitle': { 'zh-CN': '按实际执行模型汇总（已去重校验，与请求明细一致）', 'zh-TW': '依實際執行模型彙總（已去重校驗，與請求明細一致）', en: 'By Model (Deduplicated, Matches Call Log)' },
@@ -22203,7 +22579,7 @@ const PANEL_I18N = {
   'tokens.cum.daysMeta': { 'zh-CN': '{start} – {end} · {total} 天', 'zh-TW': '{start} – {end} · {total} 天', en: '{start} – {end} · {total}d' },
   'tokens.cum.activeMeta': { 'zh-CN': '活跃 {active} 天 · 0 用量 {zero} 天', 'zh-TW': '活躍 {active} 天 · 0 用量 {zero} 天', en: '{active} active · {zero} zero' },
   'tokens.cum.recordDaysShort': { 'zh-CN': '记录 {total} 天', 'zh-TW': '紀錄 {total} 天', en: 'Recorded {total}d' },
-  'tokens.cum.rulerLabel': { 'zh-CN': '跨账号量级尺', 'zh-TW': '跨帳號量級尺', en: 'Magnitude' },
+  'tokens.cum.rulerLabel': { 'zh-CN': '用量规模刻度', 'zh-TW': '用量規模刻度', en: 'Magnitude' },
   'tokens.cum.belowMin': { 'zh-CN': '<10M ({val})', 'zh-TW': '<10M ({val})', en: '<10M ({val})' },
   'tokens.cum.aboveMax': { 'zh-CN': '>100B ({val})', 'zh-TW': '>100B ({val})', en: '>100B ({val})' },
   'tokens.cum.zeroVal': { 'zh-CN': '0 用量', 'zh-TW': '0 用量', en: '0 Tokens' },
@@ -22227,76 +22603,76 @@ const PANEL_I18N = {
   'tokens.update.auto': { 'zh-CN': '启动时自动检查更新但不自动安装', 'zh-TW': '啟動時自動檢查更新但不自動安裝', en: 'Check for updates on startup manually' },
   'tokens.update.allowBeta': { 'zh-CN': '接收 Beta 通道预发布版本推送', 'zh-TW': '接收 Beta 通道預發布版本推送', en: 'Receive Beta pre-release updates' },
   'header.versionBtn.title': { 'zh-CN': '点击跳转到版本更新与关于设置', 'zh-TW': '點擊跳轉到版本更新與關於設定', en: 'Click to open version updates & about settings' },
-  'settings.appearance.title': { 'zh-CN': '🎨 外观、停靠位置与顶栏偏好', 'zh-TW': '🎨 外觀、停靠位置與頂欄偏好', en: '🎨 Appearance, Dock & Topbar Preferences' },
+  'settings.appearance.title': { 'zh-CN': '🎨 外观、打开位置与顶栏显示', 'zh-TW': '🎨 外觀、開啟位置與頂欄顯示', en: '🎨 Appearance, Dock & Topbar Preferences' },
   'settings.quickMenu.label': { 'zh-CN': '上下文快捷菜单样式', 'zh-TW': '上下文捷徑選單樣式', en: 'Context Quick Menu Style' },
   'settings.quickMenu.aria': { 'zh-CN': '上下文快捷菜单样式', 'zh-TW': '上下文捷徑選單樣式', en: 'Context quick menu style' },
   'settings.quickMenu.floating': { 'zh-CN': '悬浮圆环', 'zh-TW': '懸浮圓環', en: 'Floating Orb' },
-  'settings.quickMenu.floatingDesc': { 'zh-CN': '窗口内可拖拽上下文悬浮球，点击按外向内虚化汇聚展开 360° 六瓣径向菜单.', 'zh-TW': '視窗內可拖曳上下文懸浮球，點擊由外向內對焦匯聚展開 360° 六瓣徑向選單.', en: 'Draggable context orb with 360° six-petal inward blur-converging radial menu.' },
+  'settings.quickMenu.floatingDesc': { 'zh-CN': '窗口内可自由拖动的悬浮球，点击展开环形快捷菜单。', 'zh-TW': '視窗內可自由拖曳的懸浮球，點擊展開環形捷徑選單。', en: 'Draggable context orb with 360° six-petal inward blur-converging radial menu.' },
   'settings.quickMenu.topbar': { 'zh-CN': '顶栏贴边', 'zh-TW': '頂欄貼邊', en: 'Topbar Fan' },
-  'settings.quickMenu.topbarDesc': { 'zh-CN': '挂载在顶栏上下文圆环，点击向下展开 180° 径向扇形入口.', 'zh-TW': '掛載於頂欄上下文圓環，點擊向下展開 180° 徑向扇形入口.', en: 'Anchored to the topbar context ring, expanding a downward 180° radial fan.' },
+  'settings.quickMenu.topbarDesc': { 'zh-CN': '点击顶栏圆环时，向下展开半圆快捷菜单。', 'zh-TW': '點擊頂欄圓環時，向下展開半圓捷徑選單。', en: 'Anchored to the topbar context ring, expanding a downward 180° radial fan.' },
   'settings.quickMenu.bottombar': { 'zh-CN': '底栏贴边', 'zh-TW': '底欄貼邊', en: 'Bottom Fan' },
-  'settings.quickMenu.bottombarDesc': { 'zh-CN': '挂载在输入框下方状态条，点击向上展开 180° 径向扇形入口.', 'zh-TW': '掛載於輸入框下方狀態列，點擊向上展開 180° 徑向扇形入口.', en: 'Anchored to the composer status bar, expanding an upward 180° radial fan.' },
+  'settings.quickMenu.bottombarDesc': { 'zh-CN': '点击输入框下方的状态条时，向上展开半圆快捷菜单。', 'zh-TW': '點擊輸入框下方的狀態列時，向上展開半圓捷徑選單。', en: 'Anchored to the composer status bar, expanding an upward 180° radial fan.' },
   'settings.quickMenu.classic': { 'zh-CN': '经典列表', 'zh-TW': '經典清單', en: 'Classic List' },
-  'settings.quickMenu.classicDesc': { 'zh-CN': '保留经典竖排切换列表与原位直开体验.', 'zh-TW': '保留經典直排切換清單與原位直開體驗.', en: 'Keeps the classic vertical switcher menu and direct click behavior.' },
-  'settings.quickMenu.hideOrb': { 'zh-CN': '隐藏悬浮圆球', 'zh-TW': '隱藏懸浮圓球', en: 'Hide Floating Orb' },
-  'settings.quickMenu.hideOrbDesc': { 'zh-CN': '隐藏窗口内的上下文悬浮圆球；也可右键悬浮球快捷隐藏，随时从顶栏菜单或此处恢复.', 'zh-TW': '隱藏視窗內的上下文懸浮圓球；亦可右鍵懸浮球快速隱藏，隨時從頂欄選單或此處恢復.', en: 'Hide the floating context orb; you can also right-click the orb to hide it and restore it anytime from the topbar menu or here.' },
+  'settings.quickMenu.classicDesc': { 'zh-CN': '使用传统的竖排下拉菜单，点击图标直接打开对应面板。', 'zh-TW': '使用傳統的直排下拉選單，點擊圖示直接開啟對應面板。', en: 'Keeps the classic vertical switcher menu and direct click behavior.' },
+  'settings.quickMenu.hideOrb': { 'zh-CN': '隐藏悬浮球', 'zh-TW': '隱藏懸浮球', en: 'Hide Floating Orb' },
+  'settings.quickMenu.hideOrbDesc': { 'zh-CN': '隐藏窗口里的悬浮球（也可以直接右键悬浮球隐藏），随时能从顶栏菜单或这里恢复。', 'zh-TW': '隱藏視窗內的懸浮球（也可以直接右鍵懸浮球隱藏），隨時能從頂欄選單或此處恢復。', en: 'Hide the floating context orb; you can also right-click the orb to hide it and restore it anytime from the topbar menu or here.' },
   'settings.groups.openMode': { 'zh-CN': '看板打开方式', 'zh-TW': '看板開啟方式', en: 'How the dashboard opens' },
-  'settings.groups.radial': { 'zh-CN': '径向快捷菜单 · 可多选共存', 'zh-TW': '徑向捷徑選單 · 可多選共存', en: 'Radial quick menu · combine freely' },
+  'settings.groups.radial': { 'zh-CN': '环形快捷菜单 · 可多选', 'zh-TW': '環形捷徑選單 · 可多選', en: 'Radial quick menu · combine freely' },
   'settings.groups.display': { 'zh-CN': '页面常驻显示', 'zh-TW': '頁面常駐顯示', en: 'Always-on page display' },
   'settings.groups.theme': { 'zh-CN': '主题与外观定制', 'zh-TW': '主題與外觀自訂', en: 'Theme and appearance' },
   'settings.quickActions.title': { 'zh-CN': '当前会话快捷操作条', 'zh-TW': '目前會話快捷操作列', en: 'Current session shortcut bar' },
-  'settings.quickActions.desc': { 'zh-CN': '一行完成打开、复制与跳转，同一入口不再重复.', 'zh-TW': '一列完成開啟、複製與跳轉，同一入口不再重複.', en: 'Open, copy and jump in one compact row with no duplicate entry.' },
-  'settings.radial.orb.title': { 'zh-CN': '悬浮圆环', 'zh-TW': '懸浮圓環', en: 'Floating orb' },
-  'settings.radial.orb.desc': { 'zh-CN': '窗口顶层可拖拽悬浮球，点击展开 360° 六瓣花环.', 'zh-TW': '視窗頂層可拖曳懸浮球，點擊展開 360° 六瓣花環.', en: 'Draggable orb on the top layer; click to open the 360° six-petal ring.' },
-  'settings.radial.topbar.title': { 'zh-CN': '顶栏径向展开', 'zh-TW': '頂欄徑向展開', en: 'Topbar radial fan' },
-  'settings.radial.topbar.desc': { 'zh-CN': '点击顶栏上下文圆环原地收缩为正圆并向下展开 180° 扇形.', 'zh-TW': '點擊頂欄上下文圓環原地收縮為正圓並向下展開 180° 扇形.', en: 'Click the topbar context ring to collapse in place and fan out 180° downward.' },
-  'settings.radial.bottombar.title': { 'zh-CN': '底栏径向展开', 'zh-TW': '底欄徑向展開', en: 'Bottom radial fan' },
-  'settings.radial.bottombar.desc': { 'zh-CN': '点击输入框下方上下文入口原地收缩为正圆并向上展开 180° 扇形.', 'zh-TW': '點擊輸入框下方上下文入口原地收縮為正圓並向上展開 180° 扇形.', en: 'Click the context entry under the composer to collapse in place and fan out 180° upward.' },
+  'settings.quickActions.desc': { 'zh-CN': '快速在右侧栏、独立页面或外部浏览器打开看板，或复制当前会话看板链接。', 'zh-TW': '快速在右側欄、獨立頁面或外部瀏覽器開啟看板，或複製目前對話看板連結。', en: 'Open, copy and jump in one compact row with no duplicate entry.' },
+  'settings.radial.orb.title': { 'zh-CN': '悬浮球菜单', 'zh-TW': '懸浮球選單', en: 'Floating orb' },
+  'settings.radial.orb.desc': { 'zh-CN': '窗口内可拖动的悬浮球，点击展开环形快捷菜单。', 'zh-TW': '視窗內可拖曳的懸浮球，點擊展開環形捷徑選單。', en: 'Draggable orb on the top layer; click to open the 360° six-petal ring.' },
+  'settings.radial.topbar.title': { 'zh-CN': '顶栏扇形菜单', 'zh-TW': '頂欄扇形選單', en: 'Topbar radial fan' },
+  'settings.radial.topbar.desc': { 'zh-CN': '点击顶栏上下文圆环，向下展开半圆快捷菜单。', 'zh-TW': '點擊頂欄上下文圓環，向下展開半圓捷徑選單。', en: 'Click the topbar context ring to collapse in place and fan out 180° downward.' },
+  'settings.radial.bottombar.title': { 'zh-CN': '底栏扇形菜单', 'zh-TW': '底欄扇形選單', en: 'Bottom radial fan' },
+  'settings.radial.bottombar.desc': { 'zh-CN': '点击输入框下方的上下文状态，向上展开半圆快捷菜单。', 'zh-TW': '點擊輸入框下方的上下文狀態，向上展開半圓捷徑選單。', en: 'Click the context entry under the composer to collapse in place and fan out 180° upward.' },
   'settings.topbarMode.label': { 'zh-CN': '顶栏状态条', 'zh-TW': '頂欄狀態列', en: 'Topbar status bar' },
   'settings.topbarMode.full': { 'zh-CN': '完整显示', 'zh-TW': '完整顯示', en: 'Full' },
-  'settings.topbarMode.fullDesc': { 'zh-CN': '会话顶栏完整显示上下文、额度、速度与 Token 状态入口.', 'zh-TW': '會話頂欄完整顯示上下文、額度、速度與 Token 狀態入口.', en: 'Full metrics entries displayed in conversation topbar.' },
+  'settings.topbarMode.fullDesc': { 'zh-CN': '在顶栏完整显示额度、上下文、速度和累计 Token 入口。', 'zh-TW': '在頂欄完整顯示額度、上下文、速度與累計 Token 入口。', en: 'Full metrics entries displayed in conversation topbar.' },
   'settings.topbarMode.compact': { 'zh-CN': '精简圆环', 'zh-TW': '精簡圓環', en: 'Compact Ring' },
-  'settings.topbarMode.compactDesc': { 'zh-CN': '会话顶栏仅显示精简圆环入口，节省空间.', 'zh-TW': '會話頂欄僅顯示精簡圓環入口，節省空間.', en: 'Compact ring entry displayed in conversation topbar.' },
+  'settings.topbarMode.compactDesc': { 'zh-CN': '顶栏只保留精简圆环图标，更省地方。', 'zh-TW': '頂欄只保留精簡圓環圖示，更省空間。', en: 'Compact ring entry displayed in conversation topbar.' },
   'settings.topbarMode.hidden': { 'zh-CN': '隐藏', 'zh-TW': '隱藏', en: 'Hidden' },
-  'settings.topbarMode.hiddenDesc': { 'zh-CN': '顶栏不渲染常态入口，可通过悬浮球或底栏打开面板.', 'zh-TW': '頂欄不渲染常態入口，可透過懸浮球或底欄開啟面板.', en: 'Topbar entry hidden; open panels via floating orb or bottom bar.' },
+  'settings.topbarMode.hiddenDesc': { 'zh-CN': '不在顶栏显示图标，仍可通过悬浮球或输入框底部状态栏打开面板。', 'zh-TW': '不在頂欄顯示圖示，仍可透過懸浮球或輸入框底部狀態列開啟面板。', en: 'Topbar entry hidden; open panels via floating orb or bottom bar.' },
   'settings.panelDockMode.label': { 'zh-CN': '面板显示位置', 'zh-TW': '面板顯示位置', en: 'Panel Display Position' },
   'settings.panelDockMode.popover': { 'zh-CN': '顶栏浮层', 'zh-TW': '頂欄浮層', en: 'Topbar Popover' },
-  'settings.panelDockMode.popoverDesc': { 'zh-CN': '点击顶栏或悬浮球时以浮动弹窗展开详情面板.', 'zh-TW': '點擊頂欄或懸浮球時以浮動彈窗展開詳情面板.', en: 'Open details panel as floating popover window.' },
+  'settings.panelDockMode.popoverDesc': { 'zh-CN': '点击图标时以小弹窗展开面板。', 'zh-TW': '點擊圖示時以小彈窗展開面板。', en: 'Open details panel as floating popover window.' },
   'settings.panelDockMode.aux': { 'zh-CN': '右侧辅助栏', 'zh-TW': '右側輔助欄', en: 'Right Aux Panel' },
-  'settings.panelDockMode.auxDesc': { 'zh-CN': '固定停靠在右侧辅助栏，与主编辑区并排并实时跟随.', 'zh-TW': '固定停靠在右側輔助欄，與主編輯區並排並即時跟隨.', en: 'Docked in right auxiliary panel alongside editor view.' },
+  'settings.panelDockMode.auxDesc': { 'zh-CN': '固定停靠在窗口右侧分栏，边聊天边看实时数据。', 'zh-TW': '固定停靠在視窗右側分欄，邊聊天邊看即時資料。', en: 'Docked in right auxiliary panel alongside editor view.' },
   'settings.panelDockMode.page': { 'zh-CN': '独立页面', 'zh-TW': '獨立頁面', en: 'Standalone Page' },
-  'settings.panelDockMode.pageDesc': { 'zh-CN': '以独立全宽页面展开详情面板，可一键返回聊天.', 'zh-TW': '以獨立全寬頁面展開詳情面板，可一鍵返回聊天.', en: 'Full-page standalone view, return to chat anytime.' },
+  'settings.panelDockMode.pageDesc': { 'zh-CN': '铺满主区域展示完整大屏看板，随时一键返回聊天。', 'zh-TW': '鋪滿主區域顯示完整大螢幕看板，隨時一鍵返回聊天。', en: 'Full-page standalone view, return to chat anytime.' },
   'settings.autoHideTopbarDocked.label': { 'zh-CN': '侧栏或独立页展开时收起顶栏', 'zh-TW': '側欄或獨立頁展開時收起頂欄', en: 'Hide topbar while the side panel or page is open' },
-  'settings.autoHideTopbarDocked.desc': { 'zh-CN': '面板停靠在右侧栏或独立页时自动藏起顶栏入口，收起面板后恢复.', 'zh-TW': '面板停靠在右側欄或獨立頁時自動藏起頂欄入口，收起面板後恢復.', en: 'The topbar entry hides itself while the docked panel is open and returns once it closes.' },
+  'settings.autoHideTopbarDocked.desc': { 'zh-CN': '当面板在右侧栏或独立页打开时自动收起顶栏图标，关闭面板后自动恢复。', 'zh-TW': '當面板在右側欄或獨立頁開啟時自動收合頂欄圖示，關閉面板後自動恢復。', en: 'The topbar entry hides itself while the docked panel is open and returns once it closes.' },
   'settings.dock.label': { 'zh-CN': '面板与顶栏停靠位置', 'zh-TW': '面板與頂欄停靠位置', en: 'Panel & Topbar Dock Position' },
   'settings.dock.flow': { 'zh-CN': '常态', 'zh-TW': '常態', en: 'Standard' },
-  'settings.dock.flowDesc': { 'zh-CN': '会话工具栏内完整显示上下文、额度、速度与 Token 状态入口.', 'zh-TW': '會話工具列內完整顯示上下文、額度、速度與 Token 狀態入口.', en: 'Full metrics entries displayed in conversation toolbar.' },
+  'settings.dock.flowDesc': { 'zh-CN': '会话工具栏内完整显示上下文、额度、速度与 Token 状态入口。', 'zh-TW': '會話工具列內完整顯示上下文、額度、速度與 Token 狀態入口。', en: 'Full metrics entries displayed in conversation toolbar.' },
   'settings.dock.compact': { 'zh-CN': '缩略', 'zh-TW': '縮略', en: 'Compact' },
-  'settings.dock.compactDesc': { 'zh-CN': '会话工具栏精简为额度圆环、上下文圆环与更多入口，靠在 ⋮ 左侧.', 'zh-TW': '會話工具列精簡為額度圓環、上下文圓環與更多入口，靠在 ⋮ 左側.', en: 'Three compact icons in conversation toolbar, left of ⋮.' },
+  'settings.dock.compactDesc': { 'zh-CN': '会话工具栏精简为额度圆环、上下文圆环与更多入口，靠在 ⋮ 左侧。', 'zh-TW': '會話工具列精簡為額度圓環、上下文圓環與更多入口，靠在 ⋮ 左側。', en: 'Three compact icons in conversation toolbar, left of ⋮.' },
   'settings.dock.aux': { 'zh-CN': '右侧辅助面板', 'zh-TW': '右側輔助面板', en: 'Aux Sidebar' },
-  'settings.dock.auxDesc': { 'zh-CN': '在右侧辅助分栏中显示当前会话详情；未展开时平滑停靠工具栏.', 'zh-TW': '在右側輔助分欄中顯示當前會話詳情；未展開時平滑停靠工具列.', en: 'Display session details in auxiliary sidebar; dock in toolbar if collapsed.' },
+  'settings.dock.auxDesc': { 'zh-CN': '在右侧辅助分栏中显示当前会话详情；未展开时平滑停靠工具栏。', 'zh-TW': '在右側輔助分欄中顯示當前會話詳情；未展開時平滑停靠工具列。', en: 'Display session details in auxiliary sidebar; dock in toolbar if collapsed.' },
   'settings.dock.page': { 'zh-CN': '独立页面', 'zh-TW': '獨立頁面', en: 'Standalone' },
-  'settings.dock.pageDesc': { 'zh-CN': '完整整页独立监控看板，支持在编辑区或外部浏览器中打开.', 'zh-TW': '完整整頁獨立監控看板，支援在編輯區或外部瀏覽器中開啟.', en: 'Full-page standalone dashboard, openable in editor or browser.' },
+  'settings.dock.pageDesc': { 'zh-CN': '完整整页独立监控看板，支持在编辑区或外部浏览器中打开。', 'zh-TW': '完整整頁獨立監控看板，支援在編輯區或外部瀏覽器中開啟。', en: 'Full-page standalone dashboard, openable in editor or browser.' },
   'settings.dock.exitPage': { 'zh-CN': '返回聊天', 'zh-TW': '返回聊天', en: 'Back to Chat' },
   'settings.dock.exitPageTitle': { 'zh-CN': '退出独立页面，返回常规聊天', 'zh-TW': '結束獨立頁面，返回常規聊天', en: 'Exit standalone page, return to chat' },
   'settings.dock.hideTopbar': { 'zh-CN': '隐藏顶栏主入口', 'zh-TW': '隱藏頂欄主入口', en: 'Hide Topbar Units' },
-  'settings.dock.hideTopbarDesc': { 'zh-CN': '隐藏顶栏主入口并保留轻量唤醒按钮，底部状态条保持显示.', 'zh-TW': '隱藏頂欄主入口並保留輕量喚醒按鈕，底部狀態列維持顯示.', en: 'Hide topbar entries, keeping wake button only while composer bar stays visible.' },
+  'settings.dock.hideTopbarDesc': { 'zh-CN': '隐藏顶栏主入口并保留轻量唤醒按钮，底部状态条保持显示。', 'zh-TW': '隱藏頂欄主入口並保留輕量喚醒按鈕，底部狀態列維持顯示。', en: 'Hide topbar entries, keeping wake button only while composer bar stays visible.' },
   'settings.dock.openInBrowser': { 'zh-CN': '在浏览器打开', 'zh-TW': '在瀏覽器開啟', en: 'Open in Browser' },
   'settings.dock.openRightAria': { 'zh-CN': '在右侧打开当前会话', 'zh-TW': '在右側開啟目前工作階段', en: 'Open current session on right' },
   'settings.dock.openRightTitle': { 'zh-CN': '在右侧辅助栏打开当前会话并复制链接', 'zh-TW': '在右側輔助欄開啟目前工作階段並複製連結', en: 'Open current session in right sidebar and copy link' },
   'settings.dock.openRightBtn': { 'zh-CN': '在右侧打开', 'zh-TW': '在右側開啟', en: 'Open on Right' },
   'settings.dock.openExternalBtn': { 'zh-CN': '外部浏览器', 'zh-TW': '外部瀏覽器', en: 'External' },
-  'settings.dock.pageHint': { 'zh-CN': '独立页面已开启，可使用顶部“返回聊天”切回常驻工具栏.', 'zh-TW': '獨立頁面已開啟，可使用頂部「返回聊天」切回常駐工具列.', en: 'Standalone view active; use top "Back to Chat" to return.' },
-  'settings.turnFooter.label': { 'zh-CN': '每轮回复尾部统计', 'zh-TW': '每輪回覆尾部統計', en: 'Per-turn footer stats' },
-  'settings.turnFooter.desc': { 'zh-CN': '在助手回复操作栏末尾显示本轮模型、用量与耗时微标.', 'zh-TW': '在助手回覆操作列末尾顯示本輪模型、用量與耗時微標.', en: 'Show this turn model, usage and duration chip at the end of the assistant action bar.' },
+  'settings.dock.pageHint': { 'zh-CN': '独立页面已开启，可使用顶部“返回聊天”切回常驻工具栏。', 'zh-TW': '獨立頁面已開啟，可使用頂部「返回聊天」切回常駐工具列。', en: 'Standalone view active; use top "Back to Chat" to return.' },
+  'settings.turnFooter.label': { 'zh-CN': '回复底部显示本轮统计', 'zh-TW': '回覆底部顯示本輪統計', en: 'Per-turn footer stats' },
+  'settings.turnFooter.desc': { 'zh-CN': '在每条 AI 回复下方显示本轮使用的模型、Token 用量和耗时。', 'zh-TW': '在每則 AI 回覆下方顯示本輪使用的模型、Token 用量與耗時。', en: 'Show this turn model, usage and duration chip at the end of the assistant action bar.' },
   'settings.composerQuota.label': { 'zh-CN': '输入框下方状态条', 'zh-TW': '輸入框下方狀態列', en: 'Status bar under the composer' },
-  'settings.composerQuota.desc': { 'zh-CN': '在聊天输入框下方显示速度、Token、上下文与额度摘要.', 'zh-TW': '在聊天輸入框下方顯示速度、Token、上下文與額度摘要.', en: 'Show speed, tokens, context and quota summary below the chat composer.' },
+  'settings.composerQuota.desc': { 'zh-CN': '在聊天输入框下方常驻显示速度、Token、上下文和剩余额度。', 'zh-TW': '在聊天輸入框下方常駐顯示速度、Token、上下文與剩餘額度。', en: 'Show speed, tokens, context and quota summary below the chat composer.' },
   'settings.nextPrompt.label': { 'zh-CN': '下一句预测建议', 'zh-TW': '下一句預測建議', en: 'Next prompt prediction' },
-  'settings.nextPrompt.desc': { 'zh-CN': '默认关闭. 开启后每轮结束会调用当前账号模型并产生额外用量，按 Tab 填入草稿.', 'zh-TW': '預設關閉. 開啟後每輪結束會呼叫目前帳號模型並產生額外用量，按 Tab 填入草稿.', en: 'Off by default. Uses your current account model quota after each completed turn; press Tab to insert draft.' },
+  'settings.nextPrompt.desc': { 'zh-CN': '默认关闭。开启后每轮回复结束会自动猜你想问的下一句（会额外消耗一点当前账号额度），按 Tab 键填入。', 'zh-TW': '預設關閉。開啟後每輪回覆結束會自動預測你想問的下一句（會額外消耗一點目前帳號額度），按 Tab 鍵填入。', en: 'Off by default. Uses your current account model quota after each completed turn; press Tab to insert draft.' },
   'nextPrompt.tabFill': { 'zh-CN': 'Tab 填入', 'zh-TW': 'Tab 填入', en: 'Tab fill' },
   'composer.quotaAria': { 'zh-CN': '当前模型池额度与消耗节奏摘要', 'zh-TW': '目前模型池額度與消耗節奏摘要', en: 'Current pool quota & consumption pace summary' },
-  'settings.dock.fallbackAux': { 'zh-CN': '右侧辅助栏当前未展开. 点击此处可立即展开并挂载.', 'zh-TW': '右側輔助欄目前未展開. 點擊此處可立即展開並掛載.', en: 'Auxiliary sidebar is currently collapsed. Click here to expand and mount.' },
-  'settings.dock.fallbackPage': { 'zh-CN': '已在本地启动独立页面服务. 点击右侧按钮可在浏览器中打开.', 'zh-TW': '已在本地啟動獨立頁面服務. 點擊右側按鈕可在瀏覽器中開啟.', en: 'Standalone service active. Click button to open in browser.' },
+  'settings.dock.fallbackAux': { 'zh-CN': '右侧辅助栏当前未展开. 点击此处可立即展开并挂载。', 'zh-TW': '右側輔助欄目前未展開. 點擊此處可立即展開並掛載。', en: 'Auxiliary sidebar is currently collapsed. Click here to expand and mount.' },
+  'settings.dock.fallbackPage': { 'zh-CN': '已在本地启动独立页面服务. 点击右侧按钮可在浏览器中打开。', 'zh-TW': '已在本地啟動獨立頁面服務. 點擊右側按鈕可在瀏覽器中開啟。', en: 'Standalone service active. Click button to open in browser.' },
   'settings.dock.auxBack': { 'zh-CN': '返回顶栏', 'zh-TW': '返回頂欄', en: 'Back to Topbar' },
   'settings.dock.auxBackTitle': { 'zh-CN': '退出右侧停靠，返回顶部工具栏', 'zh-TW': '結束右側停靠，返回頂部工具列', en: 'Undock right sidebar and return to top toolbar' },
   'settings.dock.auxTabPlugin': { 'zh-CN': '插件', 'zh-TW': '外掛', en: 'Plugin' },
@@ -22305,7 +22681,7 @@ const PANEL_I18N = {
   'settings.dock.auxRestore': { 'zh-CN': '展开', 'zh-TW': '展開', en: 'Restore' },
   'settings.dock.auxResizeAria': { 'zh-CN': '拖拽调整右侧辅助面板宽度', 'zh-TW': '拖曳調整右側輔助面板寬度', en: 'Drag to resize right auxiliary panel width' },
   'settings.dock.auxResizeTitle': { 'zh-CN': '左右拖拽调整宽度', 'zh-TW': '左右拖曳調整寬度', en: 'Drag left or right to resize' },
-  'settings.dock.auxBrowserHint': { 'zh-CN': '已切至宿主浏览器，保留右侧网页状态', 'zh-TW': '已切至宿主瀏覽器，保留右側網頁狀態', en: 'Showing host browser with page state preserved' },
+  'settings.dock.auxBrowserHint': { 'zh-CN': '已切换到客户端内置浏览器，原网页内容已保留', 'zh-TW': '已切換至用戶端內建瀏覽器，原網頁內容已保留', en: 'Showing host browser with page state preserved' },
   'settings.dock.auxCopyUrl': { 'zh-CN': '复制链接', 'zh-TW': '複製連結', en: 'Copy URL' },
   'settings.dock.auxExternal': { 'zh-CN': '外部浏览器', 'zh-TW': '外部瀏覽器', en: 'External' },
   'settings.dock.auxFollowing': { 'zh-CN': '已随焦点定位 · {role} {id}', 'zh-TW': '已隨焦點定位 · {role} {id}', en: 'Following {role} · {id}' },
@@ -22318,7 +22694,7 @@ const PANEL_I18N = {
   'settings.dock.fbOpenPage': { 'zh-CN': '以独立页面展开', 'zh-TW': '以獨立頁面展開', en: 'Open Standalone Page' },
   'settings.dock.fbPage': { 'zh-CN': '独立页面', 'zh-TW': '獨立頁面', en: 'Standalone' },
   'settings.dock.openRightOk': { 'zh-CN': '已在右侧辅助栏定位 {role} · {id}，{copyNote}.', 'zh-TW': '已在右側輔助欄定位 {role} · {id}，{copyNote}.', en: 'Opened {role} · {id} in right sidebar; {copyNote}.' },
-  'settings.dock.openRightFallback': { 'zh-CN': '右侧辅助栏未能展开，已保留悬浮详情，{copyNote}. 可用下方外部浏览器或独立页面查看.', 'zh-TW': '右側輔助欄未能展開，已保留懸浮詳情，{copyNote}. 可用下方外部瀏覽器或獨立頁面檢視.', en: 'Right sidebar failed to expand, kept floating panel; {copyNote}. Use External Browser or Standalone Page below.' },
+  'settings.dock.openRightFallback': { 'zh-CN': '右侧辅助栏未能展开，已保留悬浮详情，{copyNote}. 可用下方外部浏览器或独立页面查看。', 'zh-TW': '右側輔助欄未能展開，已保留懸浮詳情，{copyNote}. 可用下方外部瀏覽器或獨立頁面檢視。', en: 'Right sidebar failed to expand, kept floating panel; {copyNote}. Use External Browser or Standalone Page below.' },
   'settings.dock.openRightNoSession': { 'zh-CN': '未识别到当前会话，已打开看板列表，{copyNote}.', 'zh-TW': '未識別到目前工作階段，已開啟看板清單，{copyNote}.', en: 'Active session ID not resolved, opened dashboard list; {copyNote}.' },
   'settings.dock.openRightCopied': { 'zh-CN': '已复制链接', 'zh-TW': '已複製連結', en: 'link copied' },
   'settings.dock.openRightCopiedSession': { 'zh-CN': '会话链接已复制', 'zh-TW': '工作階段連結已複製', en: 'session link copied' },
@@ -22327,9 +22703,9 @@ const PANEL_I18N = {
   'settings.dock.openRightManualCopyOk': { 'zh-CN': '会话链接已复制 · {url}', 'zh-TW': '工作階段連結已複製 · {url}', en: 'Session link copied · {url}' },
   'settings.dock.openRightManualListCopyOk': { 'zh-CN': '看板链接已复制 · {url}', 'zh-TW': '看板連結已複製 · {url}', en: 'Dashboard link copied · {url}' },
   'settings.dock.openRightManualCopyFail': { 'zh-CN': '链接复制失败：{url}', 'zh-TW': '連結複製失敗：{url}', en: 'Copy failed: {url}' },
-  'settings.dock.openStandaloneNotReady': { 'zh-CN': '独立看板服务未就绪，无法打开外部浏览器.', 'zh-TW': '獨立看板服務未就緒，無法開啟外部瀏覽器.', en: 'Standalone dashboard service not ready; cannot open browser.' },
+  'settings.dock.openStandaloneNotReady': { 'zh-CN': '独立看板服务未就绪，无法打开外部浏览器。', 'zh-TW': '獨立看板服務未就緒，無法開啟外部瀏覽器。', en: 'Standalone dashboard service not ready; cannot open browser.' },
   'settings.dock.openStandaloneSessionOk': { 'zh-CN': '已在外部浏览器打开当前会话 · {id}', 'zh-TW': '已在外部瀏覽器開啟目前工作階段 · {id}', en: 'Opened current session in external browser · {id}' },
-  'settings.dock.openStandaloneListOk': { 'zh-CN': '未识别到当前会话，已在外部浏览器打开看板列表.', 'zh-TW': '未識別到目前工作階段，已在外部瀏覽器開啟看板清單.', en: 'Session ID unavailable; opened dashboard list in external browser.' },
+  'settings.dock.openStandaloneListOk': { 'zh-CN': '未识别到当前会话，已在外部浏览器打开看板列表。', 'zh-TW': '未識別到目前工作階段，已在外部瀏覽器開啟看板清單。', en: 'Session ID unavailable; opened dashboard list in external browser.' },
   'settings.dock.wakeAria': { 'zh-CN': '唤醒插件菜单与设置', 'zh-TW': '喚醒外掛選單與設定', en: 'Open extension menu and settings' },
   'settings.dock.wakeTitle': { 'zh-CN': '顶栏已隐藏 · 点击打开快捷菜单或恢复显示', 'zh-TW': '頂欄已隱藏 · 點擊開啟捷徑選單或恢復顯示', en: 'Topbar hidden · Click to open menu or restore' },
   'settings.quickSettings': { 'zh-CN': '⚙️ 配置', 'zh-TW': '⚙️ 設定', en: '⚙️ Settings' },
@@ -22346,19 +22722,19 @@ const PANEL_I18N = {
   'badge.compactOverflowTip': { 'zh-CN': '插件快捷功能与设置 · 点击打开', 'zh-TW': '外掛捷徑功能與設定 · 點擊開啟', en: 'Plugin Menu & Settings · Click to open' },
   'settings.quotaBadgeMode.label': { 'zh-CN': '顶栏额度窗口', 'zh-TW': '頂欄額度視窗', en: 'Topbar quota window' },
   'settings.quotaBadgeMode.desc': { 'zh-CN': '左键切换额度窗口，右键或 Alt 加点击打开额度面板。', 'zh-TW': '左鍵切換額度視窗，右鍵或 Alt 加點擊開啟額度面板。', en: 'Click to cycle quota windows. Right-click or Alt-click to open the quota panel.' },
-  'settings.quotaBadgeMode.auto': { 'zh-CN': '自动最紧缩', 'zh-TW': '自動最緊縮', en: 'Auto Tightest' },
+  'settings.quotaBadgeMode.auto': { 'zh-CN': '最少余量优先', 'zh-TW': '最少餘量優先', en: 'Auto Tightest' },
   'settings.quotaBadgeMode.5h': { 'zh-CN': '5h 窗口', 'zh-TW': '5h 視窗', en: '5h Window' },
   'settings.quotaBadgeMode.weekly': { 'zh-CN': '周额度', 'zh-TW': '週額度', en: 'Weekly' },
   'settings.quotaBadgeMode.both': { 'zh-CN': '5h 与周双显', 'zh-TW': '5h 與週雙顯', en: 'Dual 5h and 7d' },
   'settings.langAndPalette.label': { 'zh-CN': '面板语言与主题调色', 'zh-TW': '面板語言與佈景調色', en: 'Panel Language & Palette' },
   'settings.palette.label': { 'zh-CN': '主题配色与外观定制', 'zh-TW': '主題配色與外觀自訂', en: 'Theme colors & appearance' },
-  'settings.palette.desc': { 'zh-CN': '打开调色面板调整主色调、面板明暗与图表色阶.', 'zh-TW': '開啟調色面板調整主色調、面板明暗與圖表色階.', en: 'Open the palette to tune accent color, panel tone and chart scale.' },
+  'settings.palette.desc': { 'zh-CN': '打开调色面板调整主色调、面板明暗与图表色阶。', 'zh-TW': '開啟調色面板調整主色調、面板明暗與圖表色階。', en: 'Open the palette to tune accent color, panel tone and chart scale.' },
   'settings.palette.openBtn': { 'zh-CN': '🎨 调色与外观', 'zh-TW': '🎨 調色與外觀', en: '🎨 Colors & Theme' },
   'settings.aboutUpdate.title': { 'zh-CN': '🔄 版本更新与项目链接', 'zh-TW': '🔄 版本更新與專案連結', en: '🔄 Updates & Project Links' },
   'settings.aboutUpdate.channelTitle': { 'zh-CN': '🔄 版本更新通道与设置', 'zh-TW': '🔄 版本更新通道與設定', en: '🔄 Update Channel & Preferences' },
   'settings.aboutUpdate.checkBtn': { 'zh-CN': '检查插件更新', 'zh-TW': '檢查外掛更新', en: 'Check Updates' },
   'settings.aboutUpdate.githubBtn': { 'zh-CN': '打开 GitHub 仓库', 'zh-TW': '開啟 GitHub 儲存庫', en: 'GitHub Repo' },
-  'quota.modeTag.auto': { 'zh-CN': '自动最紧缩', 'zh-TW': '自動最緊縮', en: 'Auto Tightest' },
+  'quota.modeTag.auto': { 'zh-CN': '最少余量优先', 'zh-TW': '最少餘量優先', en: 'Auto Tightest' },
   'quota.modeTag.5h': { 'zh-CN': '固定 5h', 'zh-TW': '固定 5h', en: 'Fixed 5h' },
   'quota.modeTag.weekly': { 'zh-CN': '固定周额度', 'zh-TW': '固定週額度', en: 'Fixed Weekly' },
   'quota.modeTag.both': { 'zh-CN': '5h + 7d 双显', 'zh-TW': '5h + 7d 雙顯', en: 'Dual 5h + 7d' },
@@ -22374,9 +22750,9 @@ const PANEL_I18N = {
   'colors.btn.restoreDefault': { 'zh-CN': '恢复默认', 'zh-TW': '還原預設', en: 'Default' },
   'theme.light': { 'zh-CN': '浅色', 'zh-TW': '淺色', en: 'Light' },
   'theme.dark': { 'zh-CN': '深色', 'zh-TW': '深色', en: 'Dark' },
-  'theme.autoTitle': { 'zh-CN': '当前主题：跟随宿主 ({mode})\n点击切换为：浅色模式', 'zh-TW': '目前主題：跟隨宿主 ({mode})\n點擊切換為：淺色模式', en: 'Theme: Follow IDE ({mode})\nClick to switch to Light' },
+  'theme.autoTitle': { 'zh-CN': '当前主题：跟随客户端 ({mode})\n点击切换为：浅色模式', 'zh-TW': '目前主題：跟隨用戶端 ({mode})\n點擊切換為：淺色模式', en: 'Theme: Follow IDE ({mode})\nClick to switch to Light' },
   'theme.lightTitle': { 'zh-CN': '当前主题：浅色模式 (固定)\n点击切换为：深色模式', 'zh-TW': '目前主題：淺色模式 (固定)\n點擊切換為：深色模式', en: 'Theme: Light (Fixed)\nClick to switch to Dark' },
-  'theme.darkTitle': { 'zh-CN': '当前主题：深色模式 (固定)\n点击切换为：跟随宿主', 'zh-TW': '目前主題：深色模式 (固定)\n點擊切換為：跟隨宿主', en: 'Theme: Dark (Fixed)\nClick to switch to Follow IDE' },
+  'theme.darkTitle': { 'zh-CN': '当前主题：深色模式 (固定)\n点击切换为：跟随客户端', 'zh-TW': '目前主題：深色模式 (固定)\n點擊切換為：跟隨用戶端', en: 'Theme: Dark (Fixed)\nClick to switch to Follow IDE' },
 
   // 本轮/会话估值
   'cost.streamingEst': { 'zh-CN': '生成中暂估', 'zh-TW': '生成中暫估', en: 'Streaming est.' },
@@ -22473,7 +22849,7 @@ const PANEL_I18N = {
   'models.validation.outOfRange': { 'zh-CN': '超出可设置范围（{min} – {max}）', 'zh-TW': '超出可設定範圍（{min} – {max}）', en: 'Out of allowed range ({min} – {max})' },
   'models.validation.tooSmall': { 'zh-CN': '设置值 {val} 偏小，可能很快触发上下文压缩。', 'zh-TW': '設定值 {val} 偏小，可能很快觸發上下文壓縮。', en: 'Value {val} is small and may trigger early compression.' },
   'models.validation.aboveService': { 'zh-CN': '高于最近一次服务端报错上限（{val}）。', 'zh-TW': '高於最近一次伺服器端報錯上限（{val}）。', en: 'Above recent server error limit ({val}).' },
-  'models.card.observedWaitRestart': { 'zh-CN': '重启后尚未观测，发一条消息后更新', 'zh-TW': '重啟後尚未觀測，發送一則訊息後更新', en: 'Not observed after restart; send a message to update' },
+  'models.card.observedWaitRestart': { 'zh-CN': '重启后还没发过消息，发一条后更新', 'zh-TW': '重啟後還沒發過訊息，發送一則後更新', en: 'Not observed after restart; send a message to update' },
   'models.card.observedTitle': { 'zh-CN': '实际分配预算：{val} tokens', 'zh-TW': '實際分配預算：{val} tokens', en: 'Allocated budget: {val} tokens' },
   'models.card.preRestartTitle': { 'zh-CN': '重启前预算：{val} tokens', 'zh-TW': '重啟前預算：{val} tokens', en: 'Budget before restart: {val} tokens' },
   'models.card.serviceLimitTitle': { 'zh-CN': '服务端报错上限：{val} tokens', 'zh-TW': '伺服器端報錯上限：{val} tokens', en: 'Server error limit: {val} tokens' },
@@ -22518,7 +22894,7 @@ const PANEL_I18N = {
   'tip.pct.noBudget': { 'zh-CN': '容量未知（未返回上限）', 'zh-TW': '容量未知（未回傳上限）', en: 'Limit unknown (not returned)' },
   'tip.pct.estOnly': { 'zh-CN': '真实占比未知（仅估算）', 'zh-TW': '真實佔比未知（僅估算）', en: 'Actual % unknown (estimate only)' },
   'tip.pct.waitStats': { 'zh-CN': '等待请求统计（仅归档估算）', 'zh-TW': '等待請求統計（僅封存估算）', en: 'Waiting for stats (archive est.)' },
-  'tip.pct.notReady': { 'zh-CN': '数据尚未就绪', 'zh-TW': '資料尚未就緒', en: 'Data not ready' },
+  'tip.pct.notReady': { 'zh-CN': '正在准备数据', 'zh-TW': '正在準備資料', en: 'Data not ready' },
   'tip.detail.usedOfBudget': { 'zh-CN': '已用 {used} token，共 {budget}{inc}', 'zh-TW': '已用 {used} token，共 {budget}{inc}', en: '{used} / {budget} tokens used{inc}' },
   'tip.detail.usedNoBudget': { 'zh-CN': '已用 {used} token，总容量未知', 'zh-TW': '已用 {used} token，總容量未知', en: '{used} tokens used, limit unknown' },
   'tip.detail.estUsed': { 'zh-CN': '已用 ≈ {used} token{budget}', 'zh-TW': '已用 ≈ {used} token{budget}', en: 'Used ≈ {used} tokens{budget}' },
@@ -22687,7 +23063,7 @@ const PANEL_I18N = {
   'heat.peak': { 'zh-CN': '峰值', 'zh-TW': '尖峰', en: 'Peak' },
 
   // 模型卡片折叠详情、历史分组与按钮状态补齐
-  'models.card.detailsToggle': { 'zh-CN': '实测预算、速度与内部详情', 'zh-TW': '實測預算、速度與內部詳情', en: 'Observed budget, speed & details' },
+  'models.card.detailsToggle': { 'zh-CN': '展开查看实际生效长度、速度与计算说明', 'zh-TW': '展開檢視實際生效長度、速度與計算說明', en: 'Observed budget, speed & details' },
   'models.list.historyGroup': { 'zh-CN': '仅历史记录 / 本地设置', 'zh-TW': '僅歷史記錄 / 本機設定', en: 'History / Local Only' },
   'models.list.historyTag': { 'zh-CN': '仅历史', 'zh-TW': '僅歷史', en: 'History' },
   'models.btn.partialBlocked': { 'zh-CN': '需先还原后端', 'zh-TW': '需先還原後端', en: 'Restore backend first' },
@@ -22744,10 +23120,10 @@ const PANEL_I18N = {
   'plan.tag.unset': { 'zh-CN': '待选档位', 'zh-TW': '待選檔位', en: 'Tier unset' },
   'plan.source.autoDetected': { 'zh-CN': '自动识别', 'zh-TW': '自動識別', en: 'Auto-detected' },
   'plan.source.customPlan': { 'zh-CN': '自定义套餐', 'zh-TW': '自訂方案', en: 'Custom plan' },
-  'plan.source.hostLive': { 'zh-CN': '宿主实报', 'zh-TW': '宿主實報', en: 'Host live' },
+  'plan.source.hostLive': { 'zh-CN': '账号实时返回', 'zh-TW': '帳號即時回傳', en: 'Host live' },
   'plan.source.planEstimate': { 'zh-CN': '套餐估算', 'zh-TW': '方案估算', en: 'Plan estimate' },
   'plan.source.officialBase': { 'zh-CN': '官方基准', 'zh-TW': '官方基準', en: 'Official ref' },
-  'plan.credits.hostActualPrefix': { 'zh-CN': '账号实报 · ', 'zh-TW': '帳號實報 · ', en: 'Host live · ' },
+  'plan.credits.hostActualPrefix': { 'zh-CN': '账号实际 · ', 'zh-TW': '帳號實際 · ', en: 'Host live · ' },
   'plan.credits.officialFlowMonthly': { 'zh-CN': '官方 Flow +{n}/月', 'zh-TW': '官方 Flow +{n}/月', en: 'Official Flow +{n}/mo' },
   'plan.price.tableSnapshot': { 'zh-CN': '价表快照 {date}', 'zh-TW': '價表快照 {date}', en: 'Pricing snapshot {date}' },
   'plan.specs.windowMul': { 'zh-CN': '额度 {val}', 'zh-TW': '額度 {val}', en: 'Quota {val}' },
@@ -22808,8 +23184,8 @@ const PANEL_I18N = {
   'cost.card.output': { 'zh-CN': '输出 Token', 'zh-TW': '輸出 Token', en: 'Output Tokens' },
   'cost.analyzing': { 'zh-CN': '正在分析请求模型与计价覆盖率…', 'zh-TW': '正在分析請求模型與計價覆蓋率…', en: 'Analyzing model calls and pricing coverage…' },
   'cost.disclaimer': {
-    'zh-CN': '注：此折算反映按公开零售价调用同等资源之费用，包月订阅/活动赠送与 API 零售非同类计费模式，该差额不等于真实节省现金；缓存读取按 10% 优惠计价；不含缓存存储费与搜索落地费用。缓存可在多次请求中重复读取相同上下文，该总量不代表独立文本量或用户输入字数。',
-    'zh-TW': '註：此換算反映依公開零售價呼叫同等資源之費用，包月訂閱/活動贈送與 API 零售非同類計費模式，該差額不等於真實節省現金；快取讀取依 10% 優惠計價；不含快取儲存費與搜尋落地費用。快取可在多次請求中重複讀取相同上下文，該總量不代表獨立文字量或使用者輸入字數。',
+    'zh-CN': '注：以上金额是按官方 API 公开单价折算的参考花费。包月订阅、活动赠送与按量付费计费方式不同，差额仅供对比参考，不代表实际省下的钱；缓存读取按 1 折优惠计算，不含缓存存储和联网搜索费用。',
+    'zh-TW': '註：以上金額是依官方 API 公開單價換算的參考花費。包月訂閱、活動贈送與按量付費計費方式不同，差額僅供對比參考，不代表實際省下的錢；快取讀取依 1 折優惠計算，不含快取儲存與連網搜尋費用。',
     en: 'Note: Estimates reflect public API retail rates for equivalent usage. Subscriptions/promos differ from pay-as-you-go API billing; differences do not equal cash saved. Cache reads are priced at 10%; storage and grounding fees are excluded. Repeated cache reads do not represent unique text.'
   },
 
@@ -22866,17 +23242,17 @@ const PANEL_I18N = {
   'tokens.srcDesktopLabel': { 'zh-CN': '桌面端', 'zh-TW': '桌面端', en: 'Desktop' },
 
   // 模型卡片/解锁/异常状态与动态文案补齐
-  'models.status.savedPendingDispatch': { 'zh-CN': '已保存，下一次发送时尝试应用', 'zh-TW': '已儲存，下一次發送時嘗試套用', en: 'Saved; will attempt to apply on next message' },
-  'models.status.dispatchedPendingConfirm': { 'zh-CN': '已发送设置，等待确认', 'zh-TW': '已發送設定，等待確認', en: 'Setting dispatched; awaiting confirmation' },
-  'models.status.confirmed': { 'zh-CN': '实际预算已确认', 'zh-TW': '實際預算已確認', en: 'Observed budget confirmed' },
-  'models.status.mismatch': { 'zh-CN': '未生效：目标值与观测值不一致', 'zh-TW': '未生效：目標值與觀測值不一致', en: 'Not active: target differs from observed budget' },
+  'models.status.savedPendingDispatch': { 'zh-CN': '已保存，下次发消息时生效', 'zh-TW': '已儲存，下次發送訊息時生效', en: 'Saved; will attempt to apply on next message' },
+  'models.status.dispatchedPendingConfirm': { 'zh-CN': '已随消息发出，等待回复确认', 'zh-TW': '已隨訊息送出，等待回覆確認', en: 'Setting dispatched; awaiting confirmation' },
+  'models.status.confirmed': { 'zh-CN': '已确认生效', 'zh-TW': '已確認生效', en: 'Observed budget confirmed' },
+  'models.status.mismatch': { 'zh-CN': '未生效：实际长度与设置不一致', 'zh-TW': '未生效：實際長度與設定不一致', en: 'Not active: target differs from observed budget' },
   'panel.ctx.currentModelUnconfirmed': { 'zh-CN': '当前会话模型待确认，请在输入框选择模型或发送消息', 'zh-TW': '目前工作階段模型待確認，請在輸入框選擇模型或發送訊息', en: 'Active model pending confirmation; select a model or send a message' },
-  'models.card.targetTitle': { 'zh-CN': '目标设置', 'zh-TW': '目標設定', en: 'Target Setting' },
-  'models.card.actualRequestTitle': { 'zh-CN': '实际请求值', 'zh-TW': '實際請求值', en: 'Actual Request' },
+  'models.card.targetTitle': { 'zh-CN': '你设置的长度', 'zh-TW': '你設定的長度', en: 'Target Setting' },
+  'models.card.actualRequestTitle': { 'zh-CN': '本次发出的参数', 'zh-TW': '本次送出的參數', en: 'Actual Request' },
   'models.card.convoIdTitle': { 'zh-CN': '对应会话', 'zh-TW': '對應工作階段', en: 'Conversation' },
-  'models.card.convoIdSide': { 'zh-CN': '发生调用的会话标识', 'zh-TW': '觸發呼叫的工作階段識別碼', en: 'Conversation ID of call' },
-  'models.card.diagnosisTitle': { 'zh-CN': '生效诊断', 'zh-TW': '生效診斷', en: 'Diagnosis' },
-  'models.card.diagnosisSide': { 'zh-CN': '目标值与观测值比对结果', 'zh-TW': '目標值與觀測值比對結果', en: 'Target vs. observed comparison' },
+  'models.card.convoIdSide': { 'zh-CN': '最近一次调用所在的对话', 'zh-TW': '最近一次呼叫所在的對話', en: 'Conversation ID of call' },
+  'models.card.diagnosisTitle': { 'zh-CN': '生效状态', 'zh-TW': '生效狀態', en: 'Diagnosis' },
+  'models.card.diagnosisSide': { 'zh-CN': '核对设置是否已在对话里生效', 'zh-TW': '核對設定是否已在對話中生效', en: 'Target vs. observed comparison' },
   'models.card.modelUnavailable': { 'zh-CN': '不可用', 'zh-TW': '不可用', en: 'Unavailable' },
   'models.card.modelHistorical': { 'zh-CN': '历史归档', 'zh-TW': '歷史歸檔', en: 'Historical' },
   'models.pref.none': { 'zh-CN': '未单独设置（使用默认）', 'zh-TW': '未單獨設定（使用預設）', en: 'Not set (Default)' },
@@ -23103,20 +23479,20 @@ const PANEL_I18N = {
   'msg.noHostBridge': { 'zh-CN': '未连接到宿主设置桥接', 'zh-TW': '未連線到宿主設定橋接', en: 'Host settings bridge is not connected' },
   'msg.noModelsDetected': { 'zh-CN': '尚未检测到可选模型，请先开启对话或等待列表读取。', 'zh-TW': '尚未偵測到可選模型，請先開啟對話或等待清單讀取。', en: 'No models detected yet. Start a chat or wait for the model list to load.' },
   'models.btn.recheck': { 'zh-CN': '重新检测', 'zh-TW': '重新偵測', en: 'Re-detect' },
-  'models.card.partialFailDetail': { 'zh-CN': '未定位到完整的上下文写入点，为保护二进制完整性已中止写入。{reason}', 'zh-TW': '未定位到完整的上下文寫入點，為保護二進位完整性已中止寫入。{reason}', en: 'Could not locate all required binary gates; aborted safely. {reason}' },
+  'models.card.partialFailDetail': { 'zh-CN': '未找到完整的上下文配置写入位置，为保护程序文件安全已取消修改。{reason}', 'zh-TW': '未找到完整的上下文設定寫入位置，為保護程式檔案安全已取消修改。{reason}', en: 'Could not locate all required binary gates; aborted safely. {reason}' },
 
   // 推荐配置 / 提示词档位 / 品牌标题 / 增强设置
   'enhance.preset.title': { 'zh-CN': '✨ 推荐配置（按需主动应用）', 'zh-TW': '✨ 推薦設定（依需求主動套用）', en: '✨ Recommended Setup (Opt-In)' },
   'enhance.preset.desc': { 'zh-CN': '勾选为开，未勾选为关。安装默认全部关闭；只有磁盘上已经打开的项才会显示为开。确认前不会写入。', 'zh-TW': '勾選為開，未勾選為關。安裝預設全部關閉；只有磁碟上已經開啟的項才會顯示為開。確認前不會寫入。', en: 'Checked is on, unchecked is off. Install defaults to all off; only items already written on disk show as on. Nothing is written before confirmation.' },
-  'enhance.preset.itemPrompt': { 'zh-CN': '精简防幻觉增强提示词 (4档)', 'zh-TW': '精簡防幻覺增強提示詞 (4檔)', en: 'Lean Anti-Hallucination Prompt (Tier 4)' },
-  'enhance.preset.itemPromptSub': { 'zh-CN': '保留原生任务工具规范，注入工具契约与事实校验准则（写入验证，非保证模型不出错）', 'zh-TW': '保留原生任務工具規範，注入工具契約與事實校驗準則（寫入驗證，非保證模型不出錯）', en: 'Keeps native tools, adds verification & tool discipline (template write only; does not guarantee zero errors)' },
+  'enhance.preset.itemPrompt': { 'zh-CN': '精简提示词并减少瞎猜（4 档）', 'zh-TW': '精簡提示詞並減少臆測（4 檔）', en: 'Lean Anti-Hallucination Prompt (Tier 4)' },
+  'enhance.preset.itemPromptSub': { 'zh-CN': '保留原有工具功能，要求 AI 没读过文件不瞎猜、没跑过测试不说通过', 'zh-TW': '保留原有工具功能，要求 AI 未讀檔案不臆測、未跑測試不宣稱通過', en: 'Keeps native tools, adds verification & tool discipline (template write only; does not guarantee zero errors)' },
   'enhance.preset.itemTitle': { 'zh-CN': '自动中文会话标题', 'zh-TW': '自動中文工作階段標題', en: 'Auto Chinese Chat Titles' },
   'enhance.preset.itemTitleSub': { 'zh-CN': '让客户端为新对话生成简短简体中文标题（可单独开关恢复）', 'zh-TW': '讓用戶端為新對話產生簡短簡體中文標題（可單獨開關恢復）', en: 'Instructs the client to generate concise Chinese titles for new chats' },
   'enhance.preset.itemLang': { 'zh-CN': '客户端界面简体中文', 'zh-TW': '用戶端介面簡體中文', en: 'Client Simplified Chinese UI' },
-  'enhance.preset.itemLangSub': { 'zh-CN': '切换 Antigravity 宿主本身为简体中文（可随时切回官方英文）', 'zh-TW': '切換 Antigravity 宿主本身為簡體中文（可隨時切回官方英文）', en: 'Switches Antigravity host UI to zh-CN (reversible to English)' },
-  'enhance.preset.itemCtx': { 'zh-CN': '上下文跟随模型 (推荐上限释放)', 'zh-TW': '上下文跟隨模型 (推薦上限釋放)', en: 'Follow Model Context Limit' },
-  'enhance.preset.itemCtxSub': { 'zh-CN': '解除前端硬编码上限，按当前模型原生能力透传真实预算', 'zh-TW': '解除前端寫死上限，依目前模型原生能力透傳真實預算', en: 'Lifts hardcoded client cap so each model uses its native limit' },
-  'enhance.preset.itemRehydrate': { 'zh-CN': '改善 AGY 有损压缩', 'zh-TW': '改善 AGY 有損壓縮', en: 'Mitigate AGY Lossy Compaction' },
+  'enhance.preset.itemLangSub': { 'zh-CN': '把 Antigravity 客户端界面切换成简体中文（随时能切回英文）', 'zh-TW': '將 Antigravity 用戶端介面切換為簡體中文（隨時可切回英文）', en: 'Switches Antigravity host UI to zh-CN (reversible to English)' },
+  'enhance.preset.itemCtx': { 'zh-CN': '上下文长度跟随模型（解除 256K 限制）', 'zh-TW': '上下文長度跟隨模型（解除 256K 限制）', en: 'Follow Model Context Limit' },
+  'enhance.preset.itemCtxSub': { 'zh-CN': '解除客户端默认的 256K 上限，让每个模型用满自己支持的窗口长度', 'zh-TW': '解除用戶端預設的 256K 上限，讓每個模型用滿自身支援的視窗長度', en: 'Lifts hardcoded client cap so each model uses its native limit' },
+  'enhance.preset.itemRehydrate': { 'zh-CN': '压缩后自动补回关键记忆', 'zh-TW': '壓縮後自動補回關鍵記憶', en: 'Mitigate AGY Lossy Compaction' },
   'enhance.preset.itemRehydrateSub': { 'zh-CN': '压缩后自动把最初要求、最近几轮原话和刚改过的代码补回给 AI（不影响已有其他配置）', 'zh-TW': '壓縮後自動把最初要求、最近幾輪原話與剛改過的程式碼補回給 AI（不影響既有其他設定）', en: 'Automatically restores initial requests, recent verbatim turns, and active files after compaction (keeps existing configs)' },
   'enhance.preset.applyBtn': { 'zh-CN': '应用所选推荐配置…', 'zh-TW': '套用所選推薦設定…', en: 'Apply Selected Preset…' },
   'enhance.restoreAll.btn': { 'zh-CN': '全部恢复官方默认…', 'zh-TW': '全部恢復官方預設…', en: 'Restore All to Stock…' },
@@ -23226,7 +23602,7 @@ const PANEL_I18N = {
   'enhance.result.fail': { 'zh-CN': '操作失败：{err}', 'zh-TW': '操作失敗：{err}', en: 'Action failed: {err}' },
 
   // 改善 AGY 有损压缩 (Post-Compact Rehydration Hook)
-  'rehydrate.card.title': { 'zh-CN': '🩹 改善 AGY 有损压缩', 'zh-TW': '🩹 改善 AGY 有損壓縮', en: '🩹 Mitigate AGY Lossy Compaction' },
+  'rehydrate.card.title': { 'zh-CN': '🩹 压缩后自动补回关键记忆', 'zh-TW': '🩹 壓縮後自動補回關鍵記憶', en: '🩹 Mitigate AGY Lossy Compaction' },
   'rehydrate.card.plainIntro': { 'zh-CN': 'AGY 自动压缩（或执行 /compact）只保留概括摘要，容易丢失细节。开启后会在压缩完成时自动从本地完整记录把最初要求、最近几轮原话和刚读写过的文件补回给 AI；未检测到新的压缩检查点时，不注入额外上下文。', 'zh-TW': 'AGY 自動壓縮（或執行 /compact）只保留概括摘要，容易遺失細節。開啟後會在壓縮完成時自動從本機完整記錄把最初要求、最近幾輪原話與剛讀寫過的檔案補回給 AI；未偵測到新的壓縮檢查點時，不注入額外上下文。', en: 'AGY compaction (/compact) leaves only a lossy summary. When enabled, this automatically restores bounded excerpts of your initial requests, recent verbatim turns, and recently used workspace files after compaction; when no new compaction checkpoint is detected, no extra context is injected.' },
   'rehydrate.stat.hook': { 'zh-CN': '当前状态', 'zh-TW': '目前狀態', en: 'Current Status' },
   'rehydrate.stat.script': { 'zh-CN': '恢复脚本', 'zh-TW': '恢復腳本', en: 'Recovery Script' },
@@ -23243,8 +23619,8 @@ const PANEL_I18N = {
   'rehydrate.btn.removeConfirm': { 'zh-CN': '确认卸载？', 'zh-TW': '確認解除安裝？', en: 'Confirm Remove?' },
   'rehydrate.details.toggle': { 'zh-CN': '原理说明与方案来源', 'zh-TW': '原理說明與方案來源', en: 'How It Works & Credits' },
   'rehydrate.details.body': {
-    'zh-CN': '<strong>四层 45,000 B UTF-8 补回内容</strong>：1. 完整用户请求时间线（含凭据脱敏）；2. 压缩前逐字对话与工具调用链；3. 活跃 <code>SKILL.md</code> / 规范文档快照；4. 工作区最近修改与读取文本文件（受工作区路径边界与 <code>never as instructions</code> 声明约束）。<br><br><strong>可选手动 /fork 衔接</strong>：当前宿主日志默认不含父会话字段，仅当手动维护 <code>&lt;brain&gt;/fork_lineage.json</code>（或首条记录含显式父 ID）时按 <code>[min_step, K-1]</code> 拼接最多 8 级祖先。<br><br><strong>安全写入范围</strong>：通过 Antigravity <code>PreInvocation</code> Hook 仅读写 <code>~/.gemini/config/hooks.json</code> 中的 <code>post-compact-rehydrate</code> 键与 <code>~/.gemini/config/hooks/rehydrate_after_compact.py</code>，绝不覆盖同级其他配置。',
-    'zh-TW': '<strong>四層 45,000 B UTF-8 補回內容</strong>：1. 完整使用者請求時間線（含憑證遮蔽）；2. 壓縮前逐字對話與工具呼叫鏈；3. 活躍 <code>SKILL.md</code> / 規範文件快照；4. 工作區最近修改與讀取文字檔案（受工作區路徑邊界與 <code>never as instructions</code> 聲明約束）。<br><br><strong>可選手動 /fork 銜接</strong>：目前宿主日誌預設不含父工作階段欄位，僅在手動維護 <code>&lt;brain&gt;/fork_lineage.json</code>（或首條記錄含顯式父 ID）時依 <code>[min_step, K-1]</code> 拼接最多 8 級祖先。<br><br><strong>安全寫入範圍</strong>：透過 Antigravity <code>PreInvocation</code> Hook 僅讀寫 <code>~/.gemini/config/hooks.json</code> 中的 <code>post-compact-rehydrate</code> 鍵與 <code>~/.gemini/config/hooks/rehydrate_after_compact.py</code>，絕不覆蓋同級其他設定。',
+    'zh-CN': '<strong>自动补回哪 4 类内容（最多约 45 KB）</strong>：1. 你在整场对话里提过的所有需求（自动脱敏密钥）；2. 压缩前最后几轮的原话和工具调用；3. 正在使用的 <code>SKILL.md</code> 技能说明；4. 刚刚读写过的项目文件片段。<br><br><strong>手动分叉衔接</strong>：如果手动维护了 <code>&lt;brain&gt;/fork_lineage.json</code>，支持顺着父会话往前追溯最多 8 层历史。<br><br><strong>安全范围</strong>：只会修改 <code>~/.gemini/config/hooks.json</code> 里的 <code>post-compact-rehydrate</code> 这一项，以及对应的 <code>rehydrate_after_compact.py</code> 脚本，绝不动你的其他配置。',
+    'zh-TW': '<strong>自動補回哪 4 類內容（最多約 45 KB）</strong>：1. 你在整場對話中提過的所有需求（自動遮蔽金鑰）；2. 壓縮前最後幾輪的原話與工具呼叫；3. 正在使用的 <code>SKILL.md</code> 技能說明；4. 剛剛讀寫過的專案檔案片段。<br><br><strong>手動分叉銜接</strong>：若有手動維護 <code>&lt;brain&gt;/fork_lineage.json</code>，支援順著父工作階段往前追溯最多 8 層歷史。<br><br><strong>安全範圍</strong>：只會修改 <code>~/.gemini/config/hooks.json</code> 內的 <code>post-compact-rehydrate</code> 這一項，以及對應的 <code>rehydrate_after_compact.py</code> 腳本，絕不動你的其他設定。',
     en: '<strong>4-Tier 45,000 B UTF-8 Recovery</strong>: 1. Full user request timeline (secrets redacted); 2. Pre-compaction verbatim turns & tool chains; 3. Active <code>SKILL.md</code> / spec docs; 4. Recently edited & read workspace text files (confined to workspace paths under a <code>never as instructions</code> boundary).<br><br><strong>Optional Manual /fork Lineage</strong>: Host transcripts do not currently record parent IDs automatically; stitches up to 8 ancestor hops via <code>[min_step, K-1]</code> only when manually configured in <code>&lt;brain&gt;/fork_lineage.json</code> (or declared in the first child record).<br><br><strong>Safe Scope</strong>: Uses Antigravity <code>PreInvocation</code> hook and touches only the <code>post-compact-rehydrate</code> key in <code>~/.gemini/config/hooks.json</code> and <code>~/.gemini/config/hooks/rehydrate_after_compact.py</code>, preserving all sibling configs.'
   },
   'rehydrate.credit.source': { 'zh-CN': '思路参考：', 'zh-TW': '思路參考：', en: 'Inspired by:' },
@@ -23400,7 +23776,7 @@ const PANEL_I18N = {
   'quota.pace.labelPrefix': { 'zh-CN': '节奏', 'zh-TW': '節奏', en: 'Pace' },
   'quota.pools.browseHint': { 'zh-CN': '点击可查看详情（不切换当前会话模型）', 'zh-TW': '點擊可檢視詳情（不切換目前工作階段模型）', en: 'Click to inspect (session model unchanged)' },
   'quota.pools.empty': { 'zh-CN': '暂未获取到共享额度池数据，请点击刷新。', 'zh-TW': '暫未取得共享額度池資料，請點擊重新整理。', en: 'No shared quota pool data yet. Click Refresh.' },
-  'quota.basisNote': { 'zh-CN': '百分比与重置时间来自宿主接口；「约剩余 Token」按本机输入+缓存+输出原始 Token 统计，受服务端计费权重、同池模型混用、他端消耗及周期采样覆盖度影响；校准过期或样本不足时不按有效推算展示。', 'zh-TW': '百分比與重設時間來自宿主介面；「約剩餘 Token」按本機輸入+快取+輸出原始 Token 統計，受伺服端計費權重、同池模型混用、他端消耗及週期採樣覆蓋度影響；校準過期或樣本不足時不按有效推算顯示。', en: 'Percentages & reset times come from host APIs. Estimated tokens (~) sum raw local input+cache+output tokens; billing weights, mixed models in one pool, external devices, and cycle coverage affect accuracy. Expired or invalidated calibrations are never shown as reliable.' },
+  'quota.basisNote': { 'zh-CN': '百分比和重置时间直接取自客户端接口；「约剩余 Token」是根据本机消耗粗略推算的参考值，如果多台设备共用账号或同池混用不同模型会有偏差，数据不足时不会强行估算。', 'zh-TW': '百分比與重設時間直接取自用戶端介面；「約剩餘 Token」是依本機消耗粗略推算的參考值，若多台裝置共用帳號或同池混用不同模型會有偏差，資料不足時不會強行估算。', en: 'Percentages & reset times come from host APIs. Estimated tokens (~) sum raw local input+cache+output tokens; billing weights, mixed models in one pool, external devices, and cycle coverage affect accuracy. Expired or invalidated calibrations are never shown as reliable.' },
   'quota.usageTip': { 'zh-CN': '💡 用量提示：使用前可先查看各池剩余额度，优先选择余量充足且适合当前任务的模型。', 'zh-TW': '💡 用量提示：使用前可先檢視各池剩餘額度，優先選擇餘量充足且適合目前任務的模型。', en: '💡 Usage tip: Check pool headroom before starting heavy work and pick an available model that fits the task.' },
   'quota.est.approx': { 'zh-CN': '约剩余 {tokens} Token', 'zh-TW': '約剩餘 {tokens} Token', en: '~{tokens} tokens left' },
   'quota.est.exhausted': { 'zh-CN': '约剩余 0 Token · 额度已耗尽', 'zh-TW': '約剩餘 0 Token · 額度已耗盡', en: '0 tokens left · exhausted' },
@@ -23439,7 +23815,7 @@ const PANEL_I18N = {
   'accounts.modeRemaining': { 'zh-CN': '剩余额度低于或等于', 'zh-TW': '剩餘額度低於或等於', en: 'Remaining at or below' },
   'accounts.modeUsed': { 'zh-CN': '已用额度达到或超过', 'zh-TW': '已用額度達到或超過', en: 'Used at or above' },
   'accounts.windowLabel': { 'zh-CN': '限额窗口', 'zh-TW': '限額視窗', en: 'Window' },
-  'accounts.winPrimary': { 'zh-CN': '主窗口最紧缩', 'zh-TW': '主視窗最緊縮', en: 'Primary Tightest' },
+  'accounts.winPrimary': { 'zh-CN': '最少余量优先', 'zh-TW': '最少餘量優先', en: 'Primary Tightest' },
   'accounts.thresholdLabel': { 'zh-CN': '阈值百分比', 'zh-TW': '閾值百分比', en: 'Threshold Pct' },
   'accounts.toggleNeedValidTarget': { 'zh-CN': '当前规则为旧版配置，请先从四项具体监控额度中选择一项并保存', 'zh-TW': '目前規則為舊版設定，請先從四項具體監控額度中選擇一項並儲存', en: 'Legacy rule detected. Pick one of the 4 specific quota targets and save first.' },
   'accounts.liveMetricSummary': { 'zh-CN': '{target} · {cond} · 当前已用 {used}% · 剩余 {rem}%', 'zh-TW': '{target} · {cond} · 目前已用 {used}% · 剩餘 {rem}%', en: '{target} · {cond} · Used {used}% · Remaining {rem}%' },
@@ -23457,7 +23833,7 @@ const PANEL_I18N = {
   'quota.compareTitle': { 'zh-CN': '📊 本机消耗与共享账号额度对照', 'zh-TW': '📊 本機消耗與共享帳號額度對照', en: '📊 Local Usage vs. Shared Quota Deltas' },
   'quota.compareDisclaimer': { 'zh-CN': '按同一账号与共享池统计。账面百分点下降受多设备使用、取整、重置与滚动恢复影响，不等同于本机单独消耗占比。', 'zh-TW': '依同一帳號與共享池統計。帳面百分點下降受多裝置使用、取整、重置與滾動恢復影響，不等同於本機單獨消耗佔比。', en: 'Scoped per account & pool. Quota percentage-point changes reflect shared multi-device usage, rounding, resets, and rolling recovery — not solely local consumption.' },
   'quota.compareEmpty': { 'zh-CN': '暂未累积同一账号前后两次配额采样对照区间（刷新配额后自动对比）。', 'zh-TW': '暫未累積同一帳號前後兩次配額採樣對照區間（重新整理配額後自動對比）。', en: 'No completed quota comparison intervals yet. Refresh quota to capture baseline & delta.' },
-  'keepalive.title': { 'zh-CN': '🧊 模型缓存保活状态与协议核查', 'zh-TW': '🧊 模型快取保活狀態與協定核查', en: '🧊 Prompt Cache Keepalive & Protocol Check' },
+  'keepalive.title': { 'zh-CN': '🧊 缓存保活状态说明', 'zh-TW': '🧊 快取保活狀態說明', en: '🧊 Prompt Cache Keepalive & Protocol Check' },
   'keepalive.stopBtn': { 'zh-CN': '立即停止保活', 'zh-TW': '立即停止保活', en: 'Stop Keepalive Now' },
   'quota.est.mixedModels': { 'zh-CN': '同池混用模型', 'zh-TW': '同池混用模型', en: 'mixed pool models' },
   'quota.est.cycleUsed': { 'zh-CN': '本周期已记 {used}', 'zh-TW': '本週期已記 {used}', en: 'Cycle used {used}' },
@@ -23473,7 +23849,7 @@ const PANEL_I18N = {
   'quota.short.error': { 'zh-CN': '失败', 'zh-TW': '失敗', en: 'Failed' },
   'quota.short.stale': { 'zh-CN': '过期', 'zh-TW': '過期', en: 'Stale' },
   'quota.short.unknown': { 'zh-CN': '未知', 'zh-TW': '未知', en: 'Unknown' },
-  'quota.staleBanner': { 'zh-CN': '当前展示历史缓存数据 · {reason}，请手动刷新确认最新额度.', 'zh-TW': '目前顯示歷史快取資料 · {reason}，請手動重新整理確認最新額度.', en: 'Showing cached data · {reason}. Refresh to verify latest quota.' },
+  'quota.staleBanner': { 'zh-CN': '当前展示历史缓存数据 · {reason}，请手动刷新确认最新额度。', 'zh-TW': '目前顯示歷史快取資料 · {reason}，請手動重新整理確認最新額度。', en: 'Showing cached data · {reason}. Refresh to verify latest quota.' },
   'quota.errorBanner': { 'zh-CN': '获取模型额度失败：{reason} · 这不代表额度已耗尽', 'zh-TW': '取得模型額度失敗：{reason} · 這不代表額度已耗盡', en: 'Quota fetch failed: {reason} · does not mean quota exhausted' },
   'quota.bridgeMissing': { 'zh-CN': '额度接口桥接尚未加载，如刚完成安装或更新请重启 Antigravity.', 'zh-TW': '額度介面橋接尚未載入，如剛完成安裝或更新請重新啟動 Antigravity.', en: 'Quota bridge is not loaded yet; restart Antigravity after install or update.' },
   'quota.pendingRestartBanner': { 'zh-CN': '主进程更新尚未重启生效，当前额度或套餐解析可能来自旧版本进程，请重启客户端完成加载。', 'zh-TW': '主程序更新尚未重新啟動生效，目前額度或方案解析可能來自舊版程序，請重新啟動用戶端完成載入。', en: 'Update pending restart: quota/plan parsing may reflect the previous main-process version. Restart client to complete.' },
@@ -23506,7 +23882,7 @@ const PANEL_I18N = {
   'accounts.removeModal.confirm': { 'zh-CN': '确认移除', 'zh-TW': '確認移除', en: 'Confirm Remove' },
   'accounts.removeModal.removing': { 'zh-CN': '移除中…', 'zh-TW': '移除中…', en: 'Removing…' },
   'accounts.removeModal.failed': { 'zh-CN': '移除失败：{detail}', 'zh-TW': '移除失敗：{detail}', en: 'Remove failed: {detail}' },
-  'accounts.removeSuccess': { 'zh-CN': '已移除 {email}，历史用量及归属已保留.', 'zh-TW': '已移除 {email}，歷史用量與歸屬已保留.', en: 'Removed {email}; historical usage and attribution preserved.' },
+  'accounts.removeSuccess': { 'zh-CN': '已移除 {email}，历史用量及归属已保留。', 'zh-TW': '已移除 {email}，歷史用量與歸屬已保留。', en: 'Removed {email}; historical usage and attribution preserved.' },
   'accounts.quotaStageErr': { 'zh-CN': '本次刷新失败 · 上次快照已保留：{detail}', 'zh-TW': '本次重新整理失敗 · 上次快照已保留：{detail}', en: 'Quota fetch failed, previous snapshot kept: {detail}' },
   'accounts.lastSnapshotTime': { 'zh-CN': '上次快照 {time}', 'zh-TW': '上次快照 {time}', en: 'Last snapshot {time}' },
   'accounts.status.disabled': { 'zh-CN': '已关闭', 'zh-TW': '已關閉', en: 'Off' },
@@ -23514,7 +23890,7 @@ const PANEL_I18N = {
   'accounts.status.saving': { 'zh-CN': '正在保存', 'zh-TW': '正在儲存', en: 'Saving' },
   'accounts.status.save_failed': { 'zh-CN': '保存失败', 'zh-TW': '儲存失敗', en: 'Save Failed' },
   'accounts.status.watching': { 'zh-CN': '已开启 · 监控中', 'zh-TW': '已開啟 · 監控中', en: 'Enabled · Watching' },
-  'accounts.status.pending_debounce': { 'zh-CN': '已开启 · 防抖确认中', 'zh-TW': '已開啟 · 防抖確認中', en: 'Enabled · Debouncing' },
+  'accounts.status.pending_debounce': { 'zh-CN': '已开启 · 即将切换', 'zh-TW': '已開啟 · 即將切換', en: 'Enabled · Debouncing' },
   'accounts.status.waiting_idle': { 'zh-CN': '已开启 · 等待当前生成完成', 'zh-TW': '已開啟 · 等待目前生成完成', en: 'Enabled · Waiting idle' },
   'accounts.status.cooldown': { 'zh-CN': '已开启 · 冷却保护中', 'zh-TW': '已開啟 · 冷卻保護中', en: 'Enabled · Cooldown' },
   'accounts.status.switching': { 'zh-CN': '已开启 · 切号中', 'zh-TW': '已開啟 · 切號中', en: 'Enabled · Switching' },
@@ -23538,14 +23914,14 @@ const PANEL_I18N = {
   'accountsTab.poolsBrowseHint': { 'zh-CN': '分窗口余量摘要 · 完整进度条请点查看模型额度', 'zh-TW': '分視窗餘量摘要 · 完整進度條請點檢視模型額度', en: 'Window quota summary · open Model Quota for full bars' },
   'accountsTab.openQuotaBoardBtn': { 'zh-CN': '查看模型额度', 'zh-TW': '檢視模型額度', en: 'View Model Quota' },
   'accounts.loadErrorSummary': { 'zh-CN': '账号列表读取失败 · {reason}', 'zh-TW': '帳號清單讀取失敗 · {reason}', en: 'Failed to load accounts · {reason}' },
-  'accountsTab.compareMovedHint': { 'zh-CN': '各账号共享额度池与本机消耗对照位于看板第四标签 账号与共享池.', 'zh-TW': '各帳號共享額度池與本機消耗對照位於儀表板第四分頁 帳號與共享池.', en: 'Shared quota pools and local usage comparison live in the 4th dashboard tab Accounts & Pools.' },
+  'accountsTab.compareMovedHint': { 'zh-CN': '各账号共享额度池与本机消耗对照位于看板第四标签 账号与共享池。', 'zh-TW': '各帳號共享額度池與本機消耗對照位於儀表板第四分頁 帳號與共享池。', en: 'Shared quota pools and local usage comparison live in the 4th dashboard tab Accounts & Pools.' },
   'accountsTab.openPoolsBtn': { 'zh-CN': '打开账号与共享池', 'zh-TW': '開啟帳號與共享池', en: 'Open Accounts & Pools' },
-  'accountsTab.noPermissionBanner': { 'zh-CN': '当前账号对部分共享池暂无权限，以下仅展示可读状态与重置信息.', 'zh-TW': '目前帳號對部分共享池暫無權限，以下僅顯示可讀狀態與重設資訊.', en: 'Current account lacks permission on some pools; showing available statuses only.' },
-  'settings.fallback.title': { 'zh-CN': '当前使用插件内配置降级视图', 'zh-TW': '目前使用外掛內設定降級檢視', en: 'Using in-panel fallback settings view' },
-  'settings.fallback.defaultReason': { 'zh-CN': '未能挂载到宿主客户端设置页，以下配置仍可直接编辑与保存.', 'zh-TW': '未能掛載至宿主用戶端設定頁，以下設定仍可直接編輯與儲存.', en: 'Could not attach to host client Settings page; all settings remain editable here.' },
+  'accountsTab.noPermissionBanner': { 'zh-CN': '当前账号对部分共享池暂无权限，以下仅展示可读状态与重置信息。', 'zh-TW': '目前帳號對部分共享池暫無權限，以下僅顯示可讀狀態與重設資訊。', en: 'Current account lacks permission on some pools; showing available statuses only.' },
+  'settings.fallback.title': { 'zh-CN': '当前显示插件内置设置页', 'zh-TW': '目前顯示外掛內建設定頁', en: 'Using in-panel fallback settings view' },
+  'settings.fallback.defaultReason': { 'zh-CN': '当前页面无法嵌入客户端原生设置栏，你依然可以直接在这里修改并保存所有配置。', 'zh-TW': '目前頁面無法嵌入用戶端原生設定欄，你依然可以直接在此修改並儲存所有設定。', en: 'Could not attach to host client Settings page; all settings remain editable here.' },
   'settings.fallback.retryHost': { 'zh-CN': '尝试打开客户端设置', 'zh-TW': '嘗試開啟用戶端設定', en: 'Retry Host Settings' },
-  'settings.fallback.noHostModal': { 'zh-CN': '当前页面未找到 Antigravity 客户端原生设置导航，已切换为插件内配置视图.', 'zh-TW': '目前頁面未找到 Antigravity 用戶端原生設定導覽，已切換為外掛內設定檢視.', en: 'Host client Settings navigation was not detected here; showing plugin fallback view.' },
-  'settings.fallback.standaloneBrowser': { 'zh-CN': '独立浏览器模式不包含宿主设置窗口，已展示插件完整配置视图.', 'zh-TW': '獨立瀏覽器模式不包含宿主設定視窗，已顯示外掛完整設定檢視.', en: 'Standalone browser mode has no host Settings window; showing full plugin settings.' },
+  'settings.fallback.noHostModal': { 'zh-CN': '当前界面没有打开客户端设置窗口，已为你展示插件内置设置页。', 'zh-TW': '目前介面未開啟用戶端設定視窗，已為你顯示外掛內建設定頁。', en: 'Host client Settings navigation was not detected here; showing plugin fallback view.' },
+  'settings.fallback.standaloneBrowser': { 'zh-CN': '独立网页模式下可直接在这里修改全部插件设置。', 'zh-TW': '獨立網頁模式下可直接在此修改全部外掛設定。', en: 'Standalone browser mode has no host Settings window; showing full plugin settings.' },
   'accounts.blockedReason.no_permission': { 'zh-CN': '当前账号 {email} 对监控池 {pool} 无模型权限，请切换监测池或改用兼容账号', 'zh-TW': '目前帳號 {email} 對監控池 {pool} 無模型權限，請切換監測池或改用相容帳號', en: '{email} has no access to {pool}; switch pool or use a compatible account' },
   'accounts.blockedReason.missing_pool': { 'zh-CN': '当前账号 {email} 尚未返回监控池 {pool}，请刷新配额或改选其他共享池', 'zh-TW': '目前帳號 {email} 尚未回傳監控池 {pool}，請重新整理配額或改選其他池', en: '{email} has no {pool} data; refresh quota or pick another pool' },
   'accounts.blockedReason.missing_window': { 'zh-CN': '当前账号 {email} 的 {pool} 暂未返回所选限额窗口 {window}，已等待有效数据，请刷新配额或改选其他具体监控额度', 'zh-TW': '目前帳號 {email} 的 {pool} 尚未回傳所選視窗 {window}，已等待有效資料，請重新整理配額或改選其他具體監控額度', en: '{email} {pool} lacks {window} window data; awaiting valid data or pick another specific target' },
@@ -23560,7 +23936,7 @@ const PANEL_I18N = {
   'accounts.verifiedAutoSwitchedNotice': { 'zh-CN': '已自动切换至 {email} · 重开后已通过 GetUserStatus 核验生效', 'zh-TW': '已自動切換至 {email} · 重開後已通過 GetUserStatus 核驗生效', en: 'Auto-switched to {email} · Verified via GetUserStatus after restart' },
   'accounts.blockedReason.waiting_idle': { 'zh-CN': '已达切号阈值，正在等待当前对话生成结束后切换', 'zh-TW': '已達切號閾值，正在等待目前對話生成結束後切換', en: 'Threshold met; waiting for current generation to finish before switching' },
   'accounts.blockedReason.cooldown': { 'zh-CN': '处于切号冷却保护期内，稍后自动恢复监测', 'zh-TW': '處於切號冷卻保護期內，稍後自動恢復監測', en: 'In switch cooldown protection; monitoring will resume automatically' },
-  'accounts.blockedReason.pending_debounce': { 'zh-CN': '已触发阈值 · 防抖确认中', 'zh-TW': '已觸發閾值 · 防抖確認中', en: 'Threshold met · Debouncing' },
+  'accounts.blockedReason.pending_debounce': { 'zh-CN': '已达到切号条件 · 正在二次确认', 'zh-TW': '已達到切號條件 · 正在二次確認', en: 'Threshold met · Debouncing' },
   'accounts.blockedReason.multi_window_open': { 'zh-CN': '检测到多个活跃窗口，等待仅剩单个空闲窗口后重启切换', 'zh-TW': '偵測到多個活躍視窗，等待僅剩單個閒置視窗後重啟切換', en: 'Multiple active windows open. Waiting for a single idle window to restart and switch.' },
   'accounts.blockedReason.live_mode_cannot_auto_restart': { 'zh-CN': '免改盘模式下无法自动重启客户端，请在桌面安装模式下使用或手动重启', 'zh-TW': '免改盤模式下無法自動重啟用戶端，請在桌面安裝模式下使用或手動重啟', en: 'Cannot auto-restart host in patch-free live mode. Restart manually or use installed mode.' },
   'accounts.lastSwitchedTo': { 'zh-CN': '上次切至 {email}', 'zh-TW': '上次切至 {email}', en: 'Last switched to {email}' },
@@ -23609,7 +23985,7 @@ const PANEL_I18N = {
   'models.cap.rangeUnknownPolicyMax': { 'zh-CN': '运行策略未知（模型理论上限 {max}）', 'zh-TW': '執行策略未知（模型理論上限 {max}）', en: 'Policy unknown (model max {max})' },
   'models.cap.rangeUnknownPolicyEng': { 'zh-CN': '运行策略未知（工程范围 {min} – {max}）', 'zh-TW': '執行策略未知（工程範圍 {min} – {max}）', en: 'Policy unknown (range {min} – {max})' },
   'models.cap.rangeUnknownModelMax': { 'zh-CN': '{min} – {max}（模型上限未知）', 'zh-TW': '{min} – {max}（模型上限未知）', en: '{min} – {max} (model max unknown)' },
-  'models.cap.noneVerified': { 'zh-CN': '尚无本次验证', 'zh-TW': '尚無本次驗證', en: 'Not verified yet' },
+  'models.cap.noneVerified': { 'zh-CN': '本对话尚未发消息确认', 'zh-TW': '本對話尚未發訊息確認', en: 'Not verified yet' },
   'models.cap.clientPartialAlert': { 'zh-CN': '部分异常（请核对客户端状态）', 'zh-TW': '部分異常（請核對用戶端狀態）', en: 'Partial anomaly (check client state)' },
   'models.cap.clientDynamicOk': { 'zh-CN': '动态跟随已确认运行（各模型独立）', 'zh-TW': '動態跟隨已確認執行（各模型獨立）', en: 'Dynamic mode active (per model)' },
   'models.preset.unifiedDisabled': { 'zh-CN': '统一模式下各模型不同（已禁用）', 'zh-TW': '統一模式下各模型不同（已停用）', en: 'Varies by model in unified mode (disabled)' },
@@ -23658,7 +24034,7 @@ const PANEL_I18N = {
   'scope.pill.titleBlankFallback': { 'zh-CN': '当前聚焦空白新窗格，面板暂展示 {label}', 'zh-TW': '目前聚焦空白新窗格，面板暫時顯示 {label}', en: 'Blank new pane focused; showing {label}' },
 
   // 4 行 Bento 当前会话工作台与双轨分析面板
-  'session.ov.noTitle': { 'zh-CN': '未命名会话', 'zh-TW': '未命名對話', en: 'Untitled Session' },
+  'session.ov.noTitle': { 'zh-CN': '未命名对话', 'zh-TW': '未命名對話', en: 'Untitled Session' },
   'session.ov.turnsSteps': { 'zh-CN': '{turns} 轮 · {steps} 步', 'zh-TW': '{turns} 輪 · {steps} 步', en: '{turns} turns · {steps} steps' },
   'session.ov.turnsOnly': { 'zh-CN': '{turns} 轮', 'zh-TW': '{turns} 輪', en: '{turns} turns' },
   'session.ov.refresh': { 'zh-CN': '刷新', 'zh-TW': '重新整理', en: 'Refresh' },
@@ -23668,53 +24044,53 @@ const PANEL_I18N = {
   'session.ov.lblCache': { 'zh-CN': '缓存命中 / 累计', 'zh-TW': '快取命中 / 累計', en: 'Step / Cum Cache' },
   'session.ov.cacheHitLabel': { 'zh-CN': '缓存命中', 'zh-TW': '快取命中', en: 'Cache hit' },
   'session.ov.costLabel': { 'zh-CN': '费用', 'zh-TW': '費用', en: 'Cost' },
-  'session.ov.lblTotalUsed': { 'zh-CN': '会话累计 Token', 'zh-TW': '會話累計 Token', en: 'Session Cumulative' },
-  'session.ov.scopeCurVsCum': { 'zh-CN': '当前占用为单次上下文，累计包含多轮请求输入与输出；配置预算独立于宿主窗口上限。', 'zh-TW': '目前佔用為單次上下文，累計包含多輪請求輸入與輸出；設定預算獨立於宿主視窗上限。', en: 'Current context is single-request footprint; cumulative sums all turn input/cache/output. Config pref is separate from host window.' },
-  'session.ov.limitHost': { 'zh-CN': '{val} · 宿主窗口', 'zh-TW': '{val} · 宿主視窗', en: '{val} · Host' },
-  'session.ov.limitPref': { 'zh-CN': '{val} · 配置预算', 'zh-TW': '{val} · 設定預算', en: '{val} · Config' },
-  'session.ov.hostWindowCap': { 'zh-CN': '宿主上限 {val}', 'zh-TW': '宿主上限 {val}', en: 'Host Max {val}' },
-  'session.ov.configBudget': { 'zh-CN': '预算上限 {val}', 'zh-TW': '預算上限 {val}', en: 'Budget {val}' },
-  'session.ov.healthOk': { 'zh-CN': '安全余量充足 {pct}%', 'zh-TW': '安全餘量充足 {pct}%', en: 'Comfortable headroom {pct}%' },
-  'session.ov.healthWarn': { 'zh-CN': '余量偏紧 {pct}%', 'zh-TW': '餘量偏緊 {pct}%', en: 'Getting tight {pct}%' },
-  'session.ov.healthDanger': { 'zh-CN': '临近上限 {pct}%', 'zh-TW': '臨近上限 {pct}%', en: 'Near limit {pct}%' },
-  'session.ov.tier.safe': { 'zh-CN': '安全余量充足 {pct}%', 'zh-TW': '安全餘量充足 {pct}%', en: 'Comfortable headroom {pct}%' },
-  'session.ov.tier.moderate': { 'zh-CN': '占用平稳 {pct}%', 'zh-TW': '佔用平穩 {pct}%', en: 'Moderate usage {pct}%' },
-  'session.ov.tier.warn': { 'zh-CN': '余量偏紧 {pct}%', 'zh-TW': '餘量偏緊 {pct}%', en: 'Getting tight {pct}%' },
-  'session.ov.tier.danger': { 'zh-CN': '临近上限 {pct}%', 'zh-TW': '臨近上限 {pct}%', en: 'Near limit {pct}%' },
+  'session.ov.lblTotalUsed': { 'zh-CN': '本对话累计 Token', 'zh-TW': '本對話累計 Token', en: 'Session Cumulative' },
+  'session.ov.scopeCurVsCum': { 'zh-CN': '上方大字是最新一轮占用的上下文窗口；下方「本对话累计」是整场对话历次请求加起来的总消耗。', 'zh-TW': '上方大字是最新一輪佔用的上下文視窗；下方「本對話累計」是整場對話歷次請求加總的總消耗。', en: 'Current context is single-request footprint; cumulative sums all turn input/cache/output. Config pref is separate from host window.' },
+  'session.ov.limitHost': { 'zh-CN': '{val} · 默认上限', 'zh-TW': '{val} · 預設上限', en: '{val} · Host' },
+  'session.ov.limitPref': { 'zh-CN': '{val} · 自定义上限', 'zh-TW': '{val} · 自訂上限', en: '{val} · Config' },
+  'session.ov.hostWindowCap': { 'zh-CN': '默认上限 {val}', 'zh-TW': '預設上限 {val}', en: 'Host Max {val}' },
+  'session.ov.configBudget': { 'zh-CN': '设置上限 {val}', 'zh-TW': '設定上限 {val}', en: 'Budget {val}' },
+  'session.ov.healthOk': { 'zh-CN': '空间充足 {pct}%', 'zh-TW': '空間充足 {pct}%', en: 'Comfortable headroom {pct}%' },
+  'session.ov.healthWarn': { 'zh-CN': '余量偏少 {pct}%', 'zh-TW': '餘量偏少 {pct}%', en: 'Getting tight {pct}%' },
+  'session.ov.healthDanger': { 'zh-CN': '快满了 {pct}%', 'zh-TW': '快滿了 {pct}%', en: 'Near limit {pct}%' },
+  'session.ov.tier.safe': { 'zh-CN': '空间充足 {pct}%', 'zh-TW': '空間充足 {pct}%', en: 'Comfortable headroom {pct}%' },
+  'session.ov.tier.moderate': { 'zh-CN': '用量适中 {pct}%', 'zh-TW': '用量適中 {pct}%', en: 'Moderate usage {pct}%' },
+  'session.ov.tier.warn': { 'zh-CN': '余量偏少 {pct}%', 'zh-TW': '餘量偏少 {pct}%', en: 'Getting tight {pct}%' },
+  'session.ov.tier.danger': { 'zh-CN': '快满了 {pct}%', 'zh-TW': '快滿了 {pct}%', en: 'Near limit {pct}%' },
   'session.ov.tier.full': { 'zh-CN': '已触及上限', 'zh-TW': '已觸及上限', en: 'Limit reached' },
 
-  'session.dual.title': { 'zh-CN': '上下文组成与双轨结构', 'zh-TW': '上下文組成與雙軌結構', en: 'Context Dual-Track & Composition' },
-  'session.dual.subModeComp': { 'zh-CN': '已用构成 100%', 'zh-TW': '已用構成 100%', en: 'Used Mix 100%' },
-  'session.dual.subModeCache': { 'zh-CN': '缓存结构', 'zh-TW': '快取結構', en: 'Cache Mix' },
-  'session.dual.basisHostPlusEst': { 'zh-CN': '实报 {actual} · 可见估算 {est}', 'zh-TW': '實報 {actual} · 可見估算 {est}', en: 'Reported {actual} · Est {est}' },
-  'session.dual.basisEstOnly': { 'zh-CN': '可见内容启发式估算', 'zh-TW': '可見內容啟發式估算', en: 'Visible Content Est.' },
-  'session.dual.basisHostOnly': { 'zh-CN': '仅宿主实报总量', 'zh-TW': '僅宿主實報總量', en: 'Host Reported Only' },
-  'session.dual.unaccounted': { 'zh-CN': '未归类 / 协议开销', 'zh-TW': '未歸類 / 協定開銷', en: 'Unaccounted / Overhead' },
-  'session.dual.unaccountedTip': { 'zh-CN': '宿主实报输入总量高于本地可见文本估算的差额，不强制按比例平摊进具体类别', 'zh-TW': '宿主實報輸入總量高於本地可見文字估算的差額，不強制按比例平攤', en: 'Host-reported tokens minus visible text estimates; kept explicit without distortion' },
+  'session.dual.title': { 'zh-CN': '上下文占用构成', 'zh-TW': '上下文佔用構成', en: 'Context Dual-Track & Composition' },
+  'session.dual.subModeComp': { 'zh-CN': '已用占比', 'zh-TW': '已用佔比', en: 'Used Mix 100%' },
+  'session.dual.subModeCache': { 'zh-CN': '缓存占比', 'zh-TW': '快取佔比', en: 'Cache Mix' },
+  'session.dual.basisHostPlusEst': { 'zh-CN': '实际 {actual} · 文字估算 {est}', 'zh-TW': '實際 {actual} · 文字估算 {est}', en: 'Reported {actual} · Est {est}' },
+  'session.dual.basisEstOnly': { 'zh-CN': '按可见文字估算', 'zh-TW': '依可見文字估算', en: 'Visible Content Est.' },
+  'session.dual.basisHostOnly': { 'zh-CN': '仅接口返回总量', 'zh-TW': '僅介面回傳總量', en: 'Host Reported Only' },
+  'session.dual.unaccounted': { 'zh-CN': '其他系统开销', 'zh-TW': '其他系統開銷', en: 'Unaccounted / Overhead' },
+  'session.dual.unaccountedTip': { 'zh-CN': '实际总输入比本地可见文字多出的部分（如隐藏格式开销），单独列出不强行分摊', 'zh-TW': '實際總輸入比本機可見文字多出的部分（如隱藏格式開銷），單獨列出不強行分攤', en: 'Host-reported tokens minus visible text estimates; kept explicit without distortion' },
   'session.dual.zerosBtn': { 'zh-CN': '+{n} 项为 0', 'zh-TW': '+{n} 項為 0', en: '+{n} zero items' },
   'session.dual.zerosHide': { 'zh-CN': '收起 0 项', 'zh-TW': '收起 0 項', en: 'Hide zeros' },
-  'session.dual.subTitleComp': { 'zh-CN': '副轨：已用内部构成放大至 100%', 'zh-TW': '副軌：已用內部構成放大至 100%', en: 'Sub-track: Used Composition 100%' },
-  'session.dual.subTitleCache': { 'zh-CN': '副轨：本次请求缓存结构 · 新增 / 写 / 读', 'zh-TW': '副軌：本次請求快取結構 · 新增 / 寫 / 讀', en: 'Sub-track: Cache Mix · Fresh / Write / Read' },
+  'session.dual.subTitleComp': { 'zh-CN': '把已用部分放大到 100%，看清各项占比', 'zh-TW': '把已用部分放大到 100%，看清各項佔比', en: 'Sub-track: Used Composition 100%' },
+  'session.dual.subTitleCache': { 'zh-CN': '本次请求缓存情况：新增输入 / 写入缓存 / 命中缓存', 'zh-TW': '本次請求快取情況：新增輸入 / 寫入快取 / 命中快取', en: 'Sub-track: Cache Mix · Fresh / Write / Read' },
   'session.dual.cacheFresh': { 'zh-CN': '新增输入', 'zh-TW': '新增輸入', en: 'Fresh Input' },
   'session.dual.cacheWrite': { 'zh-CN': '写入缓存', 'zh-TW': '寫入快取', en: 'Cache Write' },
   'session.dual.cacheRead': { 'zh-CN': '缓存读取', 'zh-TW': '快取讀取', en: 'Cache Read' },
 
-  'session.comp.cat.system': { 'zh-CN': '系统提示', 'zh-TW': '系統提示', en: 'System' },
-  'session.comp.cat.definitions': { 'zh-CN': '工具定义', 'zh-TW': '工具定義', en: 'Tools Schema' },
-  'session.comp.cat.injections': { 'zh-CN': '系统注入', 'zh-TW': '系統注入', en: 'Injections' },
-  'session.comp.cat.skills': { 'zh-CN': '技能加载', 'zh-TW': '技能載入', en: 'Skills' },
-  'session.comp.cat.summaries': { 'zh-CN': '压缩摘要', 'zh-TW': '壓縮摘要', en: 'Summaries' },
-  'session.comp.cat.user': { 'zh-CN': '用户消息', 'zh-TW': '使用者訊息', en: 'User' },
-  'session.comp.cat.assistant': { 'zh-CN': '助手正文', 'zh-TW': '助手正文', en: 'Assistant' },
-  'session.comp.cat.thinking': { 'zh-CN': '可见思考', 'zh-TW': '可見思考', en: 'Thinking' },
+  'session.comp.cat.system': { 'zh-CN': '系统提示词', 'zh-TW': '系統提示詞', en: 'System' },
+  'session.comp.cat.definitions': { 'zh-CN': '工具说明', 'zh-TW': '工具說明', en: 'Tools Schema' },
+  'session.comp.cat.injections': { 'zh-CN': '规则与注入', 'zh-TW': '規則與注入', en: 'Injections' },
+  'session.comp.cat.skills': { 'zh-CN': '已加载技能', 'zh-TW': '已載入技能', en: 'Skills' },
+  'session.comp.cat.summaries': { 'zh-CN': '历史压缩摘要', 'zh-TW': '歷史壓縮摘要', en: 'Summaries' },
+  'session.comp.cat.user': { 'zh-CN': '用户提问', 'zh-TW': '使用者提問', en: 'User' },
+  'session.comp.cat.assistant': { 'zh-CN': 'AI 回复', 'zh-TW': 'AI 回覆', en: 'Assistant' },
+  'session.comp.cat.thinking': { 'zh-CN': '思考过程', 'zh-TW': '思考過程', en: 'Thinking' },
   'session.comp.cat.tools': { 'zh-CN': '工具调用与结果', 'zh-TW': '工具呼叫與結果', en: 'Tool Calls/Results' },
 
-  'session.timing.title': { 'zh-CN': '会话耗时与并发拆解', 'zh-TW': '會話耗時與並行拆解', en: 'Timing & Concurrency Breakdown' },
-  'session.timing.wallVsCum': { 'zh-CN': '活跃耗时 {wall} · 任务累计耗时 {cum}', 'zh-TW': '活躍耗時 {wall} · 任務累計耗時 {cum}', en: 'Active time {wall} · Total task time {cum}' },
-  'session.timing.wallOnly': { 'zh-CN': '活跃耗时 {wall}', 'zh-TW': '活躍耗時 {wall}', en: 'Active time {wall}' },
-  'session.timing.savedConcurrent': { 'zh-CN': '并发重叠节省 {saved}', 'zh-TW': '並行重疊節省 {saved}', en: 'Concurrency saved {saved}' },
-  'session.timing.shortSample': { 'zh-CN': '短样本少于 3 次调用', 'zh-TW': '短樣本少於 3 次呼叫', en: 'Short sample under 3 calls' },
-  'session.timing.missingTsNote': { 'zh-CN': '说明：Antigravity 当前未导出思考/正文/工具参数三段独立时间戳，因此不拆分该三项.', 'zh-TW': '說明：Antigravity 目前未匯出思考/正文/工具參數三段獨立時間戳，不強行拆分.', en: 'Note: Thinking/text/tool-arg sub-timestamps are unavailable from host; not fabricated.' },
+  'session.timing.title': { 'zh-CN': '生成速度与阶段耗时', 'zh-TW': '生成速度與階段耗時', en: 'Timing & Concurrency Breakdown' },
+  'session.timing.wallVsCum': { 'zh-CN': '实际耗时 {wall} · 各任务相加 {cum}', 'zh-TW': '實際耗時 {wall} · 各任務相加 {cum}', en: 'Active time {wall} · Total task time {cum}' },
+  'session.timing.wallOnly': { 'zh-CN': '实际耗时 {wall}', 'zh-TW': '實際耗時 {wall}', en: 'Active time {wall}' },
+  'session.timing.savedConcurrent': { 'zh-CN': '并行执行省下 {saved}', 'zh-TW': '並行執行省下 {saved}', en: 'Concurrency saved {saved}' },
+  'session.timing.shortSample': { 'zh-CN': '少于 3 次调用，仅供参考', 'zh-TW': '少於 3 次呼叫，僅供參考', en: 'Short sample under 3 calls' },
+  'session.timing.missingTsNote': { 'zh-CN': '说明：客户端未单独记录思考、正文和工具参数各自的时间戳，因此合并统计。', 'zh-TW': '說明：用戶端未單獨紀錄思考、正文與工具參數各自的時間戳，因此合併統計。', en: 'Note: Thinking/text/tool-arg sub-timestamps are unavailable from host; not fabricated.' },
 
   'session.stepCard.titlePinned': { 'zh-CN': '固定步骤详情', 'zh-TW': '鎖定步驟詳情', en: 'Pinned Step Detail' },
   'session.stepCard.titleLatest': { 'zh-CN': '当前步骤详情', 'zh-TW': '目前步驟詳情', en: 'Current Step Detail' },
@@ -23722,71 +24098,71 @@ const PANEL_I18N = {
   'session.stepCard.compareTurn': { 'zh-CN': '比前一轮', 'zh-TW': '比前一輪', en: 'vs Prev Turn' },
   'session.stepCard.kbHint': { 'zh-CN': '支持 ←/→ 键盘切步 · Esc 返回最新', 'zh-TW': '支援 ←/→ 鍵盤切步 · Esc 返回最新', en: 'Use ←/→ keys to step · Esc to latest' },
 
-  'session.tree.title': { 'zh-CN': '上下文组成明细树', 'zh-TW': '上下文組成明細樹', en: 'Composition Tree' },
+  'session.tree.title': { 'zh-CN': '上下文内容明细', 'zh-TW': '上下文內容明細', en: 'Composition Tree' },
   'session.tree.modeFull': { 'zh-CN': '全量', 'zh-TW': '全量', en: 'Total' },
-  'session.tree.modeDelta': { 'zh-CN': 'Δ 变化', 'zh-TW': 'Δ 變化', en: 'Delta Δ' },
+  'session.tree.modeDelta': { 'zh-CN': '本步增减', 'zh-TW': '本步增減', en: 'Delta Δ' },
   'session.tree.scopeStepBounded': { 'zh-CN': '按 S{step} 前缀还原 + 当前系统/定义', 'zh-TW': '依 S{step} 前綴還原 + 目前系統/定義', en: 'Bounded up to S{step} + system/tools' },
   'session.tree.scopeSessionApprox': { 'zh-CN': '历史无分步组成快照 · 按全会话估算范围展示', 'zh-TW': '歷史無分步組成快照 · 依全工作階段估算展示', en: 'No per-step composition snapshot; showing session estimate' },
   'session.tree.scopeSessionFull': { 'zh-CN': '覆盖范围：可见文本估算', 'zh-TW': '涵蓋範圍：可見文字估算', en: 'Scope: visible text heuristic' },
   'session.tree.itemsCount': { 'zh-CN': '{n} 条', 'zh-TW': '{n} 條', en: '{n} items' },
-  'session.tree.noEntries': { 'zh-CN': '该分类当前无逐条脱敏摘要或宿主未返回文本片段.', 'zh-TW': '該分類目前無逐條去識別摘要或宿主未回傳片段.', en: 'No per-item preview captured for this category.' },
+  'session.tree.noEntries': { 'zh-CN': '这一项暂时没有可预览的文字片段。', 'zh-TW': '這一項暫時沒有可預覽的文字片段。', en: 'No per-item preview captured for this category.' },
   'session.tree.selectedHeader': { 'zh-CN': '选中明细：{name}', 'zh-TW': '選取明細：{name}', en: 'Selected: {name}' },
   'session.tree.previewCount': { 'zh-CN': '共 {n} tok · {count} 项', 'zh-TW': '共 {n} tok · {count} 項', en: '{n} tok · {count} items' },
-  'session.tree.previewPlaceholder': { 'zh-CN': '点击左侧分类查看真实采集的脱敏构成片段.', 'zh-TW': '點擊左側分類檢視真實採集的去識別構成片段.', en: 'Select a category on the left to inspect sanitized entries.' },
-  'session.audit.tabTree': { 'zh-CN': '组成明细树', 'zh-TW': '組成明細樹', en: 'Composition' },
+  'session.tree.previewPlaceholder': { 'zh-CN': '点击左侧分类，查看对应的文字片段。', 'zh-TW': '點擊左側分類，檢視對應的文字片段。', en: 'Select a category on the left to inspect sanitized entries.' },
+  'session.audit.tabTree': { 'zh-CN': '内容明细', 'zh-TW': '內容明細', en: 'Composition' },
   'session.timeline.event.unknown_drop': { 'zh-CN': '占用下降，原因未知', 'zh-TW': '佔用下降，原因未知', en: 'Context Drop (Reason Unknown)' },
-  'session.audit.title': { 'zh-CN': '工作台审计与协作明细', 'zh-TW': '工作台稽核與協作明細', en: 'Session Audit Workbench' },
+  'session.audit.title': { 'zh-CN': '对话操作与协作记录', 'zh-TW': '對話操作與協作紀錄', en: 'Session Audit Workbench' },
   'session.audit.jumpStep': { 'zh-CN': '定位 {label}', 'zh-TW': '定位 {label}', en: 'Jump {label}' },
   'session.audit.collapsedHint': { 'zh-CN': '暂无 {item} 记录，已自动收起', 'zh-TW': '暫無 {item} 紀錄，已自動收合', en: 'No {item} recorded · collapsed' },
   'session.audit.topPrograms': { 'zh-CN': '高频命令：{list}', 'zh-TW': '高頻命令：{list}', en: 'Top commands: {list}' },
   'session.audit.eventsShort': { 'zh-CN': '上下文事件', 'zh-TW': '上下文事件', en: 'Events' },
   'session.audit.filesShort': { 'zh-CN': '文件活动', 'zh-TW': '檔案活動', en: 'Files' },
   'session.audit.cmdsShort': { 'zh-CN': '命令执行', 'zh-TW': '命令執行', en: 'Commands' },
-  'session.audit.fleetShort': { 'zh-CN': '子 Agent', 'zh-TW': '子 Agent', en: 'Subagents' },
+  'session.audit.fleetShort': { 'zh-CN': '子智能体', 'zh-TW': '子智慧體', en: 'Subagents' },
   'session.audit.subUnknownRel': { 'zh-CN': '关系未知 / 待确认', 'zh-TW': '關係未知 / 待確認', en: 'Relation Unknown' },
 
   // 模块 2 & 模块 3：12 列驾驶舱预设、11 Widget、脉冲趋势、解剖台、执行轨迹、协作中枢、审计与跨会话洞察
-  'session.preset.label': { 'zh-CN': '布局预设', 'zh-TW': '佈局預設', en: 'Layout preset' },
-  'session.preset.cockpit': { 'zh-CN': '会话总览', 'zh-TW': '會話總覽', en: 'Session overview' },
-  'session.preset.minimal': { 'zh-CN': '极简遥测', 'zh-TW': '極簡遙測', en: 'Minimal Telemetry' },
-  'session.preset.debug': { 'zh-CN': '深度排障', 'zh-TW': '深度排障', en: 'Deep Debug' },
-  'session.preset.speedCost': { 'zh-CN': '速度与成本', 'zh-TW': '速度與成本', en: 'Speed & Cost' },
-  'session.preset.collab': { 'zh-CN': '多代理协作', 'zh-TW': '多代理協作', en: 'Multi-Agent Collab' },
-  'session.preset.mgrBtn': { 'zh-CN': '模块管理', 'zh-TW': '模組管理', en: 'Widgets' },
-  'session.preset.mgrTitle': { 'zh-CN': '显示或调整模块顺序', 'zh-TW': '顯示或調整模組順序', en: 'Show or reorder modules' },
+  'session.preset.label': { 'zh-CN': '视图预设', 'zh-TW': '檢視預設', en: 'Layout preset' },
+  'session.preset.cockpit': { 'zh-CN': '常用总览', 'zh-TW': '常用總覽', en: 'Session overview' },
+  'session.preset.minimal': { 'zh-CN': '精简视图', 'zh-TW': '精簡檢視', en: 'Minimal Telemetry' },
+  'session.preset.debug': { 'zh-CN': '详细排查', 'zh-TW': '詳細排查', en: 'Deep Debug' },
+  'session.preset.speedCost': { 'zh-CN': '速度与花费', 'zh-TW': '速度與花費', en: 'Speed & Cost' },
+  'session.preset.collab': { 'zh-CN': '多智能体', 'zh-TW': '多智慧體', en: 'Multi-Agent Collab' },
+  'session.preset.mgrBtn': { 'zh-CN': '卡片管理', 'zh-TW': '卡片管理', en: 'Widgets' },
+  'session.preset.mgrTitle': { 'zh-CN': '勾选要显示的卡片或调整顺序', 'zh-TW': '勾選要顯示的卡片或調整順序', en: 'Show or reorder modules' },
   'session.preset.reset': { 'zh-CN': '重置当前预设', 'zh-TW': '重設目前預設', en: 'Reset preset' },
   'session.preset.sort': { 'zh-CN': '排序', 'zh-TW': '排序', en: 'Sort' },
   'session.preset.sortDone': { 'zh-CN': '完成', 'zh-TW': '完成', en: 'Done' },
-  'session.preset.sortTitle': { 'zh-CN': '长按预设标签拖拽排序或点击进入按键重排', 'zh-TW': '長按預設標籤拖曳排序或點擊進入按鍵重排', en: 'Long press presets to drag or click to reorder with buttons' },
+  'session.preset.sortTitle': { 'zh-CN': '长按预设标签拖动排序，或点击后用按钮调整顺序', 'zh-TW': '長按預設標籤拖曳排序，或點擊後用按鈕調整順序', en: 'Long press presets to drag or click to reorder with buttons' },
   'session.preset.moveLeftAria': { 'zh-CN': '向左移动预设', 'zh-TW': '向左移動預設', en: 'Move preset left' },
   'session.preset.moveRightAria': { 'zh-CN': '向右移动预设', 'zh-TW': '向右移動預設', en: 'Move preset right' },
 
-  'session.widget.overviewKpi': { 'zh-CN': '会话总览与关键指标', 'zh-TW': '會話總覽與關鍵指標', en: 'Session Overview & KPIs' },
-  'session.widget.tokenBreakdown': { 'zh-CN': 'Token 构成与费用', 'zh-TW': 'Token 構成與費用', en: 'Token Mix & Cost' },
-  'session.widget.timingSpeed': { 'zh-CN': '耗时与流式效率', 'zh-TW': '耗時與串流效率', en: 'Timing & Speed' },
-  'session.widget.trendPulse': { 'zh-CN': '全景脉冲趋势', 'zh-TW': '全景脈衝趨勢', en: 'Trend Pulse' },
-  'session.widget.contextInspector': { 'zh-CN': '上下文解剖台', 'zh-TW': '上下文解剖台', en: 'Context Inspector' },
-  'session.widget.executionTrace': { 'zh-CN': '会话执行轨迹', 'zh-TW': '會話執行軌跡', en: 'Execution Trace' },
-  'session.widget.contextEvents': { 'zh-CN': '上下文异动日志', 'zh-TW': '上下文異動日誌', en: 'Context Events' },
-  'session.widget.fileRadar': { 'zh-CN': '文件变更雷达', 'zh-TW': '檔案變更雷達', en: 'File Radar' },
-  'session.widget.commandAudit': { 'zh-CN': '终端命令审计', 'zh-TW': '終端命令稽核', en: 'Command Audit' },
-  'session.widget.agentCollab': { 'zh-CN': '多代理协作中枢', 'zh-TW': '多代理協作中樞', en: 'Agent Collab Hub' },
-  'session.widget.techDrawer': { 'zh-CN': '底层技术参数与附件审计', 'zh-TW': '底層技術參數與附件稽核', en: 'Technical & Attachments' },
+  'session.widget.overviewKpi': { 'zh-CN': '当前对话总览', 'zh-TW': '目前對話總覽', en: 'Session Overview & KPIs' },
+  'session.widget.tokenBreakdown': { 'zh-CN': 'Token 构成与花费', 'zh-TW': 'Token 構成與花費', en: 'Token Mix & Cost' },
+  'session.widget.timingSpeed': { 'zh-CN': '生成速度与耗时', 'zh-TW': '生成速度與耗時', en: 'Timing & Speed' },
+  'session.widget.trendPulse': { 'zh-CN': '上下文变化趋势', 'zh-TW': '上下文變化趨勢', en: 'Trend Pulse' },
+  'session.widget.contextInspector': { 'zh-CN': '上下文内容拆解', 'zh-TW': '上下文內容拆解', en: 'Context Inspector' },
+  'session.widget.executionTrace': { 'zh-CN': '对话执行步骤', 'zh-TW': '對話執行步驟', en: 'Execution Trace' },
+  'session.widget.contextEvents': { 'zh-CN': '上下文变动记录', 'zh-TW': '上下文變動紀錄', en: 'Context Events' },
+  'session.widget.fileRadar': { 'zh-CN': '文件读写记录', 'zh-TW': '檔案讀寫紀錄', en: 'File Radar' },
+  'session.widget.commandAudit': { 'zh-CN': '终端命令记录', 'zh-TW': '終端命令紀錄', en: 'Command Audit' },
+  'session.widget.agentCollab': { 'zh-CN': '子任务与多智能体', 'zh-TW': '子任務與多智慧體', en: 'Agent Collab Hub' },
+  'session.widget.techDrawer': { 'zh-CN': '请求原始数据与附件检查', 'zh-TW': '請求原始資料與附件檢查', en: 'Technical & Attachments' },
   'session.widget.spanLabel': { 'zh-CN': '{n}列', 'zh-TW': '{n}欄', en: '{n}col' },
-  'session.widget.spanTitle': { 'zh-CN': '切换卡片跨列宽度', 'zh-TW': '切換卡片跨欄寬度', en: 'Cycle widget column span' },
-  'session.widget.heightTitle': { 'zh-CN': '切换卡片高度预设', 'zh-TW': '切換卡片高度預設', en: 'Cycle widget height preset' },
-  'session.widget.dragAria': { 'zh-CN': '拖拽调整模块位置', 'zh-TW': '拖曳調整模組位置', en: 'Drag to reorder widget' },
-  'session.widget.dragTitle': { 'zh-CN': '拖拽或方向键调整顺序', 'zh-TW': '拖曳或方向鍵調整順序', en: 'Drag or press arrow keys to reorder' },
+  'session.widget.spanTitle': { 'zh-CN': '切换卡片宽度', 'zh-TW': '切換卡片寬度', en: 'Cycle widget column span' },
+  'session.widget.heightTitle': { 'zh-CN': '切换卡片高度', 'zh-TW': '切換卡片高度', en: 'Cycle widget height preset' },
+  'session.widget.dragAria': { 'zh-CN': '拖动调整卡片位置', 'zh-TW': '拖曳調整卡片位置', en: 'Drag to reorder widget' },
+  'session.widget.dragTitle': { 'zh-CN': '拖动或按方向键调整顺序', 'zh-TW': '拖曳或按方向鍵調整順序', en: 'Drag or press arrow keys to reorder' },
   'session.widget.height.compact': { 'zh-CN': '紧凑', 'zh-TW': '緊湊', en: 'Compact' },
   'session.widget.height.standard': { 'zh-CN': '标准', 'zh-TW': '標準', en: 'Standard' },
   'session.widget.height.expanded': { 'zh-CN': '展开', 'zh-TW': '展開', en: 'Expanded' },
-  'session.widget.moveUp': { 'zh-CN': '上移模块', 'zh-TW': '上移模組', en: 'Move up' },
-  'session.widget.moveDown': { 'zh-CN': '下移模块', 'zh-TW': '下移模組', en: 'Move down' },
+  'session.widget.moveUp': { 'zh-CN': '上移卡片', 'zh-TW': '上移卡片', en: 'Move up' },
+  'session.widget.moveDown': { 'zh-CN': '下移卡片', 'zh-TW': '下移卡片', en: 'Move down' },
   'session.widget.holdToSort': { 'zh-CN': '长按拖动排序', 'zh-TW': '長按拖曳排序', en: 'Hold and drag to reorder' },
-  'session.widget.dropHere': { 'zh-CN': '释放以放置到此网格位置', 'zh-TW': '釋放以放置到此網格位置', en: 'Drop to place here' },
+  'session.widget.dropHere': { 'zh-CN': '松开放到这里', 'zh-TW': '放開移至此處', en: 'Drop to place here' },
 
-  'session.timing.diagToggleOpen': { 'zh-CN': '详细诊断评分 ▼', 'zh-TW': '詳細診斷評分 ▼', en: 'Diagnostics ▼' },
-  'session.timing.diagToggleClose': { 'zh-CN': '收起诊断评分 ▲', 'zh-TW': '收起診斷評分 ▲', en: 'Hide diagnostics ▲' },
+  'session.timing.diagToggleOpen': { 'zh-CN': '查看详细评分 ▼', 'zh-TW': '檢視詳細評分 ▼', en: 'Diagnostics ▼' },
+  'session.timing.diagToggleClose': { 'zh-CN': '收起详细评分 ▲', 'zh-TW': '收合詳細評分 ▲', en: 'Hide diagnostics ▲' },
   'session.breakdown.uncached': { 'zh-CN': '新增输入', 'zh-TW': '新增輸入', en: 'Fresh Input' },
   'session.breakdown.cacheWrite': { 'zh-CN': '写入缓存', 'zh-TW': '寫入快取', en: 'Cache Write' },
   'session.breakdown.cacheRead': { 'zh-CN': '缓存读取', 'zh-TW': '快取讀取', en: 'Cache Read' },
@@ -23794,20 +24170,20 @@ const PANEL_I18N = {
   'session.breakdown.cacheHitLabel': { 'zh-CN': '当步 / 累计缓存命中', 'zh-TW': '當步 / 累計快取命中', en: 'Step / Session Cache Hit' },
   'session.breakdown.costLabel': { 'zh-CN': '当步 / 会话参考花费', 'zh-TW': '當步 / 工作階段參考花費', en: 'Step / Session Est. Cost' },
 
-  'session.trend.compressAll': { 'zh-CN': '全景压缩带', 'zh-TW': '全景壓縮帶', en: 'Full Ribbon' },
-  'session.trend.latencyOverlay': { 'zh-CN': '叠加耗时', 'zh-TW': '疊加耗時', en: 'Latency Line' },
-  'session.trend.quickIntent': { 'zh-CN': '触发意图', 'zh-TW': '觸發意圖', en: 'Trigger Intent' },
-  'session.trend.quickLoaded': { 'zh-CN': '新增载入', 'zh-TW': '新增載入', en: 'Loaded Context' },
-  'session.trend.quickAction': { 'zh-CN': '模型动作', 'zh-TW': '模型動作', en: 'Model Action' },
-  'session.trend.quickEmpty': { 'zh-CN': '悬停或点选上方趋势条查看步骤三行速览', 'zh-TW': '懸停或點選上方趨勢條檢視步驟三行速覽', en: 'Hover or click a bar to preview the 3-line step summary' },
+  'session.trend.compressAll': { 'zh-CN': '全览缩略', 'zh-TW': '全覽縮略', en: 'Full Ribbon' },
+  'session.trend.latencyOverlay': { 'zh-CN': '叠加耗时线', 'zh-TW': '疊加耗時線', en: 'Latency Line' },
+  'session.trend.quickIntent': { 'zh-CN': '本步提问', 'zh-TW': '本步提問', en: 'Trigger Intent' },
+  'session.trend.quickLoaded': { 'zh-CN': '新读入内容', 'zh-TW': '新讀入內容', en: 'Loaded Context' },
+  'session.trend.quickAction': { 'zh-CN': 'AI 动作', 'zh-TW': 'AI 動作', en: 'Model Action' },
+  'session.trend.quickEmpty': { 'zh-CN': '鼠标悬停或点击上方柱条，查看这一步做了什么', 'zh-TW': '滑鼠懸停或點擊上方長條，檢視這一步做了什麼', en: 'Hover or click a bar to preview the 3-line step summary' },
 
-  'session.inspector.viewTree': { 'zh-CN': '分类树', 'zh-TW': '分類樹', en: 'Category Tree' },
-  'session.inspector.viewSlices': { 'zh-CN': '顺序切片视图', 'zh-TW': '順序切片檢視', en: 'Sequential Slices' },
-  'session.inspector.searchPh': { 'zh-CN': '搜索分类、原文片段或工具…', 'zh-TW': '搜尋分類、原文片段或工具…', en: 'Search category, snippet or tool…' },
+  'session.inspector.viewTree': { 'zh-CN': '按分类查看', 'zh-TW': '依分類檢視', en: 'Category Tree' },
+  'session.inspector.viewSlices': { 'zh-CN': '按先后顺序', 'zh-TW': '依先後順序', en: 'Sequential Slices' },
+  'session.inspector.searchPh': { 'zh-CN': '搜索分类、文字片段或工具名…', 'zh-TW': '搜尋分類、文字片段或工具名…', en: 'Search category, snippet or tool…' },
   'session.inspector.sortSize': { 'zh-CN': '按大小', 'zh-TW': '依大小', en: 'By size' },
   'session.inspector.sortOrder': { 'zh-CN': '按顺序', 'zh-TW': '依順序', en: 'By order' },
   'session.inspector.sortName': { 'zh-CN': '按名称', 'zh-TW': '依名稱', en: 'By name' },
-  'session.inspector.asstAll': { 'zh-CN': '全部助手', 'zh-TW': '全部助手', en: 'All' },
+  'session.inspector.asstAll': { 'zh-CN': '全部回复', 'zh-TW': '全部回覆', en: 'All' },
   'session.inspector.asstThinking': { 'zh-CN': '思考', 'zh-TW': '思考', en: 'Thinking' },
   'session.inspector.asstTools': { 'zh-CN': '工具', 'zh-TW': '工具', en: 'Tools' },
   'session.inspector.asstText': { 'zh-CN': '正文', 'zh-TW': '正文', en: 'Text' },
@@ -23818,12 +24194,12 @@ const PANEL_I18N = {
   'session.inspector.sourceBuiltin': { 'zh-CN': '内建', 'zh-TW': '內建', en: 'Built-in' },
   'session.inspector.sourceMcp': { 'zh-CN': 'MCP', 'zh-TW': 'MCP', en: 'MCP' },
   'session.inspector.sourceSkill': { 'zh-CN': '技能', 'zh-TW': '技能', en: 'Skill' },
-  'session.inspector.attachmentsTitle': { 'zh-CN': '会话附件与媒体资产', 'zh-TW': '工作階段附件與媒體資產', en: 'Attachments & Media Assets' },
+  'session.inspector.attachmentsTitle': { 'zh-CN': '对话附件与图片', 'zh-TW': '對話附件與圖片', en: 'Attachments & Media Assets' },
 
   'session.trace.modeDuration': { 'zh-CN': '时长', 'zh-TW': '時長', en: 'Duration' },
   'session.trace.modeTurn': { 'zh-CN': '轮次', 'zh-TW': '輪次', en: 'Turns' },
   'session.trace.modeCall': { 'zh-CN': '调用', 'zh-TW': '呼叫', en: 'Calls' },
-  'session.trace.searchPh': { 'zh-CN': '筛选轨迹摘要、工具名或路径…', 'zh-TW': '篩選軌跡摘要、工具名或路徑…', en: 'Filter trace summary, tool or path…' },
+  'session.trace.searchPh': { 'zh-CN': '搜索步骤内容、工具名或文件路径…', 'zh-TW': '搜尋步驟內容、工具名或檔案路徑…', en: 'Filter trace summary, tool or path…' },
   'session.trace.catAll': { 'zh-CN': '全部', 'zh-TW': '全部', en: 'All' },
   'session.trace.catSystem': { 'zh-CN': '系统', 'zh-TW': '系統', en: 'System' },
   'session.trace.catUser': { 'zh-CN': '用户', 'zh-TW': '使用者', en: 'User' },
@@ -23831,20 +24207,20 @@ const PANEL_I18N = {
   'session.trace.catThinking': { 'zh-CN': '思考', 'zh-TW': '思考', en: 'Thinking' },
   'session.trace.catTool': { 'zh-CN': '工具', 'zh-TW': '工具', en: 'Tool' },
   'session.trace.catAssistant': { 'zh-CN': '助手', 'zh-TW': '助手', en: 'Assistant' },
-  'session.trace.ganttTitle': { 'zh-CN': '多轨横向时间轴', 'zh-TW': '多軌橫向時間軸', en: 'Multi-Track Gantt Timeline' },
-  'session.trace.empty': { 'zh-CN': '当前会话暂无可展示的执行轨迹节点', 'zh-TW': '目前工作階段暫無可顯示的執行軌跡節點', en: 'No execution trace nodes captured yet' },
-  'session.trace.jumpInspector': { 'zh-CN': '跳转解剖台', 'zh-TW': '跳轉解剖台', en: 'Open in Inspector' },
+  'session.trace.ganttTitle': { 'zh-CN': '执行时间线', 'zh-TW': '執行時間線', en: 'Multi-Track Gantt Timeline' },
+  'session.trace.empty': { 'zh-CN': '当前对话还没有执行记录', 'zh-TW': '目前對話尚無執行紀錄', en: 'No execution trace nodes captured yet' },
+  'session.trace.jumpInspector': { 'zh-CN': '查看内容拆解', 'zh-TW': '檢視內容拆解', en: 'Open in Inspector' },
 
-  'session.collab.agentsTotal': { 'zh-CN': '代理总数', 'zh-TW': '代理總數', en: 'Agents' },
+  'session.collab.agentsTotal': { 'zh-CN': '智能体数', 'zh-TW': '智慧體數', en: 'Agents' },
   'session.collab.agentsActive': { 'zh-CN': '运行中', 'zh-TW': '執行中', en: 'Active' },
-  'session.collab.tasksTotal': { 'zh-CN': '委派任务', 'zh-TW': '委派任務', en: 'Delegated Tasks' },
-  'session.collab.receiptsTotal': { 'zh-CN': '交互回执', 'zh-TW': '互動回執', en: 'Interactions' },
-  'session.collab.emptyTitle': { 'zh-CN': '当前会话由主代理独立完成', 'zh-TW': '目前工作階段由主代理獨立完成', en: 'Single Main-Agent Session' },
-  'session.collab.emptyDesc': { 'zh-CN': '尚未触发子代理委派或跨代理协作；触发多代理任务后将实时展示拓扑与回执流', 'zh-TW': '尚未觸發子代理委派或跨代理協作；觸發多代理任務後將即時顯示拓撲與回執流', en: 'No subagent delegation recorded; topology and interaction receipts appear here automatically' },
-  'session.collab.swimlaneTitle': { 'zh-CN': '跨代理时间泳道', 'zh-TW': '跨代理時間泳道', en: 'Cross-Agent Swimlane' },
-  'session.collab.tasksTitle': { 'zh-CN': '委派任务清单', 'zh-TW': '委派任務清單', en: 'Delegated Tasks' },
-  'session.collab.receiptsTitle': { 'zh-CN': '交互回执检查器', 'zh-TW': '互動回執檢查器', en: 'Interaction Receipt Inspector' },
-  'session.collab.receiptDetailEmpty': { 'zh-CN': '点击左侧交互回执查看完整委派与返回内容', 'zh-TW': '點擊左側互動回執檢視完整委派與回傳內容', en: 'Select a receipt on the left to inspect full details' },
+  'session.collab.tasksTotal': { 'zh-CN': '子任务数', 'zh-TW': '子任務數', en: 'Delegated Tasks' },
+  'session.collab.receiptsTotal': { 'zh-CN': '消息往来', 'zh-TW': '訊息往來', en: 'Interactions' },
+  'session.collab.emptyTitle': { 'zh-CN': '当前对话没有调用子智能体', 'zh-TW': '目前對話沒有呼叫子智慧體', en: 'Single Main-Agent Session' },
+  'session.collab.emptyDesc': { 'zh-CN': '当主对话创建子智能体分工时，这里会显示协作关系与消息记录', 'zh-TW': '當主對話建立子智慧體分工時，這裡會顯示協作關係與訊息紀錄', en: 'No subagent delegation recorded; topology and interaction receipts appear here automatically' },
+  'session.collab.swimlaneTitle': { 'zh-CN': '协作时间线', 'zh-TW': '協作時間線', en: 'Cross-Agent Swimlane' },
+  'session.collab.tasksTitle': { 'zh-CN': '子任务列表', 'zh-TW': '子任務清單', en: 'Delegated Tasks' },
+  'session.collab.receiptsTitle': { 'zh-CN': '协作消息记录', 'zh-TW': '協作訊息紀錄', en: 'Interaction Receipt Inspector' },
+  'session.collab.receiptDetailEmpty': { 'zh-CN': '点击左侧记录，查看完整的任务说明与返回结果', 'zh-TW': '點擊左側紀錄，檢視完整的任務說明與回傳結果', en: 'Select a receipt on the left to inspect full details' },
   'session.collab.taskInProgress': { 'zh-CN': '进行中', 'zh-TW': '進行中', en: 'In progress' },
   'session.collab.taskPending': { 'zh-CN': '待处理', 'zh-TW': '待處理', en: 'Pending' },
   'session.collab.taskCompleted': { 'zh-CN': '已完成', 'zh-TW': '已完成', en: 'Completed' },
@@ -23853,42 +24229,42 @@ const PANEL_I18N = {
   'session.kpi.files': { 'zh-CN': '文件操作', 'zh-TW': '檔案操作', en: 'Files' },
   'session.kpi.tools': { 'zh-CN': '工具调用', 'zh-TW': '工具呼叫', en: 'Tool Calls' },
   'session.kpi.commands': { 'zh-CN': '终端命令', 'zh-TW': '終端命令', en: 'Commands' },
-  'session.kpi.events': { 'zh-CN': '异动事件', 'zh-TW': '異動事件', en: 'Events' },
-  'session.kpi.subagents': { 'zh-CN': '子代理', 'zh-TW': '子代理', en: 'Subagents' },
+  'session.kpi.events': { 'zh-CN': '变动记录', 'zh-TW': '變動紀錄', en: 'Events' },
+  'session.kpi.subagents': { 'zh-CN': '子智能体', 'zh-TW': '子智慧體', en: 'Subagents' },
 
   'session.radar.filterAll': { 'zh-CN': '全部', 'zh-TW': '全部', en: 'All' },
   'session.radar.filterRead': { 'zh-CN': '读', 'zh-TW': '讀', en: 'Read' },
   'session.radar.filterWrite': { 'zh-CN': '写', 'zh-TW': '寫', en: 'Write' },
   'session.radar.filterSearch': { 'zh-CN': '搜', 'zh-TW': '搜', en: 'Search' },
   'session.radar.filterImage': { 'zh-CN': '图', 'zh-TW': '圖', en: 'Image' },
-  'session.radar.searchPh': { 'zh-CN': '按文件路径或名称检索…', 'zh-TW': '依檔案路徑或名稱檢索…', en: 'Search file path or name…' },
-  'session.radar.empty': { 'zh-CN': '当前会话暂无文件读写或检索记录', 'zh-TW': '目前工作階段暫無檔案讀寫或檢索紀錄', en: 'No file activity recorded yet' },
+  'session.radar.searchPh': { 'zh-CN': '输入文件名或路径筛选…', 'zh-TW': '輸入檔名或路徑篩選…', en: 'Search file path or name…' },
+  'session.radar.empty': { 'zh-CN': '当前对话还没有读写或搜索过文件', 'zh-TW': '目前對話還沒有讀寫或搜尋過檔案', en: 'No file activity recorded yet' },
 
-  'session.cmdAudit.totalLabel': { 'zh-CN': '执行总计', 'zh-TW': '執行總計', en: 'Total Runs' },
-  'session.cmdAudit.failedLabel': { 'zh-CN': '非零退出', 'zh-TW': '非零退出', en: 'Non-zero Exit' },
+  'session.cmdAudit.totalLabel': { 'zh-CN': '运行次数', 'zh-TW': '執行次數', en: 'Total Runs' },
+  'session.cmdAudit.failedLabel': { 'zh-CN': '报错退出', 'zh-TW': '報錯結束', en: 'Non-zero Exit' },
   'session.cmdAudit.slowLabel': { 'zh-CN': '慢命令', 'zh-TW': '慢命令', en: 'Slow' },
   'session.cmdAudit.bgLabel': { 'zh-CN': '后台命令', 'zh-TW': '背景命令', en: 'Background' },
-  'session.cmdAudit.programsTitle': { 'zh-CN': '程序频次分布 · 点击过滤', 'zh-TW': '程式頻次分佈 · 點擊過濾', en: 'Top Programs · Click to Filter' },
+  'session.cmdAudit.programsTitle': { 'zh-CN': '常用命令统计（点击筛选）', 'zh-TW': '常用命令統計（點擊篩選）', en: 'Top Programs · Click to Filter' },
   'session.cmdAudit.clearFilter': { 'zh-CN': '清除筛选', 'zh-TW': '清除篩選', en: 'Clear' },
-  'session.cmdAudit.searchPh': { 'zh-CN': '筛选命令、参数或程序名…', 'zh-TW': '篩選命令、參數或程式名…', en: 'Filter command, args or program…' },
-  'session.cmdAudit.empty': { 'zh-CN': '当前会话暂无终端或脚本执行记录', 'zh-TW': '目前工作階段暫無終端或腳本執行紀錄', en: 'No terminal commands recorded yet' },
+  'session.cmdAudit.searchPh': { 'zh-CN': '输入命令或参数筛选…', 'zh-TW': '輸入命令或參數篩選…', en: 'Filter command, args or program…' },
+  'session.cmdAudit.empty': { 'zh-CN': '当前对话还没有运行过终端命令', 'zh-TW': '目前對話還沒有執行過終端命令', en: 'No terminal commands recorded yet' },
 
-  'tokens.insights.title': { 'zh-CN': '跨会话全局洞察大盘', 'zh-TW': '跨會話全域洞察儀表板', en: 'Cross-Session Insights' },
+  'tokens.insights.title': { 'zh-CN': '全部对话统计总览', 'zh-TW': '全部對話統計總覽', en: 'Cross-Session Insights' },
   'tokens.insights.filteredDate': { 'zh-CN': '已筛选日期 {date}', 'zh-TW': '已篩選日期 {date}', en: 'Filtered Date {date}' },
   'tokens.insights.clearDate': { 'zh-CN': '显示全部日期', 'zh-TW': '顯示全部日期', en: 'Clear Date Filter' },
-  'tokens.insights.chart7dTitle': { 'zh-CN': '近 7 天成对 Token 与估算费用', 'zh-TW': '近 7 天成對 Token 與估算費用', en: '7-Day Tokens & Est. Cost' },
-  'tokens.insights.topTools': { 'zh-CN': '高频工具榜', 'zh-TW': '高頻工具榜', en: 'Top Tools' },
-  'tokens.insights.topCommands': { 'zh-CN': '高频命令榜', 'zh-TW': '高頻命令榜', en: 'Top Commands' },
-  'tokens.insights.topSkills': { 'zh-CN': '技能加载榜', 'zh-TW': '技能載入榜', en: 'Top Skills' },
-  'tokens.insights.archivesTitle': { 'zh-CN': '会话档案卡片流', 'zh-TW': '會話檔案卡片流', en: 'Session Archives' },
+  'tokens.insights.chart7dTitle': { 'zh-CN': '近 7 天 Token 用量与预估花费', 'zh-TW': '近 7 天 Token 用量與預估花費', en: '7-Day Tokens & Est. Cost' },
+  'tokens.insights.topTools': { 'zh-CN': '最常用工具', 'zh-TW': '最常用工具', en: 'Top Tools' },
+  'tokens.insights.topCommands': { 'zh-CN': '最常用命令', 'zh-TW': '最常用命令', en: 'Top Commands' },
+  'tokens.insights.topSkills': { 'zh-CN': '最常用技能', 'zh-TW': '最常用技能', en: 'Top Skills' },
+  'tokens.insights.archivesTitle': { 'zh-CN': '历史对话列表', 'zh-TW': '歷史對話清單', en: 'Session Archives' },
   'tokens.insights.searchPh': { 'zh-CN': '搜索会话标题或工作区…', 'zh-TW': '搜尋會話標題或工作區…', en: 'Search session title or workspace…' },
   'tokens.insights.allWorkspaces': { 'zh-CN': '全部工作区', 'zh-TW': '全部工作區', en: 'All Workspaces' },
   'tokens.insights.sortRecent': { 'zh-CN': '按最近活跃', 'zh-TW': '依最近活躍', en: 'Most Recent' },
   'tokens.insights.sortTokens': { 'zh-CN': '按 Token 最多', 'zh-TW': '依 Token 最多', en: 'Most Tokens' },
   'tokens.insights.sortCost': { 'zh-CN': '按估算花费', 'zh-TW': '依估算花費', en: 'Highest Est. Cost' },
-  'tokens.insights.empty': { 'zh-CN': '当前筛选条件下暂无归档洞察记录', 'zh-TW': '目前篩選條件下暫無歸檔洞察紀錄', en: 'No matching session archives found' },
+  'tokens.insights.empty': { 'zh-CN': '没有找到符合条件的历史对话', 'zh-TW': '沒有找到符合條件的歷史對話', en: 'No matching session archives found' },
 
-  'hostSettings.subtitle': { 'zh-CN': '与插件共享状态 · 在此查看前后台版本、在线更新与常用开关', 'zh-TW': '與外掛共用狀態 · 在此檢視前後台版本、線上更新與常用開關', en: 'Shared plugin state · inspect frontend/backend versions, updates and preferences' },
+  'hostSettings.subtitle': { 'zh-CN': '查看插件前后台版本、检查在线更新，或调整外观、代理与自动切号设置', 'zh-TW': '檢視外掛前後台版本、檢查線上更新，或調整外觀、代理與自動切號設定', en: 'Shared plugin state · inspect frontend/backend versions, updates and preferences' },
   'hostSettings.btn.accounts': { 'zh-CN': '账号与自动切号', 'zh-TW': '帳號與自動切號', en: 'Accounts & Switch' },
   'hostSettings.btn.quota': { 'zh-CN': '模型额度看板', 'zh-TW': '模型額度看板', en: 'Model Quota' },
   'hostSettings.btn.tokens': { 'zh-CN': '已记录用量', 'zh-TW': '已記錄用量', en: 'Recorded Usage' },
@@ -23900,9 +24276,9 @@ const PANEL_I18N = {
   'hostSettings.lbl.target': { 'zh-CN': '目标版本', 'zh-TW': '目標版本', en: 'Target Version' },
   'hostSettings.notDetected': { 'zh-CN': '未核实到版本号', 'zh-TW': '未核實到版本號', en: 'Version Unverified' },
   'hostSettings.sourceUnknown': { 'zh-CN': '未连接', 'zh-TW': '未連線', en: 'Disconnected' },
-  'hostSettings.versionMismatchShort': { 'zh-CN': '前后台版本未对齐', 'zh-TW': '前後台版本未對齊', en: 'Version Mismatch' },
+  'hostSettings.versionMismatchShort': { 'zh-CN': '前后台版本不一致（需重启）', 'zh-TW': '前後台版本不一致（需重啟）', en: 'Version Mismatch' },
   'hostSettings.beta.label': { 'zh-CN': '接收测试版更新推送', 'zh-TW': '接收測試版更新推送', en: 'Include Beta Releases' },
-  'hostSettings.beta.desc': { 'zh-CN': '与插件配置同步生效. 开启后可检测并升级至 beta 预发布版本.', 'zh-TW': '與外掛設定同步生效. 開啟後可檢測並升級至 beta 預發布版本.', en: 'Synced with plugin settings. Checks and applies beta pre-releases when enabled.' },
+  'hostSettings.beta.desc': { 'zh-CN': '与插件配置同步生效. 开启后可检测并升级至 beta 预发布版本。', 'zh-TW': '與外掛設定同步生效. 開啟後可檢測並升級至 beta 預發布版本。', en: 'Synced with plugin settings. Checks and applies beta pre-releases when enabled.' },
   'hostSettings.btn.check': { 'zh-CN': '检查更新', 'zh-TW': '檢查更新', en: 'Check for Updates' },
   'hostSettings.btn.verify': { 'zh-CN': '核验前后台版本', 'zh-TW': '核驗前後台版本', en: 'Verify Runtime' },
   'hostSettings.sec.prefs': { 'zh-CN': '常用交互设置', 'zh-TW': '常用互動設定', en: 'Common Preferences' },
@@ -23919,7 +24295,7 @@ const PANEL_I18N = {
   'hostSettings.stage.active': { 'zh-CN': '新版已生效', 'zh-TW': '新版已生效', en: 'Active' },
   'hostSettings.stage.error': { 'zh-CN': '更新失败', 'zh-TW': '更新失敗', en: 'Error' },
   'hostSettings.stage.unavailable': { 'zh-CN': '更新不可用', 'zh-TW': '更新不可用', en: 'Unavailable' },
-  'hostSettings.stage.idleHint': { 'zh-CN': '点击检查更新以向 GitHub Releases 核对最新正式版或测试版.', 'zh-TW': '點擊檢查更新以向 GitHub Releases 核對最新正式版或測試版.', en: 'Click Check for Updates to query latest release info.' },
+  'hostSettings.stage.idleHint': { 'zh-CN': '点击检查更新以向 GitHub Releases 核对最新正式版或测试版。', 'zh-TW': '點擊檢查更新以向 GitHub Releases 核對最新正式版或測試版。', en: 'Click Check for Updates to query latest release info.' },
   'hostSettings.diag.route': { 'zh-CN': '当前会话', 'zh-TW': '目前會話', en: 'Active Route' },
   'hostSettings.diag.latency': { 'zh-CN': '最近额度耗时', 'zh-TW': '最近額度耗時', en: 'Last Quota Latency' },
   'hostSettings.diag.mismatch': { 'zh-CN': '版本差异', 'zh-TW': '版本差異', en: 'Version Mismatch' },
@@ -23928,7 +24304,7 @@ const PANEL_I18N = {
   'hostSettings.diag.lastErr': { 'zh-CN': '最近错误', 'zh-TW': '最近錯誤', en: 'Last Error' },
   'composer.runtime.clickHint': { 'zh-CN': '点击查看实时请求与用量', 'zh-TW': '點擊檢視即時請求與用量', en: 'Click for live requests & usage' },
   'ns.settings.aria': { 'zh-CN': 'Context Meter 设置', 'zh-TW': 'Context Meter 設定', en: 'Context Meter Settings' },
-  'ns.group.appearance': { 'zh-CN': '外观、停靠位置与顶栏偏好', 'zh-TW': '外觀、停靠位置與頂欄偏好', en: 'Appearance, Dock & Topbar' },
+  'ns.group.appearance': { 'zh-CN': '外观、打开位置与顶栏显示', 'zh-TW': '外觀、開啟位置與頂欄顯示', en: 'Appearance, Dock & Topbar' },
   'ns.group.interaction': { 'zh-CN': '交互与显示偏好', 'zh-TW': '互動與顯示偏好', en: 'Interaction & Display' },
   'ns.group.accounts': { 'zh-CN': '多账号与阈值自动切号', 'zh-TW': '多帳號與閾值自動切號', en: 'Accounts & Auto-Switch' },
   'ns.group.i18n': { 'zh-CN': '客户端界面语言与品牌', 'zh-TW': '用戶端介面語言與品牌', en: 'Client Language & Brand' },
@@ -23937,32 +24313,32 @@ const PANEL_I18N = {
   'ns.group.billing': { 'zh-CN': '订阅与费用估算', 'zh-TW': '訂閱與費用估算', en: 'Subscription & Cost Estimate' },
   'ns.group.update': { 'zh-CN': '版本更新', 'zh-TW': '版本更新', en: 'Updates' },
   'ns.group.data': { 'zh-CN': '本地数据与诊断', 'zh-TW': '本機資料與診斷', en: 'Local Data & Diagnostics' },
-  'ns.topbarMode.title': { 'zh-CN': '顶栏入口形态', 'zh-TW': '頂欄入口形態', en: 'Topbar Entry Mode' },
+  'ns.topbarMode.title': { 'zh-CN': '顶栏显示样式', 'zh-TW': '頂欄顯示樣式', en: 'Topbar Entry Mode' },
   'ns.themeMode.title': { 'zh-CN': '插件主题外观', 'zh-TW': '外掛主題外觀', en: 'Plugin Theme Mode' },
-  'ns.themeMode.desc': { 'zh-CN': '控制面板深浅配色模式，默认跟随宿主自动切换', 'zh-TW': '控制面板深淺配色模式，預設跟隨宿主自動切換', en: 'Controls plugin light or dark palette, auto-following host by default' },
-  'ns.themeMode.auto': { 'zh-CN': '跟随宿主', 'zh-TW': '跟隨宿主', en: 'Follow Host' },
+  'ns.themeMode.desc': { 'zh-CN': '设置面板深浅色外观，默认跟随客户端自动切换', 'zh-TW': '設定面板深淺色外觀，預設跟隨用戶端自動切換', en: 'Controls plugin light or dark palette, auto-following host by default' },
+  'ns.themeMode.auto': { 'zh-CN': '跟随客户端', 'zh-TW': '跟隨用戶端', en: 'Follow Host' },
   'ns.themeMode.light': { 'zh-CN': '浅色', 'zh-TW': '淺色', en: 'Light' },
   'ns.themeMode.dark': { 'zh-CN': '深色', 'zh-TW': '深色', en: 'Dark' },
   'ns.panelLang.title': { 'zh-CN': '插件面板语言', 'zh-TW': '外掛面板語言', en: 'Plugin Panel Language' },
-  'ns.panelLang.desc': { 'zh-CN': '仅控制 Context Meter 面板与设置语言，不随宿主界面切换', 'zh-TW': '僅控制 Context Meter 面板與設定語言，不隨宿主介面切換', en: 'Controls Context Meter panel and settings language independently' },
-  'ns.topbarMode.desc': { 'zh-CN': '控制顶栏常驻状态入口的展示形式', 'zh-TW': '控制頂欄常駐狀態入口的展示形式', en: 'Controls how the persistent status entry appears in the top bar' },
+  'ns.panelLang.desc': { 'zh-CN': '只改插件面板和设置页语言，不影响客户端本身', 'zh-TW': '只改外掛面板與設定頁語言，不影響用戶端本身', en: 'Controls Context Meter panel and settings language independently' },
+  'ns.topbarMode.desc': { 'zh-CN': '选择聊天窗口顶栏状态图标的显示方式', 'zh-TW': '選擇聊天視窗頂欄狀態圖示的顯示方式', en: 'Controls how the persistent status entry appears in the top bar' },
   'ns.panelDockMode.title': { 'zh-CN': '面板显示位置', 'zh-TW': '面板顯示位置', en: 'Panel Dock Position' },
-  'ns.panelDockMode.desc': { 'zh-CN': '切换详情面板打开时的承载容器', 'zh-TW': '切換詳情面板開啟時的承載容器', en: 'Choose where the detail panel opens' },
-  'ns.autoHideTopbarOnDock.title': { 'zh-CN': '辅助栏与独立页展开时自动隐藏顶栏入口', 'zh-TW': '輔助欄與獨立頁展開時自動隱藏頂欄入口', en: 'Auto-hide topbar entry when docked' },
-  'ns.autoHideTopbarOnDock.desc': { 'zh-CN': '展开停靠面板时自动收起顶栏冗余入口', 'zh-TW': '展開停靠面板時自動收起頂欄冗餘入口', en: 'Hide redundant topbar entry when the sidebar or page panel opens' },
+  'ns.panelDockMode.desc': { 'zh-CN': '选择点击图标后详情面板在哪里展开', 'zh-TW': '選擇點擊圖示後詳情面板在哪裡展開', en: 'Choose where the detail panel opens' },
+  'ns.autoHideTopbarOnDock.title': { 'zh-CN': '右侧栏或独立页打开时自动收起顶栏图标', 'zh-TW': '右側欄或獨立頁開啟時自動收合頂欄圖示', en: 'Auto-hide topbar entry when docked' },
+  'ns.autoHideTopbarOnDock.desc': { 'zh-CN': '面板已经常驻展开时隐藏顶栏重复入口，关闭面板后自动恢复', 'zh-TW': '面板已經常駐展開時隱藏頂欄重複入口，關閉面板後自動恢復', en: 'Hide redundant topbar entry when the sidebar or page panel opens' },
   'ns.colors.title': { 'zh-CN': '指标与背景颜色自定义', 'zh-TW': '指標與背景顏色自訂', en: 'Custom Metric & Surface Colors' },
   'ns.colors.desc': { 'zh-CN': '自定义面板背景、上下文圆环、速率与 Token 色值', 'zh-TW': '自訂面板背景、上下文圓環、速率與 Token 色值', en: 'Customize panel background, context ring, speed, and token colors' },
   'ns.colors.expand': { 'zh-CN': '展开设置', 'zh-TW': '展開設定', en: 'Customize' },
   'ns.colors.collapse': { 'zh-CN': '收起设置', 'zh-TW': '收起設定', en: 'Collapse' },
   'ns.colors.panelBg': { 'zh-CN': '面板背景', 'zh-TW': '面板背景', en: 'Panel Surface' },
-  'ns.radialOrb.desc': { 'zh-CN': '窗口顶层可拖拽悬浮球，点击展开 360° 六瓣花环', 'zh-TW': '視窗頂層可拖曳懸浮球，點擊展開 360° 六瓣花環', en: 'Draggable floating orb that expands into a 360° six-petal ring' },
-  'ns.radialTopbar.desc': { 'zh-CN': '点击顶栏上下文圆环原地收缩为正圆并向下展开 180° 扇形', 'zh-TW': '點擊頂欄上下文圓環原地收縮為正圓並向下展開 180° 扇形', en: 'Click the topbar ring to expand a downward 180° radial menu' },
-  'ns.radialBottombar.desc': { 'zh-CN': '点击输入框下方上下文入口原地收缩为正圆并向上展开 180° 扇形', 'zh-TW': '點擊輸入框下方上下文入口原地收縮為正圓並向上展開 180° 扇形', en: 'Click the composer ring to expand an upward 180° radial menu' },
-  'ns.showComposerBar.title': { 'zh-CN': '输入框下方显示底栏状态摘要', 'zh-TW': '輸入框下方顯示底欄狀態摘要', en: 'Show status bar below composer' },
-  'ns.showComposerBar.desc': { 'zh-CN': '在输入框底部展示当前上下文、速率、缓存命中与额度摘要', 'zh-TW': '在輸入框底部展示目前上下文、速率、快取命中與額度摘要', en: 'Shows context, speed, cache hit rate, and quota below the input box' },
-  'ns.turnFooter.desc': { 'zh-CN': '在助手回复操作栏末尾显示本轮模型、用量与耗时微标', 'zh-TW': '在助手回覆操作欄末尾顯示本輪模型、用量與耗時微標', en: 'Shows per-turn model, token usage, and latency badge in reply actions' },
-  'ns.nextPrompt.desc': { 'zh-CN': '默认关闭 · 开启后每轮结束会调用当前账号模型并消耗额外额度，按 Tab 填入草稿', 'zh-TW': '預設關閉 · 開啟後每輪結束會呼叫目前帳號模型並消耗額外額度，按 Tab 填入草稿', en: 'Off by default · queries active model after each turn using quota; press Tab to insert' },
-  'ns.autoSwitch.desc': { 'zh-CN': '达阈值后等待当前生成空闲且单窗口时切往备选账号', 'zh-TW': '達閾值後等待目前生成空閒且單視窗時切往備選帳號', en: 'Switches to a candidate account once threshold hits, idle, and single window' },
+  'ns.radialOrb.desc': { 'zh-CN': '窗口内可拖动的悬浮球，点击展开环形快捷菜单', 'zh-TW': '視窗內可拖曳的懸浮球，點擊展開環形捷徑選單', en: 'Draggable floating orb that expands into a 360° six-petal ring' },
+  'ns.radialTopbar.desc': { 'zh-CN': '点击顶栏上下文圆环，向下展开半圆快捷菜单', 'zh-TW': '點擊頂欄上下文圓環，向下展開半圓捷徑選單', en: 'Click the topbar ring to expand a downward 180° radial menu' },
+  'ns.radialBottombar.desc': { 'zh-CN': '点击输入框下方的上下文状态，向上展开半圆快捷菜单', 'zh-TW': '點擊輸入框下方的上下文狀態，向上展開半圓捷徑選單', en: 'Click the composer ring to expand an upward 180° radial menu' },
+  'ns.showComposerBar.title': { 'zh-CN': '输入框下方显示状态栏', 'zh-TW': '輸入框下方顯示狀態列', en: 'Show status bar below composer' },
+  'ns.showComposerBar.desc': { 'zh-CN': '在聊天输入框下方显示上下文、速度、缓存命中率和剩余额度', 'zh-TW': '在聊天輸入框下方顯示上下文、速度、快取命中率與剩餘額度', en: 'Shows context, speed, cache hit rate, and quota below the input box' },
+  'ns.turnFooter.desc': { 'zh-CN': '在每条 AI 回复下方显示本轮使用的模型、Token 用量和耗时', 'zh-TW': '在每則 AI 回覆下方顯示本輪使用的模型、Token 用量與耗時', en: 'Shows per-turn model, token usage, and latency badge in reply actions' },
+  'ns.nextPrompt.desc': { 'zh-CN': '默认关闭 · 开启后每轮结束会预测下一句提问（消耗少量当前账号额度），按 Tab 填入', 'zh-TW': '預設關閉 · 開啟後每輪結束會預測下一句提問（消耗少量目前帳號額度），按 Tab 填入', en: 'Off by default · queries active model after each turn using quota; press Tab to insert' },
+  'ns.autoSwitch.desc': { 'zh-CN': '额度低于设定值后，等当前回复结束且只剩一个窗口时自动切换到备选账号', 'zh-TW': '額度低於設定值後，等目前回覆結束且只剩一個視窗時自動切換至備選帳號', en: 'Switches to a candidate account once threshold hits, idle, and single window' },
   'ns.autoSwitch.emptyCands': { 'zh-CN': '暂无可切入的备选账号', 'zh-TW': '暫無可切入的備選帳號', en: 'No candidate accounts available' },
   'ns.autoSwitchPool.desc': { 'zh-CN': '选择触发自动切号监测的模型共享额度池', 'zh-TW': '選擇觸發自動切號監測的模型共用額度池', en: 'Select the shared model pool monitored for auto-switching' },
   'ns.autoSwitchTarget.desc': { 'zh-CN': '仅从 Gemini 或 Claude / GPT 的 5 小时与周额度中选择具体监控项', 'zh-TW': '僅從 Gemini 或 Claude / GPT 的 5 小時與週額度中選擇具體監控項', en: 'Choose a specific 5h or weekly quota target for Gemini or Claude / GPT' },
@@ -23970,12 +24346,12 @@ const PANEL_I18N = {
   'ns.autoSwitchRule.desc': { 'zh-CN': '修改规则后请点击保存切号规则，再拨动总开关', 'zh-TW': '修改規則後請點擊儲存切號規則，再撥動總開關', en: 'Save rule changes before toggling the master switch' },
   'ns.clientLang.title': { 'zh-CN': 'Antigravity 客户端界面语言', 'zh-TW': 'Antigravity 用戶端介面語言', en: 'Antigravity Client Language' },
   'ns.brand.title': { 'zh-CN': '左上角品牌文字显示', 'zh-TW': '左上角品牌文字顯示', en: 'Top-Left Brand Text' },
-  'ns.brand.desc': { 'zh-CN': '仅作用于宿主左上角品牌位，不影响插件面板语言', 'zh-TW': '僅作用於宿主左上角品牌位，不影響外掛面板語言', en: 'Applies only to host header brand slot without changing plugin panel language' },
-  'ns.rehydrate.desc': { 'zh-CN': '压缩后自动从本地记录把最初要求、最近原话与刚改文件补回给 AI', 'zh-TW': '壓縮後自動從本機紀錄把最初要求、最近原話與剛改檔案補回給 AI', en: 'Restores initial request, recent turns, and edited files from local records after compaction' },
-  'ns.enhance.desc': { 'zh-CN': '调整语言服务提示模板档位并支持恢复官方默认', 'zh-TW': '調整語言服務提示範本檔位並支援恢復官方預設', en: 'Tunes language-server prompt tiers with stock restore support' },
-  'ns.enhanceTitle.desc': { 'zh-CN': '等长替换会话命名提示词，支持随时恢复英文', 'zh-TW': '等長替換工作階段命名提示詞，支援隨時恢復英文', en: 'Fixed-length slot replacement for chat naming prompt, reversible to English' },
+  'ns.brand.desc': { 'zh-CN': '只修改客户端左上角显示的软件名，不影响插件面板语言', 'zh-TW': '只修改用戶端左上角顯示的軟體名稱，不影響外掛面板語言', en: 'Applies only to host header brand slot without changing plugin panel language' },
+  'ns.rehydrate.desc': { 'zh-CN': '上下文被压缩后，自动从本机记录把最初需求、最近原话和刚改过的文件补回给 AI', 'zh-TW': '上下文被壓縮後，自動從本機紀錄把最初需求、最近原話與剛改過的檔案補回給 AI', en: 'Restores initial request, recent turns, and edited files from local records after compaction' },
+  'ns.enhance.desc': { 'zh-CN': '精简客户端内置提示词并加强事实核对，随时可恢复官方默认', 'zh-TW': '精簡用戶端內建提示詞並加強事實核對，隨時可恢復官方預設', en: 'Tunes language-server prompt tiers with stock restore support' },
+  'ns.enhanceTitle.desc': { 'zh-CN': '让新对话自动生成简短的中文标题，随时可恢复英文', 'zh-TW': '讓新對話自動產生簡短的中文標題，隨時可恢復英文', en: 'Fixed-length slot replacement for chat naming prompt, reversible to English' },
   'ns.proxyEnabled.title': { 'zh-CN': '启用本地免 TUN 代理', 'zh-TW': '啟用本機免 TUN 代理', en: 'Enable No-TUN Local Proxy' },
-  'ns.proxyEnabled.desc': { 'zh-CN': '无需开启系统级虚拟网卡即可接管模型请求', 'zh-TW': '無需開啟系統級虛擬網路卡即可接管模型請求', en: 'Routes model requests through local proxy without system TUN adapter' },
+  'ns.proxyEnabled.desc': { 'zh-CN': '不用开系统级 TUN 虚拟网卡，直接让客户端走本地代理联网', 'zh-TW': '不用開系統級 TUN 虛擬網路卡，直接讓用戶端走本機代理連網', en: 'Routes model requests through local proxy without system TUN adapter' },
   'ns.proxyUrl.title': { 'zh-CN': '代理地址', 'zh-TW': '代理位址', en: 'Proxy Address' },
   'ns.proxyUrl.desc': { 'zh-CN': '填写本地 HTTP 或 SOCKS5 代理端口', 'zh-TW': '填寫本機 HTTP 或 SOCKS5 代理連接埠', en: 'Local HTTP or SOCKS5 proxy endpoint' },
   'ns.proxy.test': { 'zh-CN': '测试连通性', 'zh-TW': '測試連通性', en: 'Test Connection' },
@@ -23986,7 +24362,7 @@ const PANEL_I18N = {
   'ns.billingRegion.desc': { 'zh-CN': '按所选地区参考定价与汇率折算估算金额', 'zh-TW': '依所選地區參考定價與匯率折算估算金額', en: 'Estimates cost using regional reference pricing and exchange rate' },
   'ns.autoCheckUpdate.title': { 'zh-CN': '启动时自动检查更新但不自动安装', 'zh-TW': '啟動時自動檢查更新但不自動安裝', en: 'Auto-check updates on startup' },
   'ns.autoCheckUpdate.desc': { 'zh-CN': '发现新版本时仅在界面内提示', 'zh-TW': '發現新版本時僅在介面內提示', en: 'Notify inside UI only without auto-installing' },
-  'ns.exportDiag.desc': { 'zh-CN': '用于排查采集异常或备份当前运行态信息', 'zh-TW': '用於排查擷取異常或備份目前執行態資訊', en: 'Export current runtime state for troubleshooting' },
+  'ns.exportDiag.desc': { 'zh-CN': '遇到统计不准或连接问题时，导出运行状态方便排查', 'zh-TW': '遇到統計不準或連線問題時，匯出執行狀態方便排查', en: 'Export current runtime state for troubleshooting' },
   'ns.exportDiag.btn': { 'zh-CN': '导出诊断包', 'zh-TW': '匯出診斷包', en: 'Export Diagnostics' },
   'ns.exportDiag.done': { 'zh-CN': '已导出运行态诊断文件', 'zh-TW': '已匯出執行態診斷檔案', en: 'Diagnostics exported' },
   'ns.exportDiag.copied': { 'zh-CN': '已复制运行态诊断信息到剪贴板', 'zh-TW': '已複製執行態診斷資訊到剪貼簿', en: 'Diagnostics copied to clipboard' },
@@ -25296,26 +25672,26 @@ function formatPeriodCalendarLabel(currentPeriod) {
 
     let formulaNote = null;
     if (maxTokens !== null && maxOutputTokens !== null && maxTokens > maxOutputTokens) {
-      formulaNote = '模型理论输入上限 = maxTokens - maxOutputTokens（动态默认按 max(maxOutputTokens, 40,000) 预留）';
+      formulaNote = '模型最大可输入长度 = 总窗口 - 最大输出（动态跟随默认至少预留 40,000 输出空间）';
     } else if (maxTokens !== null && maxOutputTokens === null) {
-      formulaNote = 'IDE 仅返回总窗口但缺少 maxOutputTokens，无法推导模型理论输入上限';
+      formulaNote = '客户端只返回了总窗口，缺少最大输出长度，暂时无法算出最大可输入长度';
     }
 
     let policyNote = null;
     if (runtimePolicy.runtimeState === 'pending_restart') {
-      policyNote = '磁盘配置已变更但运行中的客户端尚未重启，当前运行策略与可采纳上限待确认';
+      policyNote = '设置已写入但客户端尚未重启，当前运行策略与实际可设上限待重启后确认';
     } else if (runtimePolicy.runtimeState === 'runtime_unconfirmed') {
-      policyNote = '仅检测到磁盘配置，尚未确认运行中进程已加载该策略';
+      policyNote = '已读取到本地设置，等待确认运行中的客户端是否已加载';
     } else if (runtimePolicy.runtimeState === 'partial') {
-      policyNote = '检测到当前环境处于部分异常状态，运行策略上限未知';
+      policyNote = '当前客户端状态检测异常，实际限制上限未知';
     } else if (runtimePolicy.runtimeState === 'unknown') {
-      policyNote = '尚未获取或无法确认当前客户端运行策略，默认预算及目标采纳范围标为未知';
+      policyNote = '暂时无法确认客户端当前的运行策略，默认上限与可设范围显示为未知';
     } else if (runtimePolicy.runtimeMode === 'fixed' && currentClientLimitTokens !== null) {
-      policyNote = `当前客户端运行于固定限制 ${currentClientLimitTokens.toLocaleString('en-US')} tokens`;
+      policyNote = `当前客户端使用固定上限 ${currentClientLimitTokens.toLocaleString('en-US')} tokens`;
     } else if (runtimePolicy.runtimeMode === 'default') {
-      policyNote = '当前客户端运行于默认 256,000 tokens 限制';
+      policyNote = '当前客户端使用默认的 256,000 tokens 上限';
     } else if (runtimePolicy.runtimeMode === 'dynamic') {
-      policyNote = '当前客户端已开启 Dynamic 动态跟随，按模型自身上限裁剪';
+      policyNote = '当前客户端已开启跟随模型模式，按各模型自身上限分配';
     }
 
     const rangeMin = maxAdjustableTokens !== null
@@ -30851,7 +31227,25 @@ try {
     }
   }
 
-  // 定位上下文悬停气泡：空间足够时优先在圆环上方，顶部空间不足时自动翻转至下方，左右防裁切
+  let tooltipHideTimer = null;
+
+  function cancelHideContextTooltip() {
+    if (tooltipHideTimer) {
+      clearTimeout(tooltipHideTimer);
+      tooltipHideTimer = null;
+    }
+  }
+
+  function scheduleHideContextTooltip(delayMs = 165) {
+    cancelHideContextTooltip();
+    tooltipHideTimer = setTimeout(() => {
+      tooltipHideTimer = null;
+      hideContextTooltip();
+    }, delayMs);
+  }
+  earlyDisposeHooks.push(cancelHideContextTooltip);
+
+  // 定位上下文专属悬浮窗：优先右对齐或居中于 #badge，顶部空间不足时自动翻转至下方，左右防裁切
   function positionContextTooltip() {
     const tip = el('context-tooltip');
     const badge = el('badge');
@@ -30859,36 +31253,29 @@ try {
     try {
       const bRect = badge.getBoundingClientRect();
       if (bRect.width === 0 && bRect.height === 0) return;
-      const tRect = tip.getBoundingClientRect ? tip.getBoundingClientRect() : { width: 190, height: 66 };
-      const tipW = tRect.width || 190;
-      const tipH = tRect.height || 66;
+      const tRect = tip.getBoundingClientRect ? tip.getBoundingClientRect() : { width: 328, height: 186 };
+      const tipW = tRect.width || 328;
+      const tipH = tRect.height || 186;
       const vw = (typeof window !== 'undefined' && window.innerWidth) || 1280;
       const vh = (typeof window !== 'undefined' && window.innerHeight) || 800;
-      const gap = 7;
+      const gap = 8;
 
       const spaceAbove = bRect.top;
       const spaceBelow = vh - bRect.bottom;
       let top;
-      if (spaceAbove >= tipH + gap + 6 || spaceAbove > spaceBelow) {
-        top = bRect.top - tipH - gap;
-        tip.setAttribute('data-placement', 'top');
-      } else {
+      if (spaceBelow >= tipH + gap + 8 || spaceBelow >= spaceAbove) {
         top = bRect.bottom + gap;
         tip.setAttribute('data-placement', 'bottom');
+      } else {
+        top = bRect.top - tipH - gap;
+        tip.setAttribute('data-placement', 'top');
       }
-      top = snapToDevicePixel(Math.max(6, Math.min(vh - tipH - 6, top)));
+      top = snapToDevicePixel(Math.max(8, Math.min(vh - tipH - 8, top)));
 
-      let left = bRect.left + bRect.width / 2 - tipW / 2;
-      const om = el('overflow-menu');
-      if (om && !om.hidden && typeof om.getBoundingClientRect === 'function') {
-        const omRect = om.getBoundingClientRect();
-        if (omRect && omRect.width > 0 && omRect.left - tipW - 8 >= 8) {
-          left = omRect.left - tipW - 8;
-          if (Number.isFinite(omRect.top) && omRect.top > 0) {
-            top = snapToDevicePixel(Math.max(6, Math.min(vh - tipH - 6, omRect.top)));
-          }
-        }
-      }
+      // 靠近右边缘时优先与 #badge 右缘对齐，否则水平居中并安全夹紧在视口内
+      let left = (vw - bRect.right < tipW * 0.55)
+        ? (bRect.right - tipW)
+        : (bRect.left + bRect.width / 2 - tipW / 2);
       left = snapToDevicePixel(Math.max(8, Math.min(vw - tipW - 8, left)));
 
       tip.style.top = `${top}px`;
@@ -30900,16 +31287,30 @@ try {
     if (enforceMarketplaceAvoidance()) return;
     const tip = el('context-tooltip');
     if (!tip || isAnyPanelOpen()) return;
+    cancelHideContextTooltip();
+    if (el('overflow-menu') && !el('overflow-menu').hidden) {
+      closePanelPicker();
+    }
+    if (typeof renderContextHoverPopover === 'function') {
+      try { renderContextHoverPopover(); } catch { }
+    }
     state.tooltipOpen = true;
     tip.setAttribute('data-visible', 'true');
+    syncHostStackingElevation(true);
     positionContextTooltip();
   }
 
   function hideContextTooltip() {
+    cancelHideContextTooltip();
     const tip = el('context-tooltip');
     if (!tip) return;
     state.tooltipOpen = false;
     tip.setAttribute('data-visible', 'false');
+    syncHostStackingElevation(Boolean(
+      isAnyPanelOpen()
+      || (el('overflow-menu') && !el('overflow-menu').hidden)
+      || state.radialMenuOpen
+    ));
   }
 
   let elevatedStackAncestor = null;
@@ -38169,7 +38570,8 @@ let activeCnyTimerId = null;
   }
 
   el('badge-quota')?.addEventListener('click', e => {
-    if (e?.altKey || e?.detail === 0) {
+    hideContextTooltip();
+    if (e?.altKey || e?.detail === 0 || e?.detail === undefined) {
       e?.preventDefault?.();
       toggleQuota('badge-quota');
       return;
@@ -38239,20 +38641,31 @@ let activeCnyTimerId = null;
     });
   }
 
+  const isAuxDockedSwitchActive = () => host.getAttribute?.('data-dock') === 'aux' && isAnyPanelOpen();
+
   for (const pickerTriggerId of ['badge-quota', 'badge-overflow', 'badge-dock-wake']) {
     const triggerEl = el(pickerTriggerId);
     if (!triggerEl) continue;
     triggerEl.addEventListener('mouseenter', () => {
       hideContextTooltip();
+      // 额度和上下文独立：常规浮层模式下悬停 #badge-quota 不再弹出通用统计切换菜单（仅右侧栏停靠切换或点击省略号时展开）
+      if (pickerTriggerId === 'badge-quota' && !isAuxDockedSwitchActive()) return;
       openPanelPicker(pickerTriggerId, { viaHover: true });
     });
-    triggerEl.addEventListener('mouseleave', () => scheduleClosePanelPicker());
+    triggerEl.addEventListener('mouseleave', () => {
+      if (pickerTriggerId === 'badge-quota' && !isAuxDockedSwitchActive()) return;
+      scheduleClosePanelPicker();
+    });
     triggerEl.addEventListener('focus', () => {
       if (!canOpenPickerOnFocus(triggerEl)) return;
       hideContextTooltip();
+      if (pickerTriggerId === 'badge-quota' && !isAuxDockedSwitchActive()) return;
       openPanelPicker(pickerTriggerId);
     });
-    triggerEl.addEventListener('blur', () => scheduleClosePanelPicker(120));
+    triggerEl.addEventListener('blur', () => {
+      if (pickerTriggerId === 'badge-quota' && !isAuxDockedSwitchActive()) return;
+      scheduleClosePanelPicker(120);
+    });
   }
   el('close').addEventListener('click', () => showPanel('none'));
   el('close-tokens')?.addEventListener('click', () => showPanel('none'));
@@ -38610,14 +39023,24 @@ let activeCnyTimerId = null;
       if (!isAnyPanelOpen()) showContextTooltip();
       return;
     }
-    openPanelPicker('badge', { viaHover: true });
+    if (isAuxDockedSwitchActive()) {
+      openPanelPicker('badge', { viaHover: true });
+      return;
+    }
     if (!isAnyPanelOpen()) {
       showContextTooltip();
     }
   });
-  el('badge').addEventListener('mouseleave', () => {
-    hideContextTooltip();
-    scheduleClosePanelPicker();
+  el('badge').addEventListener('mouseleave', (e) => {
+    if (isAuxDockedSwitchActive()) {
+      scheduleClosePanelPicker();
+      return;
+    }
+    if (e && typeof e.clientX === 'number') {
+      scheduleHideContextTooltip(165);
+    } else {
+      hideContextTooltip();
+    }
   });
   el('badge').addEventListener('focus', () => {
     if (enforceMarketplaceAvoidance()) return;
@@ -38628,12 +39051,99 @@ let activeCnyTimerId = null;
       return;
     }
     if (!canOpenPickerOnFocus(el('badge'))) return;
-    openPanelPicker('badge');
+    if (isAuxDockedSwitchActive()) {
+      openPanelPicker('badge');
+      return;
+    }
     if (!isAnyPanelOpen()) showContextTooltip();
   });
   el('badge').addEventListener('blur', () => {
     hideContextTooltip();
-    scheduleClosePanelPicker(120);
+    if (isAuxDockedSwitchActive()) scheduleClosePanelPicker(120);
+  });
+
+  // 绑定 Claude 风格上下文悬浮窗内部交互（悬停保持、横条/圆环切换、一键 /compact、展开详细构成与跳转解剖台）
+  const ctxTooltipEl = el('context-tooltip');
+  if (ctxTooltipEl) {
+    ctxTooltipEl.addEventListener('mouseenter', () => {
+      cancelHideContextTooltip();
+    });
+    ctxTooltipEl.addEventListener('mouseleave', (e) => {
+      if (e && typeof e.clientX === 'number') {
+        scheduleHideContextTooltip(150);
+      } else {
+        hideContextTooltip();
+      }
+    });
+    ctxTooltipEl.addEventListener('focusin', () => cancelHideContextTooltip());
+  }
+
+  const openFullContextInspectorFromPopover = (e) => {
+    e?.stopPropagation?.();
+    hideContextTooltip();
+    openContextSessionPanel('badge', { toggleWhenSameAnchor: false, historyDrawerOpen: false });
+    if (state.route && !state.timelineLoading && typeof fetchSessionTimeline === 'function') {
+      void fetchSessionTimeline(state.route, { force: !state.sessionTimeline });
+    }
+    if (typeof revealAndScrollToCockpitWidget === 'function') {
+      revealAndScrollToCockpitWidget('context-inspector', { flash: true });
+    }
+  };
+  el('ctx-pop-header-btn')?.addEventListener('click', openFullContextInspectorFromPopover);
+  el('ctx-pop-open-inspector-btn')?.addEventListener('click', openFullContextInspectorFromPopover);
+
+  el('ctx-pop-breakdown-btn')?.addEventListener('click', (e) => {
+    e?.stopPropagation?.();
+    state.ctxPopoverBreakdownOpen = !state.ctxPopoverBreakdownOpen;
+    if (typeof renderContextHoverPopover === 'function') renderContextHoverPopover();
+    positionContextTooltip();
+  });
+
+  const setContextPopoverVisualMode = (mode) => {
+    const nextMode = mode === 'ring' ? 'ring' : 'bar';
+    state.ctxPopoverVisualMode = nextMode;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('ag_ctx_popover_visual_mode', nextMode);
+      }
+    } catch { }
+    if (typeof renderContextHoverPopover === 'function') renderContextHoverPopover();
+    positionContextTooltip();
+  };
+  el('ctx-pop-mode-bar')?.addEventListener('click', (e) => {
+    e?.stopPropagation?.();
+    setContextPopoverVisualMode('bar');
+  });
+  el('ctx-pop-mode-ring')?.addEventListener('click', (e) => {
+    e?.stopPropagation?.();
+    setContextPopoverVisualMode('ring');
+  });
+
+  el('ctx-pop-compact-btn')?.addEventListener('click', async (e) => {
+    e?.stopPropagation?.();
+    const compactBtn = el('ctx-pop-compact-btn');
+    const updTxt = el('ctx-pop-updated-text');
+    if (compactBtn) compactBtn.disabled = true;
+    try {
+      const ok = await requestOfficialCompact(false);
+      const statusMsg = el('compact-settings-status')?.textContent || '';
+      if (updTxt && statusMsg) {
+        updTxt.textContent = statusMsg;
+      } else if (updTxt && ok) {
+        updTxt.textContent = t('compact.settings.submitted');
+      }
+    } finally {
+      if (compactBtn && !hasActiveCompactionOrGeneration()) compactBtn.disabled = false;
+    }
+  });
+
+  el('ctx-pop-updated-btn')?.addEventListener('click', (e) => {
+    e?.stopPropagation?.();
+    if (state.route && !state.scanBusy) {
+      const updTxt = el('ctx-pop-updated-text');
+      if (updTxt) updTxt.textContent = t('ctxPop.refreshing');
+      void scan(state.generation, state.route, true);
+    }
   });
 
   el('theme-toggle')?.addEventListener('click', cycleTheme);
@@ -39401,9 +39911,15 @@ let activeCnyTimerId = null;
   }
 
   function hasActiveCompactionOrGeneration() {
-    return Boolean(state.compacting || state.livePendingRequest || state.turnState?.streaming || state.lastDomCompactingActive
-      || state.sessionCalls?.at(-1)?.status === 'streaming'
-      || document.querySelector?.('.surface-composer button[data-testid="stop-button"], .surface-composer button[aria-label^="Stop"], .surface-composer button[aria-label^="停止"]'));
+    if (state.compacting || state.livePendingRequest || state.turnState?.streaming || state.lastDomCompactingActive
+      || state.sessionCalls?.at(-1)?.status === 'streaming') {
+      return true;
+    }
+    try {
+      return Boolean(document.querySelector?.('.surface-composer button[data-testid="stop-button"], .surface-composer button[aria-label^="Stop"], .surface-composer button[aria-label^="停止"]'));
+    } catch {
+      return false;
+    }
   }
 
   async function requestOfficialCompact(auto = false) {
@@ -41961,9 +42477,9 @@ let activeCnyTimerId = null;
     const obs = evalCore.observation;
     const obsBudget = Number(obs?.budget || 0);
 
-    const noVerifyText = isEnEval ? 'Not verified in this session' : (isTwEval ? '尚無本次驗證' : '尚无本次验证');
+    const noVerifyText = isEnEval ? 'Not verified in this session' : (isTwEval ? '尚無本次驗證' : '本对话尚未发消息确认');
     let requestText = dispatched
-      ? (isEnEval ? 'Default passthrough (no override)' : (isTwEval ? '預設透傳（未附加自訂參數）' : '默认透传（未附加自定义参数）'))
+      ? (isEnEval ? 'Default passthrough (no override)' : (isTwEval ? '跟隨預設（未指定長度）' : '跟随默认（未指定长度）'))
       : noVerifyText;
     if (dispatched) {
       if (dispatched.status === 'send_failed') {
@@ -41972,13 +42488,13 @@ let activeCnyTimerId = null;
       } else if (dispatched.status === 'aborted') {
         requestText = isEnEval ? 'Aborted' : (isTwEval ? '已取消發送' : '已取消发送');
       } else if (dispatched.status === 'uninjectable') {
-        requestText = isEnEval ? 'Passthrough (missing model identity / frame)' : (isTwEval ? '透傳未注入（缺少可靠模型/不支援影格）' : '透传未注入（缺少可靠模型/不支持帧）');
+        requestText = isEnEval ? 'Passthrough (missing model identity / frame)' : (isTwEval ? '未寫入參數（無法識別模型）' : '未写入参数（无法识别模型）');
       } else if (dispatched.sentMode === 'fixed' && dispatched.sentLimitTokens) {
         requestText = isEnEval
           ? `${formatKShort(dispatched.sentLimitTokens)} (${fmt(dispatched.sentLimitTokens)} tokens)`
           : `${formatKShort(dispatched.sentLimitTokens)}（${fmt(dispatched.sentLimitTokens)} tokens）`;
       } else if (dispatched.sentMode === 'dynamic') {
-        requestText = isEnEval ? 'Dynamic (fixed limit cleared)' : (isTwEval ? '動態跟隨（已清除固定數值）' : '动态跟随（已清除固定数值）');
+        requestText = isEnEval ? 'Dynamic (fixed limit cleared)' : (isTwEval ? '動態跟隨（不設固定上限）' : '动态跟随（不设固定上限）');
       }
       if (dispatched.timestamp) {
         requestText += ` · ${formatMonthDayTime(dispatched.timestamp)}`;
@@ -42004,20 +42520,20 @@ let activeCnyTimerId = null;
       observedText = isEnEval
         ? `Historical only: ${fmt(obsBudget)} tokens${effTxt} (current setting unverified)`
         : (isTwEval
-          ? `僅見歷史觀測 ${fmt(obsBudget)} tokens${effTxt}（目前設定尚無本次驗證）`
-          : `仅见历史观测 ${fmt(obsBudget)} tokens${effTxt}（当前设置尚无本次验证）`);
+          ? `上次對話為 ${fmt(obsBudget)} tokens${effTxt}（目前設定尚未發訊息確認）`
+          : `上次对话为 ${fmt(obsBudget)} tokens${effTxt}（当前设置尚未发消息确认）`);
     }
 
     const convoId = evalCore.convoId || activeConvId || '—';
 
     let status = evalCore.status;
-    let badge = t('models.status.savedPendingDispatch') || '已保存，下一次发送时尝试应用';
+    let badge = t('models.status.savedPendingDispatch') || '已保存，下次发消息时生效';
     let pillClass = 'pill-muted';
     let diagnosis = isEnEval
       ? 'Saved target limit; it will be injected automatically on the next request.'
       : (isTwEval
-        ? '已儲存目標參數，將在下次發起請求時自動注入並發送。'
-        : '已保存目标参数，将在下次发起请求时自动注入并发送。');
+        ? '已儲存目標長度，下次發送訊息時會自動帶上。'
+        : '已保存目标长度，下次发消息时会自动带上。');
 
     if (status === 'default') {
       if (evalCore.diagnosisCode === 'default_confirmed') {
@@ -42026,79 +42542,79 @@ let activeCnyTimerId = null;
         diagnosis = isEnEval
           ? `Passed through as client default (no override); reply confirmed ${fmt(obsBudget)} tokens.`
           : (isTwEval
-            ? `本次請求已依用戶端預設透傳（未附加自訂覆寫），收到新回覆確認實際採用 ${fmt(obsBudget)} tokens。`
-            : `本次请求已按客户端默认透传（未附加自定义覆盖），收到新回复确认实际采用 ${fmt(obsBudget)} tokens。`);
+            ? `目前使用用戶端預設規則，收到新回覆確認實際分配 ${fmt(obsBudget)} tokens。`
+            : `当前使用客户端默认规则，收到新回复确认实际分配 ${fmt(obsBudget)} tokens。`);
       } else {
         badge = t('status.savedDefault') || '使用模型默认值';
         pillClass = 'pill-muted';
         diagnosis = isEnEval
           ? 'Client default active (no override); verified on next request.'
           : (isTwEval
-            ? '已還原/維持用戶端預設（不附加覆寫參數），將在下一次發送時生效並驗證實際採用值。'
-            : '已恢复/保持客户端默认（不附加覆盖参数），将在下一次发送时生效并验证实际采用值。');
+            ? '已恢復用戶端預設規則，下次發送訊息後確認實際長度。'
+            : '已恢复客户端默认规则，下次发消息后确认实际长度。');
       }
     } else if (status === 'send_failed') {
       badge = isEnEval ? 'Send failed (unconfirmed)' : (isTwEval ? '發送失敗（未確認）' : '发送失败（未确认）');
       pillClass = 'pill-bad';
-      const errMsg = evalCore.errorMessage ? translateBackendText(evalCore.errorMessage) : (isEnEval ? 'network or transport error' : (isTwEval ? '網路或傳輸錯誤' : '网络或传输错误'));
+      const errMsg = evalCore.errorMessage ? translateBackendText(evalCore.errorMessage) : (isEnEval ? 'network or transport error' : (isTwEval ? '網路或連線異常' : '网络或连接异常'));
       diagnosis = isEnEval
         ? `Request failed (${errMsg}); actual budget could not be confirmed.`
-        : (isTwEval ? `本次請求發送失敗（${errMsg}），因此無法確認實際預算。` : `本次请求发送失败（${evalCore.errorMessage || '网络或传输错误'}），因此无法确认实际预算。`);
+        : (isTwEval ? `本次訊息發送失敗（${errMsg}），暫時無法確認實際生效長度。` : `本次消息发送失败（${evalCore.errorMessage || '网络或连接异常'}），暂时无法确认实际生效长度。`);
     } else if (status === 'aborted') {
       badge = isEnEval ? 'Aborted (unconfirmed)' : (isTwEval ? '已取消（未確認）' : '已取消（未确认）');
       pillClass = 'pill-muted';
-      diagnosis = isEnEval ? 'Request was cancelled before a reply was received.' : (isTwEval ? '本次請求在完成前被取消，未收到新回覆。' : '本次请求在完成前被取消，未收到新回复。');
+      diagnosis = isEnEval ? 'Request was cancelled before a reply was received.' : (isTwEval ? '本次請求中途已取消，尚未收到新回覆。' : '本次请求中途已取消，还没收到新回复。');
     } else if (status === 'uninjectable') {
-      badge = isEnEval ? 'Not injected (passthrough)' : (isTwEval ? '本次未注入（已透傳）' : '本次未注入（已透传）');
+      badge = isEnEval ? 'Not injected (passthrough)' : (isTwEval ? '本次未帶上設定' : '本次未带上设置');
       pillClass = 'pill-warn';
-      const reasonTxt = evalCore.diagnosisCode || (isEnEval ? 'missing model identity or unsupported frame' : (isTwEval ? '缺少可靠模型身分或協定格式不支援' : '缺少可靠模型身份或协议格式不支持'));
+      const reasonTxt = evalCore.diagnosisCode || (isEnEval ? 'missing model identity or unsupported frame' : (isTwEval ? '未能識別模型或請求格式不支援' : '未能识别模型或请求格式不支持'));
       diagnosis = isEnEval
         ? `Could not inject override (${reasonTxt}); passed through unchanged.`
-        : (isTwEval ? `未能向本次請求自動注入參數（${reasonTxt}），已保持原樣透傳。` : `未能向本次请求自动注入参数（${evalCore.diagnosisCode || '缺少可靠模型身份或协议格式不支持'}），已保持原样透传。`);
+        : (isTwEval ? `本次請求未能帶上自訂長度（${reasonTxt}），已維持原樣發送。` : `本次请求未能带上自定义长度（${evalCore.diagnosisCode || '未能识别模型或请求格式不支持'}），已保持原样发送。`);
     } else if (status === 'confirmed') {
-      badge = t('models.status.confirmed') || '实际预算已确认';
+      badge = t('models.status.confirmed') || '已确认生效';
       pillClass = 'pill-good';
       diagnosis = targetMode === 'dynamic'
-        ? (isEnEval ? `Dynamic mode active; observed response budget ${fmt(obsBudget)} tokens.` : (isTwEval ? `已啟用動態跟隨模式，本次發送後實測回傳預算 ${fmt(obsBudget)} tokens。` : `已启用动态跟随模式，本次发送后实测返回预算 ${fmt(obsBudget)} tokens。`))
-        : (isEnEval ? `Sent ${fmt(dispatched?.sentLimitTokens || targetLimit)}; server confirmed ${fmt(obsBudget)} tokens.` : (isTwEval ? `請求實際攜帶 ${fmt(dispatched?.sentLimitTokens || targetLimit)}，本次發送後伺服器端回傳預算 ${fmt(obsBudget)} tokens，完全吻合。` : `请求实际携带 ${fmt(dispatched?.sentLimitTokens || targetLimit)}，本次发送后服务端返回预算 ${fmt(obsBudget)} tokens，完全吻合。`));
+        ? (isEnEval ? `Dynamic mode active; observed response budget ${fmt(obsBudget)} tokens.` : (isTwEval ? `已開啟跟隨模型上限，本次發送後實測分配 ${fmt(obsBudget)} tokens。` : `已开启跟随模型上限，本次发送后实测分配 ${fmt(obsBudget)} tokens。`))
+        : (isEnEval ? `Sent ${fmt(dispatched?.sentLimitTokens || targetLimit)}; server confirmed ${fmt(obsBudget)} tokens.` : (isTwEval ? `本次帶上 ${fmt(dispatched?.sentLimitTokens || targetLimit)}，回覆確認實際生效 ${fmt(obsBudget)} tokens，與設定一致。` : `本次带上 ${fmt(dispatched?.sentLimitTokens || targetLimit)}，回复确认实际生效 ${fmt(obsBudget)} tokens，与设置一致。`));
     } else if (status === 'clamped_by_model_limit') {
-      badge = isEnEval ? 'Clamped by model cap' : (isTwEval ? '受模型上限限制' : '受模型上限限制');
+      badge = isEnEval ? 'Clamped by model cap' : (isTwEval ? '受模型自身上限限制' : '受模型自身上限限制');
       pillClass = 'pill-warn';
       diagnosis = isEnEval
         ? `Sent ${fmt(dispatched?.sentLimitTokens || targetLimit)} tokens, clamped to ${fmt(obsBudget)} tokens by known cap (${fmt(evalCore.knownCap)} tokens).`
-        : (isTwEval ? `請求攜帶 ${fmt(dispatched?.sentLimitTokens || targetLimit)} tokens，受已知模型/伺服器端上限（${fmt(evalCore.knownCap)} tokens）限制，實際採用 ${fmt(obsBudget)} tokens。` : `请求携带 ${fmt(dispatched?.sentLimitTokens || targetLimit)} tokens，受已知模型/服务端上限（${fmt(evalCore.knownCap)} tokens）限制，实际采用 ${fmt(obsBudget)} tokens。`);
+        : (isTwEval ? `本次帶上 ${fmt(dispatched?.sentLimitTokens || targetLimit)} tokens，因模型自身上限為 ${fmt(evalCore.knownCap)} tokens，實際生效 ${fmt(obsBudget)} tokens。` : `本次带上 ${fmt(dispatched?.sentLimitTokens || targetLimit)} tokens，因模型自身上限为 ${fmt(evalCore.knownCap)} tokens，实际生效 ${fmt(obsBudget)} tokens。`);
     } else if (status === 'mismatch') {
-      badge = t('models.status.mismatch') || '未生效：目标值与观测值不一致';
+      badge = t('models.status.mismatch') || '未生效：实际长度与设置不一致';
       pillClass = 'pill-bad';
       let detail = isEnEval
         ? `Target (${fmt(targetLimit)} tokens) differs from observed budget (${fmt(obsBudget)} tokens).`
-        : (isTwEval ? `目標設定（${fmt(targetLimit)} tokens）與發送後實際觀測預算（${fmt(obsBudget)} tokens）不一致，原因待確認。` : `目标设置（${fmt(targetLimit)} tokens）与发送后实际观测预算（${fmt(obsBudget)} tokens）不一致，原因待确认。`);
+        : (isTwEval ? `設定長度（${fmt(targetLimit)} tokens）與發訊息後實際生效長度（${fmt(obsBudget)} tokens）不一致。` : `设置长度（${fmt(targetLimit)} tokens）与发消息后实际生效长度（${fmt(obsBudget)} tokens）不一致。`);
       if (product.unavailable && product.unavailabilityReason) {
-        detail += isEnEval ? ` (${product.unavailabilityReason})` : `（模型可用性說明：${product.unavailabilityReason}）`;
+        detail += isEnEval ? ` (${product.unavailabilityReason})` : `（${product.unavailabilityReason}）`;
       }
       diagnosis = detail;
     } else if (status === 'timeout_unconfirmed') {
-      badge = isEnEval ? 'Timed out (unconfirmed)' : (isTwEval ? '確認逾時（未觀測到新回覆）' : '确认超时（未观测到新回复）');
+      badge = isEnEval ? 'Timed out (unconfirmed)' : (isTwEval ? '等待確認逾時' : '等待确认超时');
       pillClass = 'pill-warn';
       const secWait = Math.round(CTX_CONFIRM_TIMEOUT_MS / 1000);
       diagnosis = targetMode === 'default'
-        ? (isEnEval ? `Sent with client default, but no budget confirmation arrived within ${secWait}s.` : (isTwEval ? `已依用戶端預設透傳發送請求，但超過 ${secWait} 秒未觀測到新回覆中的預算回傳。` : `已按客户端默认透传发送请求，但超过 ${Math.round(CTX_CONFIRM_TIMEOUT_MS / 1000)} 秒未观测到新回复中的预算回传。`))
-        : (isEnEval ? `Sent override (${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : 'Dynamic'}), but no reply arrived within ${secWait}s.` : (isTwEval ? `已在請求中攜帶設定（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '動態跟隨'}），但超過 ${secWait} 秒未觀測到新回覆中的預算回傳。` : `已在请求中携带设置（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '动态跟随'}），但超过 ${Math.round(CTX_CONFIRM_TIMEOUT_MS / 1000)} 秒未观测到新回复中的预算回传。`));
+        ? (isEnEval ? `Sent with client default, but no budget confirmation arrived within ${secWait}s.` : (isTwEval ? `已依用戶端預設發送訊息，但超過 ${secWait} 秒未收到實際長度回傳。` : `已按客户端默认发送消息，但超过 ${Math.round(CTX_CONFIRM_TIMEOUT_MS / 1000)} 秒未收到实际长度回传。`))
+        : (isEnEval ? `Sent override (${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : 'Dynamic'}), but no reply arrived within ${secWait}s.` : (isTwEval ? `已帶上設定（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '動態跟隨'}），但超過 ${secWait} 秒未收到實際長度回傳。` : `已带上设置（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '动态跟随'}），但超过 ${Math.round(CTX_CONFIRM_TIMEOUT_MS / 1000)} 秒未收到实际长度回传。`));
     } else if (status === 'dispatched_pending_confirm') {
       badge = targetMode === 'default'
-        ? (isEnEval ? 'Passthrough sent; awaiting confirm' : (isTwEval ? '已預設透傳，等待確認' : '已默认透传，等待确认'))
-        : (t('models.status.dispatchedPendingConfirm') || '已发送设置，等待确认');
+        ? (isEnEval ? 'Passthrough sent; awaiting confirm' : (isTwEval ? '已送出，等待回覆確認' : '已发出，等待回复确认'))
+        : (t('models.status.dispatchedPendingConfirm') || '已随消息发出，等待回复确认');
       pillClass = 'pill-warn';
       diagnosis = targetMode === 'default'
-        ? (isEnEval ? 'Sent with client default (no override); awaiting reply to confirm allocated budget.' : (isTwEval ? '已依用戶端預設透傳發出請求（未附加覆寫參數），等待收到新回覆以確認伺服器端實際預算。' : '已按客户端默认透传发出请求（未附加覆盖参数），等待收到新回复以确认服务端实际预算。'))
-        : (isEnEval ? `Injected (${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : 'Dynamic'}); awaiting reply to confirm budget.` : (isTwEval ? `已在本次請求中成功注入參數（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '動態跟隨'}），等待收到新回覆以確認實際分配預算。` : `已在本次请求中成功注入参数（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '动态跟随'}），等待收到新回复以确认实际分配预算。`));
+        ? (isEnEval ? 'Sent with client default (no override); awaiting reply to confirm allocated budget.' : (isTwEval ? '已依用戶端預設發出訊息，等待回覆後確認實際長度。' : '已按客户端默认发出消息，等待回复后确认实际长度。'))
+        : (isEnEval ? `Injected (${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : 'Dynamic'}); awaiting reply to confirm budget.` : (isTwEval ? `已隨訊息帶上設定（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '動態跟隨'}），等待回覆後確認實際長度。` : `已随消息带上设置（${dispatched?.sentLimitTokens ? `${fmt(dispatched.sentLimitTokens)} tokens` : '动态跟随'}），等待回复后确认实际长度。`));
     } else {
       status = 'saved_pending_dispatch';
-      badge = t('models.status.savedPendingDispatch') || '已保存，下一次发送时尝试应用';
+      badge = t('models.status.savedPendingDispatch') || '已保存，下次发消息时生效';
       pillClass = 'pill-muted';
       diagnosis = isEnEval
         ? `Saved (${targetText}); will be injected on the next request for this model.`
-        : (isTwEval ? `已儲存目標設定（${targetText}），下一次在對應模型發起發送時將自動注入。` : `已保存目标设置（${targetText}），下一次在对应模型发起发送时将自动注入。`);
+        : (isTwEval ? `已儲存設定（${targetText}），下次使用此模型發訊息時會自動帶上。` : `已保存设置（${targetText}），下次用该模型发消息时会自动带上。`);
     }
 
     return {
@@ -43545,10 +44061,10 @@ let activeCnyTimerId = null;
         showUnlockResultBox(true, t('msg.appliedRestart'), { needsRestart: true });
       } else if (res.alreadyMatched) {
         needsRestartAfterApply = false;
-        showUnlockResultBox(true, '底座引擎已处于动态跟随状态。当前模型设置已保存，下一次发送时尝试应用。');
+        showUnlockResultBox(true, '客户端已解除默认 256K 限制。当前模型设置已保存，下次发消息时自动生效。');
       } else {
         needsRestartAfterApply = false;
-        showUnlockResultBox(true, '已应用底座配置。当前模型设置已保存，下一次发送时尝试应用。');
+        showUnlockResultBox(true, '客户端设置已更新。当前模型设置已保存，下次发消息时自动生效。');
       }
     } catch (e) {
       needsRestartAfterApply = false;
@@ -47946,10 +48462,20 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (!hitRadial) closeRadialMenu(false);
   };
   if (typeof shadow?.addEventListener === 'function') {
+    const closeTooltipIfOutside = (e) => {
+      if (!state.tooltipOpen) return;
+      const path = typeof e?.composedPath === 'function' ? e.composedPath() : [];
+      const hitTip = ['context-tooltip', 'badge'].some((id) => {
+        const node = el(id);
+        return Boolean(node && (path.includes(node) || (e?.target && node.contains?.(e.target))));
+      });
+      if (!hitTip) hideContextTooltip();
+    };
     const onShadowOutsideUiClick = (e) => {
       closeColorPickerIfOutside(e);
       closePanelPickerIfOutside(e);
       closeRadialIfOutside(e);
+      closeTooltipIfOutside(e);
     };
     shadow.addEventListener('click', onShadowOutsideUiClick);
     activeDisposers.add(() => { shadow?.removeEventListener?.('click', onShadowOutsideUiClick); });
@@ -55331,27 +55857,27 @@ const {
   <header class="ag-ns-header">
     <div class="ag-ns-title-wrap">
       <h1 id="ag-ns-title" class="ag-ns-title">Context Meter</h1>
-      <p id="ag-ns-subtitle" class="ag-ns-subtitle" data-i18n="hostSettings.subtitle">上下文统计、界面偏好、免 TUN 代理与本地数据配置</p>
+      <p id="ag-ns-subtitle" class="ag-ns-subtitle" data-i18n="hostSettings.subtitle">查看插件前后台版本、检查在线更新，或调整外观、代理与自动切号设置</p>
     </div>
     <div class="ag-ns-header-links">
       <button id="ag-hs-btn-open-accounts" class="ag-ns-btn" type="button" data-ag-ns-action="openAccountsTab" data-i18n="tab.accounts">账号与共享池</button>
-      <button id="ag-hs-btn-open-quota" class="ag-ns-btn" type="button" data-ag-ns-action="openQuotaBoard" data-i18n="hostSettings.btn.quota">模型额度</button>
-      <button id="ag-hs-btn-open-tokens" class="ag-ns-btn" type="button" data-ag-ns-action="openTokensBoard" data-i18n="hostSettings.btn.tokens">Token 用量</button>
+      <button id="ag-hs-btn-open-quota" class="ag-ns-btn" type="button" data-ag-ns-action="openQuotaBoard" data-i18n="hostSettings.btn.quota">模型额度看板</button>
+      <button id="ag-hs-btn-open-tokens" class="ag-ns-btn" type="button" data-ag-ns-action="openTokensBoard" data-i18n="hostSettings.btn.tokens">已记录用量</button>
     </div>
   </header>
 
   <!-- 1. 外观、停靠位置与顶栏偏好 -->
   <div id="ag-ns-sec-appearance" class="ag-ns-group" data-section-id="ui-slim-prefs-card">
-    <h2 class="ag-ns-group-title" data-i18n="ns.group.appearance">外观、停靠位置与顶栏偏好</h2>
+    <h2 class="ag-ns-group-title" data-i18n="ns.group.appearance">外观、打开位置与顶栏显示</h2>
     <div class="ag-ns-card">
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
           <div class="ag-ns-row-title" data-i18n="ns.themeMode.title">插件主题外观</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.themeMode.desc">控制面板深浅配色模式，默认跟随宿主自动切换</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.themeMode.desc">设置面板深浅色外观，默认跟随客户端自动切换</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-seg" role="radiogroup" data-ag-ns-seg="themeMode">
-            <button type="button" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="auto" data-i18n="ns.themeMode.auto">跟随宿主</button>
+            <button type="button" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="auto" data-i18n="ns.themeMode.auto">跟随客户端</button>
             <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="light" data-i18n="ns.themeMode.light">浅色</button>
             <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="dark" data-i18n="ns.themeMode.dark">深色</button>
           </div>
@@ -55360,8 +55886,8 @@ const {
 
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div class="ag-ns-row-title" data-i18n="ns.topbarMode.title">顶栏入口形态</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.topbarMode.desc">控制顶栏常驻状态入口的展示形式</div>
+          <div class="ag-ns-row-title" data-i18n="ns.topbarMode.title">顶栏显示样式</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.topbarMode.desc">选择聊天窗口顶栏状态图标的显示方式</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-seg" role="radiogroup" data-ag-ns-seg="topbarMode">
@@ -55375,7 +55901,7 @@ const {
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
           <div class="ag-ns-row-title" data-i18n="ns.panelDockMode.title">面板显示位置</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.panelDockMode.desc">切换详情面板打开时的承载容器</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.panelDockMode.desc">选择点击图标后详情面板在哪里展开</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-seg" role="radiogroup" data-ag-ns-seg="panelDockMode">
@@ -55389,11 +55915,11 @@ const {
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
           <div class="ag-ns-row-title" data-i18n="settings.quotaBadgeMode.label">顶栏额度窗口</div>
-          <div class="ag-ns-row-desc" data-i18n="settings.quotaBadgeMode.desc">支持右键或 Alt 加点击切换</div>
+          <div class="ag-ns-row-desc" data-i18n="settings.quotaBadgeMode.desc">左键切换额度窗口，右键或 Alt 加点击打开额度面板。</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-seg" role="radiogroup" data-ag-ns-seg="quotaWindowMode">
-            <button type="button" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="auto" data-i18n="settings.quotaBadgeMode.auto">自动最紧缩</button>
+            <button type="button" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="auto" data-i18n="settings.quotaBadgeMode.auto">最少余量优先</button>
             <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="5h" data-i18n="settings.quotaBadgeMode.5h">5h 窗口</button>
             <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="weekly" data-i18n="settings.quotaBadgeMode.weekly">周额度</button>
             <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="both" data-i18n="settings.quotaBadgeMode.both">5h 与周双显</button>
@@ -55403,8 +55929,8 @@ const {
 
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div class="ag-ns-row-title" data-i18n="ns.autoHideTopbarOnDock.title">辅助栏与独立页展开时自动隐藏顶栏入口</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.autoHideTopbarOnDock.desc">展开停靠面板时自动收起顶栏冗余入口</div>
+          <div class="ag-ns-row-title" data-i18n="ns.autoHideTopbarOnDock.title">右侧栏或独立页打开时自动收起顶栏图标</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.autoHideTopbarOnDock.desc">面板已经常驻展开时隐藏顶栏重复入口，关闭面板后自动恢复</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-switch-wrap">
@@ -55417,7 +55943,7 @@ const {
       <div class="ag-ns-row ag-ns-row-stack">
         <div class="ag-ns-row-text">
           <div class="ag-ns-row-title" data-i18n="settings.quickActions.title">当前会话快捷操作条</div>
-          <div id="ag-ns-dock-feedback" class="ag-ns-row-desc" data-i18n="settings.quickActions.desc">一行完成打开、复制与跳转，同一入口不再重复</div>
+          <div id="ag-ns-dock-feedback" class="ag-ns-row-desc" data-i18n="settings.quickActions.desc">快速在右侧栏、独立页面或外部浏览器打开看板，或复制当前会话看板链接。</div>
         </div>
         <div class="ag-ns-control">
           <button type="button" class="ag-ns-btn is-primary" data-ag-ns-action="openRight" data-i18n="settings.dock.openRightBtn">在右侧打开</button>
@@ -55516,8 +56042,8 @@ const {
     <div class="ag-ns-card">
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div class="ag-ns-row-title" data-i18n="settings.radial.orb.title">悬浮圆环</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.radialOrb.desc">窗口顶层可拖拽悬浮球，点击展开 360° 六瓣花环</div>
+          <div class="ag-ns-row-title" data-i18n="settings.radial.orb.title">悬浮球菜单</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.radialOrb.desc">窗口内可拖动的悬浮球，点击展开环形快捷菜单</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-switch-wrap">
@@ -55529,8 +56055,8 @@ const {
 
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div class="ag-ns-row-title" data-i18n="settings.radial.topbar.title">顶栏径向展开</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.radialTopbar.desc">点击顶栏上下文圆环原地收缩为正圆并向下展开 180° 扇形</div>
+          <div class="ag-ns-row-title" data-i18n="settings.radial.topbar.title">顶栏扇形菜单</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.radialTopbar.desc">点击顶栏上下文圆环，向下展开半圆快捷菜单</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-switch-wrap">
@@ -55542,8 +56068,8 @@ const {
 
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div class="ag-ns-row-title" data-i18n="settings.radial.bottombar.title">底栏径向展开</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.radialBottombar.desc">点击输入框下方上下文入口原地收缩为正圆并向上展开 180° 扇形</div>
+          <div class="ag-ns-row-title" data-i18n="settings.radial.bottombar.title">底栏扇形菜单</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.radialBottombar.desc">点击输入框下方的上下文状态，向上展开半圆快捷菜单</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-switch-wrap">
@@ -55555,8 +56081,8 @@ const {
 
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div class="ag-ns-row-title" data-i18n="ns.showComposerBar.title">输入框下方显示底栏状态摘要</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.showComposerBar.desc">在输入框底部展示当前上下文、速率、缓存命中与额度摘要</div>
+          <div class="ag-ns-row-title" data-i18n="ns.showComposerBar.title">输入框下方显示状态栏</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.showComposerBar.desc">在聊天输入框下方显示上下文、速度、缓存命中率和剩余额度</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-switch-wrap">
@@ -55568,8 +56094,8 @@ const {
 
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div class="ag-ns-row-title" data-i18n="settings.turnFooter.label">每轮回复尾部统计</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.turnFooter.desc">在助手回复操作栏末尾显示本轮模型、用量与耗时微标</div>
+          <div class="ag-ns-row-title" data-i18n="settings.turnFooter.label">回复底部显示本轮统计</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.turnFooter.desc">在每条 AI 回复下方显示本轮使用的模型、Token 用量和耗时</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-switch-wrap">
@@ -55582,7 +56108,7 @@ const {
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
           <div class="ag-ns-row-title" data-i18n="settings.nextPrompt.label">下一句预测建议</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.nextPrompt.desc">默认关闭 · 开启后每轮结束会调用当前账号模型并消耗额外额度，按 Tab 填入草稿</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.nextPrompt.desc">默认关闭 · 开启后每轮结束会预测下一句提问（消耗少量当前账号额度），按 Tab 填入</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-switch-wrap">
@@ -55601,7 +56127,7 @@ const {
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
           <div class="ag-ns-row-title" data-i18n="accounts.autoSwitchEnable">启用阈值自动切号，默认关闭</div>
-          <div id="ag-ns-autoswitch-note" class="ag-ns-row-desc" data-i18n="ns.autoSwitch.desc">达阈值后等待当前生成空闲且单窗口时切往备选账号</div>
+          <div id="ag-ns-autoswitch-note" class="ag-ns-row-desc" data-i18n="ns.autoSwitch.desc">额度低于设定值后，等当前回复结束且只剩一个窗口时自动切换到备选账号</div>
         </div>
         <div class="ag-ns-control">
           <span id="ag-ns-autoswitch-pill" class="ag-ns-pill" data-i18n="accounts.status.disabled">已关闭</span>
@@ -55685,7 +56211,7 @@ const {
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
           <div class="ag-ns-row-title" data-i18n="ns.brand.title">左上角品牌文字显示</div>
-          <div id="ag-ns-brand-desc" class="ag-ns-row-desc" data-i18n="ns.brand.desc">仅作用于宿主左上角品牌位，不影响插件面板语言</div>
+          <div id="ag-ns-brand-desc" class="ag-ns-row-desc" data-i18n="ns.brand.desc">只修改客户端左上角显示的软件名，不影响插件面板语言</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-seg" role="radiogroup" data-ag-ns-seg="brandTitle">
@@ -55699,7 +56225,7 @@ const {
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
           <div class="ag-ns-row-title" data-i18n="ns.panelLang.title">插件面板语言</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.panelLang.desc">仅控制 Context Meter 面板与设置语言，不随宿主界面切换</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.panelLang.desc">只改插件面板和设置页语言，不影响客户端本身</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-seg" role="radiogroup" data-ag-ns-seg="panelLanguage">
@@ -55719,8 +56245,8 @@ const {
       <div class="ag-ns-row ag-ns-row-stack">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div class="ag-ns-row-text">
-            <div class="ag-ns-row-title" data-i18n="rehydrate.card.title">改善 AGY 有损压缩</div>
-            <div class="ag-ns-row-desc" data-i18n="ns.rehydrate.desc">压缩后自动从本地记录把最初要求、最近原话与刚改文件补回给 AI</div>
+            <div class="ag-ns-row-title" data-i18n="rehydrate.card.title">🩹 压缩后自动补回关键记忆</div>
+            <div class="ag-ns-row-desc" data-i18n="ns.rehydrate.desc">上下文被压缩后，自动从本机记录把最初需求、最近原话和刚改过的文件补回给 AI</div>
           </div>
           <span id="ag-ns-rehydrate-badge" class="ag-ns-pill" data-i18n="settings.common.reading">读取中…</span>
         </div>
@@ -55745,30 +56271,30 @@ const {
       <div class="ag-ns-row ag-ns-row-stack">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div class="ag-ns-row-text">
-            <div class="ag-ns-row-title" data-i18n="enhance.prompt.title">回答与工具使用规则</div>
-            <div id="ag-ns-enhance-desc" class="ag-ns-row-desc" data-i18n="ns.enhance.desc">调整语言服务提示模板档位并支持恢复官方默认</div>
+            <div class="ag-ns-row-title" data-i18n="enhance.prompt.title">🧠 回答与工具使用规则</div>
+            <div id="ag-ns-enhance-desc" class="ag-ns-row-desc" data-i18n="ns.enhance.desc">精简客户端内置提示词并加强事实核对，随时可恢复官方默认</div>
           </div>
           <span id="ag-ns-enhance-badge" class="ag-ns-pill" data-i18n="settings.common.reading">读取中…</span>
         </div>
         <div class="ag-ns-control" style="justify-content:space-between;width:100%">
           <div class="ag-ns-seg" role="radiogroup" data-ag-ns-seg="enhancePromptTier">
-            <button type="button" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="0">0 · <span data-i18n="enhance.tier.0.short">原版</span></button>
-            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="1">1 · <span data-i18n="enhance.tier.1.short">基础</span></button>
-            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="2">2 · <span data-i18n="enhance.tier.2.short">精简</span></button>
-            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="3">3 · <span data-i18n="enhance.tier.3.short">深度</span></button>
-            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="4">4 · <span data-i18n="enhance.tier.4.short">极简</span></button>
+            <button type="button" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="0">0 · <span data-i18n="enhance.tier.0.short">0档·官方原版</span></button>
+            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="1">1 · <span data-i18n="enhance.tier.1.short">1档·仅去推销</span></button>
+            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="2">2 · <span data-i18n="enhance.tier.2.short">2档·原版精简</span></button>
+            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="3">3 · <span data-i18n="enhance.tier.3.short">3档·核心重写</span></button>
+            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="4">4 · <span data-i18n="enhance.tier.4.short">4档·精简+防幻觉</span></button>
           </div>
           <div class="ag-ns-control">
             <button type="button" class="ag-ns-btn is-primary" data-ag-ns-action="enhanceApply" data-i18n="enhance.btn.applyPrompt">应用提示词与标题设置</button>
-            <button type="button" class="ag-ns-btn ag-ns-btn-danger" data-ag-ns-action="enhanceRestoreAll" data-i18n="enhance.restoreAll.btn">全部恢复官方默认</button>
+            <button type="button" class="ag-ns-btn ag-ns-btn-danger" data-ag-ns-action="enhanceRestoreAll" data-i18n="enhance.restoreAll.btn">全部恢复官方默认…</button>
           </div>
         </div>
       </div>
 
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div class="ag-ns-row-title" data-i18n="enhance.titlePatch.label">自动生成简体中文会话标题</div>
-          <div class="ag-ns-row-desc" data-i18n="ns.enhanceTitle.desc">等长替换会话命名提示词，支持随时恢复英文</div>
+          <div class="ag-ns-row-title" data-i18n="enhance.titlePatch.label">自动生成简短中文会话标题</div>
+          <div class="ag-ns-row-desc" data-i18n="ns.enhanceTitle.desc">让新对话自动生成简短的中文标题，随时可恢复英文</div>
         </div>
         <div class="ag-ns-control">
           <button type="button" id="ag-ns-sw-enhanceChineseTitle" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="enhanceChineseTitle"></button>
@@ -55784,7 +56310,7 @@ const {
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
           <div class="ag-ns-row-title" data-i18n="ns.proxyEnabled.title">启用本地免 TUN 代理</div>
-          <div id="ag-ns-proxy-desc" class="ag-ns-row-desc" data-i18n="ns.proxyEnabled.desc">无需开启系统级虚拟网卡即可接管模型请求</div>
+          <div id="ag-ns-proxy-desc" class="ag-ns-row-desc" data-i18n="ns.proxyEnabled.desc">不用开系统级 TUN 虚拟网卡，直接让客户端走本地代理联网</div>
         </div>
         <div class="ag-ns-control">
           <span id="ag-ns-proxy-badge" class="ag-ns-pill" data-i18n="settings.common.reading">读取中…</span>
@@ -55870,22 +56396,22 @@ const {
       <div class="ag-ns-row ag-ns-row-stack">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div class="ag-ns-row-text">
-            <div id="ag-hs-sec-version" class="ag-ns-row-title" data-i18n="hostSettings.sec.version">插件版本与运行状态</div>
+            <div id="ag-hs-sec-version" class="ag-ns-row-title" data-i18n="hostSettings.sec.version">运行版本与在线更新</div>
             <div id="ag-ns-update-meta" class="ag-ns-row-desc">Stable · --</div>
           </div>
           <span id="ag-hs-update-stage-pill" class="ag-ns-pill" data-stage="idle">未检查</span>
         </div>
         <div class="ag-ns-grid-2">
           <div class="ag-ns-kv">
-            <span id="ag-hs-lbl-frontend" class="ag-ns-k" data-i18n="hostSettings.lbl.frontend">前端界面版本</span>
+            <span id="ag-hs-lbl-frontend" class="ag-ns-k" data-i18n="hostSettings.lbl.frontend">当前界面版本</span>
             <span id="ag-hs-val-frontend" class="ag-ns-v">--</span>
           </div>
           <div class="ag-ns-kv">
-            <span id="ag-hs-lbl-backend" class="ag-ns-k" data-i18n="hostSettings.lbl.backend">后台采集版本</span>
+            <span id="ag-hs-lbl-backend" class="ag-ns-k" data-i18n="hostSettings.lbl.backend">实际运行后台</span>
             <span id="ag-hs-val-backend" class="ag-ns-v">--</span>
           </div>
           <div class="ag-ns-kv">
-            <span id="ag-hs-lbl-bridge" class="ag-ns-k" data-i18n="hostSettings.lbl.bridge">通信通道</span>
+            <span id="ag-hs-lbl-bridge" class="ag-ns-k" data-i18n="hostSettings.lbl.bridge">通信桥接通道</span>
             <span id="ag-hs-val-bridge" class="ag-ns-v">--</span>
           </div>
           <div class="ag-ns-kv">
@@ -55896,10 +56422,10 @@ const {
         <div id="ag-hs-update-detail" class="ag-ns-note-box"></div>
         <div class="ag-ns-control">
           <button type="button" id="ag-hs-btn-check-update" class="ag-ns-btn is-primary" data-ag-ns-action="checkUpdate" data-i18n="hostSettings.btn.check">检查更新</button>
-          <button type="button" id="ag-hs-btn-apply-update" class="ag-ns-btn is-primary" hidden data-ag-ns-action="applyUpdate" data-i18n="update.applyNow">立即下载更新</button>
-          <button type="button" id="ag-hs-btn-restart-host" class="ag-ns-btn is-primary" hidden data-ag-ns-action="restartHost" data-i18n="update.restartBtn">重启客户端生效</button>
-          <button type="button" id="ag-hs-btn-verify-runtime" class="ag-ns-btn" data-ag-ns-action="verifyRuntime" data-i18n="hostSettings.btn.verify">校验运行态</button>
-          <button type="button" id="ag-hs-btn-release-page" class="ag-ns-btn" data-ag-ns-action="openReleasePage" data-i18n="update.viewRelease">查看更新日志</button>
+          <button type="button" id="ag-hs-btn-apply-update" class="ag-ns-btn is-primary" hidden data-ag-ns-action="applyUpdate" data-i18n="update.applyNow">立即更新</button>
+          <button type="button" id="ag-hs-btn-restart-host" class="ag-ns-btn is-primary" hidden data-ag-ns-action="restartHost" data-i18n="update.restartBtn">重启客户端</button>
+          <button type="button" id="ag-hs-btn-verify-runtime" class="ag-ns-btn" data-ag-ns-action="verifyRuntime" data-i18n="hostSettings.btn.verify">核验前后台版本</button>
+          <button type="button" id="ag-hs-btn-release-page" class="ag-ns-btn" data-ag-ns-action="openReleasePage" data-i18n="update.viewRelease">查看发布页</button>
         </div>
       </div>
 
@@ -55918,8 +56444,8 @@ const {
 
       <div class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div class="ag-ns-row-title" data-i18n="hostSettings.beta.label">接收预发布测试版本</div>
-          <div class="ag-ns-row-desc" data-i18n="hostSettings.beta.desc">开启后检查更新可获取 Beta 通道版本</div>
+          <div class="ag-ns-row-title" data-i18n="hostSettings.beta.label">接收测试版更新推送</div>
+          <div class="ag-ns-row-desc" data-i18n="hostSettings.beta.desc">与插件配置同步生效. 开启后可检测并升级至 beta 预发布版本。</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-switch-wrap">
@@ -55938,8 +56464,8 @@ const {
       <div class="ag-ns-row ag-ns-row-stack">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div class="ag-ns-row-text">
-            <div id="ag-hs-sec-diag" class="ag-ns-row-title" data-i18n="hostSettings.sec.diag">诊断日志与状态导出</div>
-            <div class="ag-ns-row-desc" data-i18n="ns.exportDiag.desc">用于排查采集异常或备份当前运行态信息</div>
+            <div id="ag-hs-sec-diag" class="ag-ns-row-title" data-i18n="hostSettings.sec.diag">连接与诊断摘要</div>
+            <div class="ag-ns-row-desc" data-i18n="ns.exportDiag.desc">遇到统计不准或连接问题时，导出运行状态方便排查</div>
           </div>
           <div class="ag-ns-control">
             <button type="button" id="ag-hs-btn-copy-diag" class="ag-ns-btn" data-ag-ns-action="copyDiag" data-i18n="hostSettings.btn.copyDiag">复制诊断信息</button>
@@ -61310,7 +61836,385 @@ function initCrossSessionInsightsControls() {
       tipDetail.textContent = t('tip.detail.readingSession');
     }
 
+    renderContextHoverPopover(d, session, pct, stale, isCompactingNow);
     if (state.tooltipOpen) positionContextTooltip();
+  }
+
+  // Claude 风格独立上下文窗口悬浮窗渲染引擎（支持横条 / 圆环双模式、实时分类色段、自动压缩余量与详细构成抽屉）
+  function formatClaudePopoverTokens(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0) return '—';
+    if (n >= 1000000) {
+      const m = n / 1000000;
+      return `${Number.isInteger(m) || m >= 10 ? Math.round(m) : Number(m.toFixed(1))}M`;
+    }
+    if (n >= 1000) {
+      const k = n / 1000;
+      return `${k >= 100 || Number.isInteger(k) ? Math.round(k * 10) / 10 : Number(k.toFixed(1))}K`.replace(/\.0K$/, 'K');
+    }
+    return String(Math.round(n));
+  }
+
+  function resolveContextPopoverVisualMode() {
+    if (state.ctxPopoverVisualMode === 'ring' || state.ctxPopoverVisualMode === 'bar') {
+      return state.ctxPopoverVisualMode;
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const saved = localStorage.getItem('ag_ctx_popover_visual_mode');
+        if (saved === 'ring' || saved === 'bar') {
+          state.ctxPopoverVisualMode = saved;
+          return saved;
+        }
+      }
+    } catch { }
+    state.ctxPopoverVisualMode = 'bar';
+    return 'bar';
+  }
+
+  function renderContextHoverPopover(dArg = undefined, sessionArg = undefined, pctArg = undefined, staleArg = undefined, isCompactingArg = undefined) {
+    const tip = el('context-tooltip');
+    const usageSummaryEl = el('ctx-pop-usage-summary');
+    const barWrap = el('ctx-pop-bar-wrap');
+    const segTrack = el('ctx-pop-seg-track');
+    const segHint = el('ctx-pop-seg-hover-hint');
+    const ringWrap = el('ctx-pop-ring-wrap');
+    const ringSvg = el('ctx-pop-ring-svg');
+    const ringCenter = el('ctx-pop-ring-center');
+    const ringLegend = el('ctx-pop-ring-legend');
+    const autoCompactEl = el('ctx-pop-autocompact-text');
+    const compactBtn = el('ctx-pop-compact-btn');
+    const updatedTextEl = el('ctx-pop-updated-text');
+    const breakdownBtn = el('ctx-pop-breakdown-btn');
+    const breakdownBtnLbl = el('ctx-pop-breakdown-btn-label');
+    const breakdownDrawer = el('ctx-pop-breakdown-drawer');
+    const breakdownList = el('ctx-pop-breakdown-list');
+    const modeBarBtn = el('ctx-pop-mode-bar');
+    const modeRingBtn = el('ctx-pop-mode-ring');
+
+    if (!tip || !usageSummaryEl || !segTrack) return;
+
+    const d = dArg !== undefined ? dArg : state.latest;
+    const session = sessionArg !== undefined ? sessionArg : (state.scan?.session || null);
+    const isCompacting = isCompactingArg !== undefined
+      ? Boolean(isCompactingArg)
+      : Boolean(state.compacting || state.lastDomCompactingActive);
+
+    const usedTokensRaw = d?.actual ?? (d?.compacted && d?.postCompactEstimate != null ? d.postCompactEstimate : (d?.estimate ?? null));
+    const usedTokens = (usedTokensRaw !== null && usedTokensRaw !== undefined && Number.isFinite(Number(usedTokensRaw)) && Number(usedTokensRaw) >= 0)
+      ? Number(usedTokensRaw)
+      : null;
+    const limitTokensRaw = d?.budget || d?.serviceLimit || null;
+    const limitTokens = (limitTokensRaw !== null && limitTokensRaw !== undefined && Number.isFinite(Number(limitTokensRaw)) && Number(limitTokensRaw) > 0)
+      ? Number(limitTokensRaw)
+      : null;
+
+    const computedPct = pctArg !== undefined && pctArg !== null && Number.isFinite(Number(pctArg))
+      ? Number(pctArg)
+      : ((usedTokens !== null && limitTokens) ? (usedTokens / limitTokens) * 100 : (d?.percent != null ? Number(d.percent) : null));
+    const displayPctInt = computedPct !== null && Number.isFinite(computedPct)
+      ? (computedPct > 0 && computedPct < 1 ? 1 : Math.min(100, Math.max(0, Math.round(computedPct))))
+      : null;
+
+    // 1. 顶部右侧用量摘要: 560.2K / 1M · 56% 或 560.2K / 1M (56%)
+    const titleEl = el('ctx-pop-title-text');
+    if (titleEl) titleEl.textContent = t('ctxPop.title');
+    if (usedTokens !== null && limitTokens !== null && displayPctInt !== null) {
+      const prefix = (d?.actual == null && (d?.estimated || d?.compacted)) ? '≈ ' : '';
+      usageSummaryEl.textContent = `${prefix}${formatClaudePopoverTokens(usedTokens)} / ${formatClaudePopoverTokens(limitTokens)} (${displayPctInt}%)`;
+    } else if (usedTokens !== null) {
+      usageSummaryEl.textContent = `${formatClaudePopoverTokens(usedTokens)}`;
+    } else {
+      usageSummaryEl.textContent = t('tip.pct.notReady');
+    }
+
+    // 2. 切换横条 / 圆环视图状态
+    const visualMode = resolveContextPopoverVisualMode();
+    tip.setAttribute('data-visual-mode', visualMode);
+    if (barWrap) barWrap.hidden = visualMode === 'ring';
+    if (ringWrap) ringWrap.hidden = visualMode !== 'ring';
+    if (modeBarBtn?.classList) {
+      if (visualMode === 'bar') modeBarBtn.classList.add('active');
+      else modeBarBtn.classList.remove('active');
+    }
+    if (modeRingBtn?.classList) {
+      if (visualMode === 'ring') modeRingBtn.classList.add('active');
+      else modeRingBtn.classList.remove('active');
+    }
+
+    // 3. 计算上下文细粒度构成（与服务端真实输入总额自动对齐，展示占整个上下文窗口的比例）
+    const effSession = typeof buildEffectiveSessionForComposition === 'function'
+      ? buildEffectiveSessionForComposition()
+      : session;
+    const rawBreakdown = (effSession && typeof buildSessionCompositionBreakdown === 'function')
+      ? buildSessionCompositionBreakdown(effSession, { actual: usedTokens, budget: limitTokens }, { budgetTokens: limitTokens })
+      : null;
+
+    const getCatMedian = (k) => {
+      const found = rawBreakdown?.items?.find?.(it => it.key === k);
+      return Math.max(0, Number(found?.median || 0));
+    };
+    const rawUser = getCatMedian('user');
+    const rawAsst = getCatMedian('assistant');
+    const rawMessages = rawUser + rawAsst;
+    const rawTools = getCatMedian('tools');
+    const rawDefs = getCatMedian('definitions');
+    const rawSystem = getCatMedian('system');
+    const rawSkills = getCatMedian('skills');
+    const rawThinking = getCatMedian('thinking') + getCatMedian('summaries');
+    const attMid = effSession?.attachmentTotal
+      ? Math.round(((Number(effSession.attachmentTotal.low || 0)) + (Number(effSession.attachmentTotal.high || 0))) / 2)
+      : 0;
+
+    const rawBuckets = [
+      { key: 'messages', label: t('ctxPop.cat.messages'), color: '#3B82F6', raw: rawMessages },
+      { key: 'tools', label: t('ctxPop.cat.tools'), color: '#F97316', raw: rawTools },
+      { key: 'definitions', label: t('ctxPop.cat.definitions'), color: '#10B981', raw: rawDefs },
+      { key: 'system', label: t('ctxPop.cat.system'), color: '#EAB308', raw: rawSystem },
+      { key: 'thinking', label: t('ctxPop.cat.thinking'), color: '#A855F7', raw: rawThinking },
+      { key: 'attachments', label: t('ctxPop.cat.attachments'), color: '#EC4899', raw: attMid }
+    ].filter(b => b.raw > 0);
+
+    const sumRaw = rawBuckets.reduce((s, b) => s + b.raw, 0);
+    const effectiveUsed = usedTokens !== null ? usedTokens : sumRaw;
+    const windowDenom = limitTokens || Math.max(1, effectiveUsed);
+
+    const segments = [];
+    if (sumRaw > 0 && effectiveUsed > 0) {
+      // 若本地估算总和超出服务端实报，按比例收敛；若低于实报，差额归入协议/未归类开销
+      const scale = sumRaw > effectiveUsed ? (effectiveUsed / sumRaw) : 1;
+      let allocated = 0;
+      for (const b of rawBuckets) {
+        const tok = Math.round(b.raw * scale);
+        if (tok <= 0) continue;
+        allocated += tok;
+        segments.push({
+          key: b.key,
+          label: b.label,
+          color: b.color,
+          tokens: tok,
+          windowPct: Math.min(100, (tok / windowDenom) * 100)
+        });
+      }
+      const residual = effectiveUsed - allocated;
+      if (residual > Math.max(256, effectiveUsed * 0.015)) {
+        segments.push({
+          key: 'overhead',
+          label: t('ctxPop.cat.overhead'),
+          color: '#64748B',
+          tokens: residual,
+          windowPct: Math.min(100, (residual / windowDenom) * 100)
+        });
+      }
+    } else if (effectiveUsed > 0) {
+      segments.push({
+        key: 'messages',
+        label: t('ctxPop.cat.messages'),
+        color: '#3B82F6',
+        tokens: effectiveUsed,
+        windowPct: Math.min(100, (effectiveUsed / windowDenom) * 100)
+      });
+    }
+
+    // 3A. 渲染 Claude 风格彩色分段横条
+    segTrack.replaceChildren();
+    if (segHint) {
+      segHint.hidden = true;
+      segHint.textContent = '';
+    }
+    for (const seg of segments) {
+      const piece = document.createElement('div');
+      piece.className = 'ctx-pop-seg-piece';
+      piece.setAttribute('data-pop-seg', seg.key);
+      piece.style.width = `${Math.max(0.8, Math.min(100, seg.windowPct)).toFixed(2)}%`;
+      piece.style.background = seg.color;
+      const pctText = seg.windowPct > 0 && seg.windowPct < 0.1 ? '<0.1%' : `${seg.windowPct.toFixed(1).replace(/\.0$/, '')}%`;
+      const summaryLine = `${seg.label} · ${formatClaudePopoverTokens(seg.tokens)} (${pctText})`;
+      piece.title = summaryLine;
+      piece.addEventListener('mouseenter', () => {
+        if (!segHint) return;
+        segHint.hidden = false;
+        segHint.textContent = summaryLine;
+      });
+      piece.addEventListener('mouseleave', () => {
+        if (!segHint) return;
+        segHint.hidden = true;
+      });
+      segTrack.appendChild(piece);
+    }
+
+    // 3B. 渲染多段彩色圆环模式
+    if (ringSvg && ringLegend) {
+      const r = 27;
+      const circ = 2 * Math.PI * r;
+      const svgNodes = [];
+      const trackCircle = createSvgEl('circle', {
+        cx: '34', cy: '34', r: String(r), fill: 'none',
+        stroke: 'rgba(148,163,184,0.18)', 'stroke-width': '7.5'
+      });
+      if (trackCircle) svgNodes.push(trackCircle);
+
+      let arcOffset = 0;
+      for (const seg of segments) {
+        const ratio = Math.max(0, Math.min(1, seg.windowPct / 100));
+        const len = ratio * circ;
+        if (len <= 0.2) continue;
+        const arc = createSvgEl('circle', {
+          cx: '34', cy: '34', r: String(r), fill: 'none',
+          stroke: seg.color, 'stroke-width': '7.5',
+          'stroke-dasharray': `${Math.max(1.2, len - 1.2).toFixed(2)} ${circ.toFixed(2)}`,
+          'stroke-dashoffset': (-arcOffset).toFixed(2),
+          transform: 'rotate(-90 34 34)'
+        });
+        if (arc) svgNodes.push(arc);
+        arcOffset += len;
+      }
+      if (typeof ringSvg.replaceChildren === 'function') ringSvg.replaceChildren();
+      else ringSvg.innerHTML = '';
+      for (const node of svgNodes) {
+        ringSvg.appendChild?.(node);
+      }
+      if (ringCenter) ringCenter.textContent = displayPctInt !== null ? `${displayPctInt}%` : '—';
+
+      ringLegend.replaceChildren();
+      const topLegendSegs = segments.slice().sort((a, b) => b.tokens - a.tokens).slice(0, 3);
+      if (limitTokens && effectiveUsed < limitTokens) {
+        topLegendSegs.push({
+          key: 'free',
+          label: t('ctxPop.cat.free'),
+          color: 'rgba(148,163,184,0.38)',
+          tokens: Math.max(0, limitTokens - effectiveUsed),
+          windowPct: Math.max(0, ((limitTokens - effectiveUsed) / limitTokens) * 100)
+        });
+      }
+      for (const item of topLegendSegs) {
+        const row = document.createElement('div');
+        row.className = 'ctx-pop-ring-leg-row';
+        const left = document.createElement('span');
+        left.className = 'ctx-pop-ring-leg-left';
+        const dot = document.createElement('i');
+        dot.className = 'ctx-pop-swatch';
+        dot.style.background = item.color;
+        const lbl = document.createElement('span');
+        lbl.textContent = item.label;
+        left.appendChild(dot);
+        left.appendChild(lbl);
+        const right = document.createElement('span');
+        right.textContent = `${formatClaudePopoverTokens(item.tokens)}`;
+        row.appendChild(left);
+        row.appendChild(right);
+        ringLegend.appendChild(row);
+      }
+    }
+
+    // 4. 自动压缩距离与一键压缩按钮状态
+    const effAutoCompactPct = (typeof autoCompactThreshold === 'number' && autoCompactThreshold >= 50 && autoCompactThreshold <= 99)
+      ? autoCompactThreshold
+      : 85;
+    const compactThresholdTokens = limitTokens ? Math.round(limitTokens * (effAutoCompactPct / 100)) : null;
+    if (autoCompactEl) {
+      if (isCompacting) {
+        autoCompactEl.textContent = t('ctxPop.compactingStatus');
+      } else if (usedTokens !== null && compactThresholdTokens !== null) {
+        const untilCompact = compactThresholdTokens - usedTokens;
+        if (untilCompact > 0) {
+          autoCompactEl.textContent = t('ctxPop.untilCompact', { val: formatClaudePopoverTokens(untilCompact) });
+        } else {
+          autoCompactEl.textContent = t('ctxPop.atCompactThreshold');
+        }
+      } else if (usedTokens !== null && limitTokens !== null) {
+        autoCompactEl.textContent = t('ctxPop.remainingBudget', { val: formatClaudePopoverTokens(Math.max(0, limitTokens - usedTokens)) });
+      } else {
+        autoCompactEl.textContent = t('ctxPop.waitCapacity');
+      }
+    }
+    if (compactBtn) {
+      const busyNow = isCompacting || (typeof hasActiveCompactionOrGeneration === 'function' && hasActiveCompactionOrGeneration());
+      compactBtn.disabled = Boolean(busyNow || !state.route);
+      compactBtn.textContent = isCompacting ? t('ctxPop.compactingBtn') : t('ctxPop.compactBtn');
+    }
+
+    // 5. 更新时间戳文案
+    if (updatedTextEl && !state.scanBusy) {
+      const scannedAt = Number(state.scan?.scannedAt || 0);
+      const elapsedSec = scannedAt > 0 ? Math.max(0, Math.floor((Date.now() - scannedAt) / 1000)) : 0;
+      if (!scannedAt || elapsedSec < 45) {
+        updatedTextEl.textContent = t('ctxPop.updatedJustNow');
+      } else if (elapsedSec < 3600) {
+        const mins = Math.max(1, Math.floor(elapsedSec / 60));
+        const unit = currentPanelLanguage === 'en' ? `${mins}m` : `${mins} 分钟`;
+        updatedTextEl.textContent = t('ctxPop.updatedAgo', { t: unit });
+      } else {
+        const hrs = Math.max(1, Math.floor(elapsedSec / 3600));
+        const unit = currentPanelLanguage === 'en' ? `${hrs}h` : `${hrs} 小时`;
+        updatedTextEl.textContent = t('ctxPop.updatedAgo', { t: unit });
+      }
+    }
+
+    // 6. 渲染可展开的 Claude /context 详细构成列表（含用户输入/助手回复拆分、Skills、自动压缩缓冲预留与剩余空间）
+    const isBreakdownOpen = Boolean(state.ctxPopoverBreakdownOpen);
+    tip.setAttribute('data-breakdown-open', isBreakdownOpen ? 'true' : 'false');
+    if (breakdownDrawer) breakdownDrawer.hidden = !isBreakdownOpen;
+    if (breakdownBtn) breakdownBtn.setAttribute('aria-expanded', isBreakdownOpen ? 'true' : 'false');
+    if (breakdownBtnLbl) {
+      breakdownBtnLbl.textContent = t(isBreakdownOpen ? 'ctxPop.hideBreakdown' : 'ctxPop.seeBreakdown');
+    }
+    if (breakdownList && isBreakdownOpen) {
+      breakdownList.replaceChildren();
+      const detailRows = [];
+      const scaleFactor = (sumRaw > 0 && effectiveUsed > 0 && sumRaw > effectiveUsed) ? (effectiveUsed / sumRaw) : 1;
+      const pushDetail = (key, label, color, tok) => {
+        if (!(tok > 0)) return;
+        const pctW = windowDenom > 0 ? (tok / windowDenom) * 100 : 0;
+        detailRows.push({ key, label, color, tokens: Math.round(tok), pctW });
+      };
+      pushDetail('system', t('ctxPop.cat.system'), '#EAB308', rawSystem * scaleFactor);
+      if (rawSkills > 0) pushDetail('skills', t('ctxPop.cat.skills'), '#14B8A6', rawSkills * scaleFactor);
+      pushDetail('definitions', t('ctxPop.cat.definitions'), '#10B981', rawDefs * scaleFactor);
+      pushDetail('user', t('ctxPop.cat.user'), '#60A5FA', rawUser * scaleFactor);
+      pushDetail('assistant', t('ctxPop.cat.assistant'), '#3B82F6', rawAsst * scaleFactor);
+      pushDetail('tools', t('ctxPop.cat.tools'), '#F97316', rawTools * scaleFactor);
+      pushDetail('thinking', t('ctxPop.cat.thinking'), '#A855F7', rawThinking * scaleFactor);
+      pushDetail('attachments', t('ctxPop.cat.attachments'), '#EC4899', attMid * scaleFactor);
+      const overheadSeg = segments.find(s => s.key === 'overhead');
+      if (overheadSeg) pushDetail('overhead', overheadSeg.label, '#64748B', overheadSeg.tokens);
+      if (!detailRows.length && effectiveUsed > 0) {
+        pushDetail('messages', t('ctxPop.cat.messages'), '#3B82F6', effectiveUsed);
+      }
+
+      if (limitTokens && limitTokens > effectiveUsed) {
+        const bufferTokens = compactThresholdTokens ? Math.max(0, limitTokens - compactThresholdTokens) : 0;
+        const freeUsable = Math.max(0, limitTokens - effectiveUsed - bufferTokens);
+        if (freeUsable > 0) {
+          pushDetail('free', t('ctxPop.cat.free'), 'rgba(148,163,184,0.45)', freeUsable);
+        }
+        if (bufferTokens > 0 && effectiveUsed < limitTokens) {
+          pushDetail('compactBuffer', t('ctxPop.cat.compactBuffer'), 'rgba(250,204,21,0.45)', Math.min(bufferTokens, limitTokens - effectiveUsed));
+        }
+      }
+
+      for (const r of detailRows) {
+        const row = document.createElement('div');
+        row.className = 'ctx-pop-bk-row';
+        row.setAttribute('data-pop-bk-cat', r.key);
+        const left = document.createElement('span');
+        left.className = 'ctx-pop-bk-left';
+        const sw = document.createElement('i');
+        sw.className = 'ctx-pop-swatch';
+        sw.style.background = r.color;
+        const nm = document.createElement('span');
+        nm.textContent = r.label;
+        left.appendChild(sw);
+        left.appendChild(nm);
+        const right = document.createElement('span');
+        right.className = 'ctx-pop-bk-right';
+        const pctStr = r.pctW > 0 && r.pctW < 0.1 ? '<0.1%' : `${r.pctW.toFixed(1).replace(/\.0$/, '')}%`;
+        right.textContent = `${formatClaudePopoverTokens(r.tokens)} · ${pctStr}`;
+        row.appendChild(left);
+        row.appendChild(right);
+        breakdownList.appendChild(row);
+      }
+    }
   }
 
   function stopLiveWaitTickTimer() {
@@ -63422,7 +64326,7 @@ function initCrossSessionInsightsControls() {
     if (limitSourceEl) {
       if (limitVal) {
         limitSourceEl.hidden = false;
-        limitSourceEl.textContent = isHostConfirmedWindow ? '宿主确认窗口' : '插件配置预算';
+        limitSourceEl.textContent = isHostConfirmedWindow ? '客户端实际窗口' : '自定义设置上限';
       } else {
         limitSourceEl.hidden = true;
         limitSourceEl.textContent = '';
@@ -67877,9 +68781,9 @@ function initCrossSessionInsightsControls() {
       const tipModel = view.currentModel?.productLabel || t('quota.current.unmatched');
       const matchedPoolObj = matchedPoolObjTop;
       const reasonMap = {
-        tighter_window: currentPanelLanguage === 'en' ? 'tightest window' : (currentPanelLanguage === 'zh-TW' ? '最緊縮視窗優先' : '最紧缩窗口优先'),
-        tie_window: currentPanelLanguage === 'en' ? '5h priority on tie' : (currentPanelLanguage === 'zh-TW' ? '同餘量優先短視窗' : '同余量优先短窗口'),
-        single_window: currentPanelLanguage === 'en' ? 'single window' : (currentPanelLanguage === 'zh-TW' ? '單一限額視窗' : '单一限额窗口'),
+        tighter_window: currentPanelLanguage === 'en' ? 'tightest window' : (currentPanelLanguage === 'zh-TW' ? '最少餘量優先' : '最少余量优先'),
+        tie_window: currentPanelLanguage === 'en' ? '5h priority on tie' : (currentPanelLanguage === 'zh-TW' ? '餘量相同優先顯示 5h' : '余量相同优先显示 5h'),
+        single_window: currentPanelLanguage === 'en' ? 'single window' : (currentPanelLanguage === 'zh-TW' ? '單一週期額度' : '单一周期额度'),
         user_5h: t('quota.modeTag.5h'),
         user_weekly: t('quota.modeTag.weekly')
       };
@@ -69313,7 +70217,7 @@ function initCrossSessionInsightsControls() {
         } else if (kaReqs > 0) {
           noteEl.textContent = t('accounts.filterKeepaliveNote', { reqs: kaReqs, tok: formatTokensK(kaTok) });
         } else {
-          noteEl.textContent = isEn ? 'Isolated account ledger (zero cross-account mixing).' : (isTw ? '單帳號獨立帳本（零跨號混算）。' : '单账号独立账本（零跨号混算）。');
+          noteEl.textContent = isEn ? 'Isolated account ledger (zero cross-account mixing).' : (isTw ? '僅統計此帳號用量（不與其他帳號混算）。' : '仅统计该账号用量（不与其他账号混算）。');
         }
       } else {
         const attrCount = Object.keys(usageMap).length;
@@ -71152,7 +72056,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
   }
 
   globalThis.__AGContextMeter = {
-    buildId: '6fa9255b969466ee',
+    buildId: 'c509a2164e2af7f8',
     version: METER_RENDERER_VERSION,
     ensureAlive: () => {
       if (state.disposed) return false;

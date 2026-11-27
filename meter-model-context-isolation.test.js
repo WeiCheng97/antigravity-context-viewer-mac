@@ -1121,8 +1121,8 @@ test('端到端 UI 能力参考、按模型最大可用预设、超限不静默�
   assert.equal(elemMap.get('ctx-cap-window').textContent, '1,048,576 tokens');
   assert.equal(elemMap.get('ctx-cap-output').textContent, '262,144 tokens');
   assert.match(elemMap.get('ctx-cap-range').textContent, /16,384 – 786,432/);
-  assert.equal(elemMap.get('ctx-ref-sent').textContent, '尚无本次验证');
-  assert.equal(elemMap.get('ctx-ref-adopted').textContent, '尚无本次验证');
+  assert.equal(elemMap.get('ctx-ref-sent').textContent, '本对话尚未发消息确认');
+  assert.equal(elemMap.get('ctx-ref-adopted').textContent, '本对话尚未发消息确认');
 
   // 点击「按模型最大可用」应填充并保存 786432
   const grid = elemMap.get('ctx-preset-grid');

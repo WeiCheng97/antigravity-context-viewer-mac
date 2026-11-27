@@ -1418,7 +1418,7 @@ function renderCliMonitorFrame(scanResult, options = {}) {
   if (sessions.length === 0) {
     return options.compact
       ? '[AG CLI] 未发现活跃 CLI 会话 | 上下文: --% (未知)'
-      : '=== Antigravity CLI 终端监视器 (ELV-59) ===\n当前未发现 CLI 会话. 请启动 agy 后自动刷新.';
+      : '=== Antigravity CLI 终端监控 ===\n当前没有运行中的 CLI 会话，启动 agy 后会自动刷新。';
   }
 
   const primary = sessions[0];
@@ -1433,20 +1433,20 @@ function renderCliMonitorFrame(scanResult, options = {}) {
   }
 
   const lines = [
-    `=== Antigravity CLI 终端监视器 (独立运行. 共 ${sessions.length} 个会话) ===`,
+    `=== Antigravity CLI 终端监控 (共 ${sessions.length} 个会话) ===`,
     `扫描时间: ${scanResult.scannedAt} | 目录: ${scanResult.agCliDir}`
   ];
   for (const s of sessions.slice(0, 8)) {
     const sPct = s.contextPercent !== null ? `${s.contextPercent}%` : '--%';
     const sUsed = s.contextUsedTokens !== null ? formatCompactTokens(s.contextUsedTokens) : '未知';
     const sLimit = s.contextLimitTokens !== null ? formatCompactTokens(s.contextLimitTokens) : '未知';
-    const roleTag = s.isSubagent ? ` [子代理<-${(s.parentSessionId || '').slice(0, 8)}]` : '';
+    const roleTag = s.isSubagent ? ` [子智能体<-${(s.parentSessionId || '').slice(0, 8)}]` : '';
     const cwdTag = s.cwd ? ` | 目录: ${s.cwd}` : '';
     lines.push(
       `  [${s.status.toUpperCase()}] ${s.shortId}${roleTag} | 模型: ${s.modelLabel || s.model || '未知'} | 上下文: ${sUsed} / ${sLimit} (${sPct}) | 累计: ${formatCompactTokens(s.sessionTotalTokens)} (${s.requestCount} 次)${cwdTag}`
     );
   }
-  lines.push('提示: 按 Ctrl+C 退出监视器. 使用 --compact 可切换单行常驻状态栏.');
+  lines.push('提示: 按 Ctrl+C 退出监控，加上 --compact 可切换为单行状态栏。');
   return lines.join('\n');
 }
 

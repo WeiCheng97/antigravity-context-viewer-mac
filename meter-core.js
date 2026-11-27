@@ -11071,11 +11071,11 @@
       color: '#DC2626',
       severity: 'critical',
       glyph: '✕',
-      title: { 'zh-CN': '彻底停滞', 'zh-TW': '徹底停滯', en: 'Stalled' },
+      title: { 'zh-CN': '几乎卡住', 'zh-TW': '幾乎卡住', en: 'Stalled' },
       comment: {
-        'zh-CN': '按帧播放. 每秒连 1 个字都憋不出来. 别耽误干活了. 这边建议先去隔壁开个 Claude、Codex 或豆包救救急吧.',
-        'zh-TW': '逐幀播放. 每秒連 1 個字都憋不出來. 別耽誤工作了. 這邊建議先去隔壁開個 Claude、Codex 或豆包應急吧.',
-        en: 'Frame-by-frame crawl (< 1 tok/s). Consider switching to Claude, Codex, or Doubao if urgent.'
+        'zh-CN': '每秒不到 1 tok，基本处于卡住状态，建议检查网络或临时换个模型。',
+        'zh-TW': '每秒不到 1 tok，基本處於卡住狀態，建議檢查網路或臨時換個模型。',
+        en: 'Frame-by-frame crawl (< 1 tok/s). Consider checking network or switching models.'
       }
     },
     {
@@ -11084,10 +11084,10 @@
       color: '#EF4444',
       severity: 'danger',
       glyph: '!',
-      title: { 'zh-CN': '濒临卡死', 'zh-TW': '瀕臨卡死', en: 'Near-Stall' },
+      title: { 'zh-CN': '非常慢', 'zh-TW': '非常慢', en: 'Near-Stall' },
       comment: {
-        'zh-CN': '慢得批爆. 基本处于不可用状态. 一个字往外蹦看得人血压飙升.',
-        'zh-TW': '慢得要命. 基本處於不可用狀態. 一個字往外蹦看得人血壓飆升.',
+        'zh-CN': '吐字非常慢，一个词一个词往外蹦，阅读体验较差。',
+        'zh-TW': '吐字非常慢，一個詞一個詞往外蹦，閱讀體驗較差。',
         en: 'Painfully slow trickle; virtually unusable for interactive reading.'
       }
     },
@@ -11097,10 +11097,10 @@
       color: '#F59E0B',
       severity: 'warn',
       glyph: '⚡',
-      title: { 'zh-CN': '慢于阅读', 'zh-TW': '慢於閱讀', en: 'Below Reading Pace' },
+      title: { 'zh-CN': '偏慢', 'zh-TW': '偏慢', en: 'Below Reading Pace' },
       comment: {
-        'zh-CN': '挤牙膏中. 勉强能看但确实磨叽. 急性子可能有点难熬.',
-        'zh-TW': '擠牙膏中. 勉強能看但確實磨蹭. 急性子可能有點難熬.',
+        'zh-CN': '比正常阅读速度稍慢一点，长回复需要多等一会儿。',
+        'zh-TW': '比正常閱讀速度稍慢一點，長回覆需要多等一會兒。',
         en: 'Squeezing out tokens slower than reading pace; long answers will test patience.'
       }
     },
@@ -11110,10 +11110,10 @@
       color: '#10B981',
       severity: 'good',
       glyph: '⚡',
-      title: { 'zh-CN': '流畅跟读', 'zh-TW': '流暢跟讀', en: 'Smooth Pace' },
+      title: { 'zh-CN': '流畅', 'zh-TW': '流暢', en: 'Smooth Pace' },
       comment: {
-        'zh-CN': '丝滑够用. 刚好跑赢你的眼睛. 属于比较舒服的节奏.',
-        'zh-TW': '絲滑夠用. 剛好跑贏你的眼睛. 屬於比較舒服的節奏.',
+        'zh-CN': '速度够用，比平时看字的速度快，体验比较舒服。',
+        'zh-TW': '速度夠用，比平時看字的速度快，體驗比較舒服。',
         en: 'Silky and comfortable; easily keeps ahead of reading speed.'
       }
     },
@@ -11123,10 +11123,10 @@
       color: '#3B82F6',
       severity: 'fast',
       glyph: '⚡',
-      title: { 'zh-CN': '高速输出', 'zh-TW': '高速輸出', en: 'High Throughput' },
+      title: { 'zh-CN': '很快', 'zh-TW': '很快', en: 'High Throughput' },
       comment: {
-        'zh-CN': '火力全开. 字数蹭蹭往上涨. 几乎不用干等.',
-        'zh-TW': '火力全開. 字數飛快往上漲. 幾乎不用乾等.',
+        'zh-CN': '生成很快，大段内容也不用干等。',
+        'zh-TW': '生成很快，大段內容也不用乾等。',
         en: 'Full throttle; output flies in with minimal waiting.'
       }
     },
@@ -11136,10 +11136,10 @@
       color: '#06B6D4',
       severity: 'rapid',
       glyph: '⚡',
-      title: { 'zh-CN': '疾速刷屏', 'zh-TW': '疾速刷屏', en: 'Blazing Stream' },
+      title: { 'zh-CN': '飞快', 'zh-TW': '飛快', en: 'Blazing Stream' },
       comment: {
-        'zh-CN': '手速冒烟. 屏幕直接刷出残影. 眼睛快跟不上了.',
-        'zh-TW': '手速冒煙. 螢幕直接刷出殘影. 眼睛快跟不上了.',
+        'zh-CN': '文字刷得飞快，几秒钟就能出完一大段。',
+        'zh-TW': '文字刷得飛快，幾秒鐘就能出完一大段。',
         en: 'Screen-blurring token speed; faster than visual tracking.'
       }
     },
@@ -11149,10 +11149,10 @@
       color: '#8B5CF6',
       severity: 'epic',
       glyph: '⚡',
-      title: { 'zh-CN': '瞬时爆发', 'zh-TW': '瞬時爆發', en: 'Instant Burst' },
+      title: { 'zh-CN': '瞬间出完', 'zh-TW': '瞬間出完', en: 'Instant Burst' },
       comment: {
-        'zh-CN': '光速交卷. 刚回车就写完了. 甚至没看清过程.',
-        'zh-TW': '光速交卷. 剛按完 Enter 就寫完了. 甚至沒看清過程.',
+        'zh-CN': '几乎一眨眼就全部生成完了。',
+        'zh-TW': '幾乎一眨眼就全部生成完了。',
         en: 'Burst throughput (>= 300 tok/s); streaming finishes almost instantaneously.'
       }
     }
@@ -11165,10 +11165,10 @@
       color: '#10B981',
       severity: 'good',
       glyph: '⚡',
-      title: { 'zh-CN': '秒回响应', 'zh-TW': '秒回回應', en: 'Instant First Token' },
+      title: { 'zh-CN': '秒回', 'zh-TW': '秒回', en: 'Instant First Token' },
       comment: {
-        'zh-CN': '几乎零延迟. 回车刚按下去就开始往外蹦字了.',
-        'zh-TW': '幾乎零延遲. 剛送出就開始往外蹦字了.',
+        'zh-CN': '几乎零延迟，刚发出去就开始回复了。',
+        'zh-TW': '幾乎零延遲，剛送出就開始回覆了。',
         en: 'Near-zero startup latency; tokens begin immediately.'
       }
     },
@@ -11178,10 +11178,10 @@
       color: '#10B981',
       severity: 'good',
       glyph: '⏳',
-      title: { 'zh-CN': '正常等待', 'zh-TW': '正常等待', en: 'Normal Wait' },
+      title: { 'zh-CN': '正常响应', 'zh-TW': '正常回應', en: 'Normal Wait' },
       comment: {
-        'zh-CN': '属于常规反应时间. 稍微喘口气就来了.',
-        'zh-TW': '屬於常規反應時間. 稍微喘口氣就來了.',
+        'zh-CN': '几秒内开始回复，属于正常反应速度。',
+        'zh-TW': '幾秒內開始回覆，屬於正常反應速度。',
         en: 'Standard startup latency; brief breath before output begins.'
       }
     },
@@ -11191,10 +11191,10 @@
       color: '#F59E0B',
       severity: 'warn',
       glyph: '⏳',
-      title: { 'zh-CN': '思考较久', 'zh-TW': '思考較久', en: 'Extended Thinking' },
+      title: { 'zh-CN': '思考稍久', 'zh-TW': '思考稍久', en: 'Extended Thinking' },
       comment: {
-        'zh-CN': '正在酝酿情绪. 遇到长上下文或深度思考时挺常见的.',
-        'zh-TW': '正在醞釀情緒. 遇到長上下文或深度思考時挺常見的.',
+        'zh-CN': '等了十几到二十多秒，遇到长上下文或深度思考时很常见。',
+        'zh-TW': '等了十幾到二十多秒，遇到長上下文或深度思考時很常見。',
         en: 'Warming up; common with long context prefill or deep reasoning.'
       }
     },
@@ -11204,10 +11204,10 @@
       color: '#F59E0B',
       severity: 'warn',
       glyph: '!',
-      title: { 'zh-CN': '明显迟缓', 'zh-TW': '明顯遲緩', en: 'Noticeably Slow' },
+      title: { 'zh-CN': '等待偏久', 'zh-TW': '等待偏久', en: 'Noticeably Slow' },
       comment: {
-        'zh-CN': '半分钟过去了还没动静. 手指已经开始忍不住想点取消了.',
-        'zh-TW': '半分鐘過去了還沒動靜. 手指已經開始忍不住想點取消了.',
+        'zh-CN': '过了半分钟才开始吐字，响应明显偏慢。',
+        'zh-TW': '過了半分鐘才開始吐字，回應明顯偏慢。',
         en: 'Over 30 seconds without output; finger hovering over Cancel.'
       }
     },
@@ -11217,10 +11217,10 @@
       color: '#EF4444',
       severity: 'danger',
       glyph: '!',
-      title: { 'zh-CN': '漫长煎熬', 'zh-TW': '漫長煎熬', en: 'Minute-Scale Wait' },
+      title: { 'zh-CN': '等待超 1 分钟', 'zh-TW': '等待超 1 分鐘', en: 'Minute-Scale Wait' },
       comment: {
-        'zh-CN': '等待时间正式跨入分钟级. 等得花都谢了. 别干盯着屏幕看了.',
-        'zh-TW': '等待時間正式跨入分鐘級. 等得花都謝了. 別乾盯著螢幕看了.',
+        'zh-CN': '等了一分多钟才开始吐字，等待时间明显偏长。',
+        'zh-TW': '等了一分多鐘才開始吐字，等待時間明顯偏長。',
         en: 'Waiting has crossed into minutes; stop staring at the cursor.'
       }
     },
@@ -11230,11 +11230,11 @@
       color: '#DC2626',
       severity: 'critical',
       glyph: '✕',
-      title: { 'zh-CN': '极度漫长', 'zh-TW': '極度漫長', en: 'Extreme Wait' },
+      title: { 'zh-CN': '等待过久', 'zh-TW': '等待過久', en: 'Extreme Wait' },
       comment: {
-        'zh-CN': '已经等了 {elapsed}. 进度条仿佛静止. 活还得干. 这边建议先去隔壁开个 Claude、Codex 或豆包救救急吧.',
-        'zh-TW': '已經等了 {elapsed}. 進度條彷彿靜止. 工作還得進行. 這邊建議先去隔壁開個 Claude、Codex 或豆包應急吧.',
-        en: 'Waited {elapsed} with a frozen progress bar; consider switching to Claude, Codex, or Doubao if work cannot wait.'
+        'zh-CN': '已经等了 {elapsed} 还没开始吐字，可能在排队或卡住了，着急的话可以换个模型试试。',
+        'zh-TW': '已經等了 {elapsed} 還沒開始吐字，可能在排隊或卡住了，著急的話可以換個模型試試。',
+        en: 'Waited {elapsed} without output; consider retrying or switching models if urgent.'
       }
     },
     {
@@ -11243,11 +11243,11 @@
       color: '#DC2626',
       severity: 'critical',
       glyph: '✕',
-      title: { 'zh-CN': '世纪等待', 'zh-TW': '世紀等待', en: 'Over 10 Minutes' },
+      title: { 'zh-CN': '等待超 10 分钟', 'zh-TW': '等待超 10 分鐘', en: 'Over 10 Minutes' },
       comment: {
-        'zh-CN': '突破十分钟大关. 已经分不清是在推理还是在挂机. 别耽误干活了. 赶紧去用 Claude、Codex 或豆包吧.',
-        'zh-TW': '突破十分鐘大關. 已經分不清是在推理還是在掛機. 別耽誤工作了. 趕緊去用 Claude、Codex 或豆包吧.',
-        en: 'Over 10 minutes without a first token; unclear if reasoning or idling. Consider using Claude, Codex, or Doubao.'
+        'zh-CN': '已经等了超过 10 分钟，请求很可能已卡住，建议取消重试或换个模型。',
+        'zh-TW': '已經等了超過 10 分鐘，請求很可能已卡住，建議取消重試或換個模型。',
+        en: 'Over 10 minutes without a first token; request may be stuck. Consider canceling or switching models.'
       }
     }
   ];
@@ -11258,10 +11258,10 @@
       maxExclusive: 5,
       color: '#10B981',
       severity: 'good',
-      title: { 'zh-CN': '瞬时完成', 'zh-TW': '瞬時完成', en: 'Instant Finish' },
+      title: { 'zh-CN': '几秒搞定', 'zh-TW': '幾秒搞定', en: 'Instant Finish' },
       comment: {
-        'zh-CN': '刚眨眼就搞定了. 适合轻量化问答或小片段补全.',
-        'zh-TW': '剛眨眼就搞定了. 適合輕量化問答或小片段補全.',
+        'zh-CN': '几秒内就完成了，适合简单问答或小改动。',
+        'zh-TW': '幾秒內就完成了，適合簡單問答或小改動。',
         en: 'Finished in a blink; well-suited for quick Q&A or short edits.'
       }
     },
@@ -11270,10 +11270,10 @@
       maxExclusive: 30,
       color: '#10B981',
       severity: 'good',
-      title: { 'zh-CN': '常规耗时', 'zh-TW': '常規耗時', en: 'Routine Turn' },
+      title: { 'zh-CN': '正常耗时', 'zh-TW': '正常耗時', en: 'Routine Turn' },
       comment: {
-        'zh-CN': '喝口水的功夫. 日常写段代码或改个 Bug 的正常节奏.',
-        'zh-TW': '喝口水的工夫. 日常寫段程式碼或修個 Bug 的正常節奏.',
+        'zh-CN': '十几到二十多秒完成，日常写代码或改 Bug 的正常节奏。',
+        'zh-TW': '十幾到二十多秒完成，日常寫程式碼或修 Bug 的正常節奏。',
         en: 'Time for a sip of water; normal cadence for daily coding or bug fixes.'
       }
     },
@@ -11282,10 +11282,10 @@
       maxExclusive: 120,
       color: '#3B82F6',
       severity: 'fast',
-      title: { 'zh-CN': '深度处理', 'zh-TW': '深度處理', en: 'Deep Work' },
+      title: { 'zh-CN': '耗时稍长', 'zh-TW': '耗時稍長', en: 'Deep Work' },
       comment: {
-        'zh-CN': '开始动真格了. 通常是在做长文输出或复杂逻辑推理.',
-        'zh-TW': '開始動真格了. 通常是在做長文輸出或複雜邏輯推理.',
+        'zh-CN': '跑了一两分钟，通常是在写长回复或做多步推理。',
+        'zh-TW': '跑了一兩分鐘，通常是在寫長回覆或做多步推理。',
         en: 'Substantial turn duration; typical of long outputs or multi-step reasoning.'
       }
     },
@@ -11294,10 +11294,10 @@
       maxExclusive: 600,
       color: '#F59E0B',
       severity: 'warn',
-      title: { 'zh-CN': '长程运行', 'zh-TW': '長程運行', en: 'Long Run' },
+      title: { 'zh-CN': '耗时较长', 'zh-TW': '耗時較長', en: 'Long Run' },
       comment: {
-        'zh-CN': '进入长线作战. 如果是大体量任务还算合理. 要是简单输出就有点磨叽了.',
-        'zh-TW': '進入長線作戰. 如果是大體量任務還算合理. 要是簡單輸出就有點磨蹭了.',
+        'zh-CN': '跑了好几分钟，复杂任务比较正常，简单问题就偏慢了。',
+        'zh-TW': '跑了好幾分鐘，複雜任務比較正常，簡單問題就偏慢了。',
         en: 'Multi-minute turn; reasonable for heavy tasks, sluggish if output was tiny.'
       }
     },
@@ -11306,10 +11306,10 @@
       maxExclusive: 1800,
       color: '#F59E0B',
       severity: 'warn',
-      title: { 'zh-CN': '重度攻坚', 'zh-TW': '重度攻堅', en: 'Heavy Grind' },
+      title: { 'zh-CN': '长任务运行', 'zh-TW': '長任務執行', en: 'Heavy Grind' },
       comment: {
-        'zh-CN': '跑了十几分钟大工程. 希望最终产出对得起这度电和耐心.',
-        'zh-TW': '跑了十幾分鐘大工程. 希望最終產出對得起這度電和耐心.',
+        'zh-CN': '连续跑了十几分钟，属于体量较大的复杂任务。',
+        'zh-TW': '連續跑了十幾分鐘，屬於體量較大的複雜任務。',
         en: '10–30 minute marathon; hopefully the result justifies the patience.'
       }
     },
@@ -11318,10 +11318,10 @@
       maxExclusive: 3600,
       color: '#EF4444',
       severity: 'danger',
-      title: { 'zh-CN': '超长耐久', 'zh-TW': '超長耐久', en: 'Ultra-Long' },
+      title: { 'zh-CN': '超长任务', 'zh-TW': '超長任務', en: 'Ultra-Long' },
       comment: {
-        'zh-CN': '半小时起步的持久战. 这已经不是在聊天. 是在跑批处理任务了.',
-        'zh-TW': '半小時起步的持久戰. 這已經不是在聊天. 是在跑批次處理任務了.',
+        'zh-CN': '跑了半小时以上，更接近后台长时批处理任务。',
+        'zh-TW': '跑了半小時以上，更接近背景長時批次任務。',
         en: 'Over 30 minutes; feels more like a batch pipeline than chat.'
       }
     },
@@ -11330,10 +11330,10 @@
       maxExclusive: Infinity,
       color: '#DC2626',
       severity: 'critical',
-      title: { 'zh-CN': '跨时鏖战', 'zh-TW': '跨時鏖戰', en: 'Over an Hour' },
+      title: { 'zh-CN': '超过 1 小时', 'zh-TW': '超過 1 小時', en: 'Over an Hour' },
       comment: {
-        'zh-CN': '干了一个多小时. 建议结合真实进度与产出检查是否出现无意义空转.',
-        'zh-TW': '跑了一個多小時. 建議結合真實進度與產出檢查是否出現無意義空轉.',
+        'zh-CN': '已经跑了一个多小时，建议检查任务进度是否在正常推进。',
+        'zh-TW': '已經跑了一個多小時，建議檢查任務進度是否在正常推進。',
         en: 'Exceeded 60 minutes; worth checking actual progress vs idle stalls.'
       }
     }
@@ -11346,10 +11346,10 @@
       minInclusive: 90,
       color: '#8B5CF6',
       severity: 'epic',
-      title: { 'zh-CN': 'S 级 · 帕累托最优', 'zh-TW': 'S 級 · 柏拉圖最優', en: 'Grade S · Optimal' },
+      title: { 'zh-CN': 'S 级 · 极佳', 'zh-TW': 'S 級 · 極佳', en: 'Grade S · Optimal' },
       comment: {
-        'zh-CN': '响应、吞吐、体量全线拉满. 几乎零摩擦的高效生产力状态.',
-        'zh-TW': '回應、吞吐、體量全線拉滿. 幾乎零摩擦的高效生產力狀態.',
+        'zh-CN': '响应快、吐字稳，整体体验非常顺畅。',
+        'zh-TW': '回應快、吐字穩，整體體驗非常順暢。',
         en: 'Top response speed, throughput, and scale efficiency with minimal friction.'
       }
     },
@@ -11359,10 +11359,10 @@
       minInclusive: 75,
       color: '#3B82F6',
       severity: 'fast',
-      title: { 'zh-CN': 'A 级 · 高效稳健', 'zh-TW': 'A 級 · 高效穩健', en: 'Grade A · High Efficiency' },
+      title: { 'zh-CN': 'A 级 · 优秀', 'zh-TW': 'A 級 · 優秀', en: 'Grade A · High Efficiency' },
       comment: {
-        'zh-CN': '发挥非常扎实. 时间和算力都花在了刀刃上. 干活很顺手.',
-        'zh-TW': '發揮非常紮實. 時間和算力都花在了刀刃上. 做事很順手.',
+        'zh-CN': '响应和输出速度都很稳，用起来很顺手。',
+        'zh-TW': '回應與輸出速度都很穩，用起來很順手。',
         en: 'Solid responsiveness and throughput; compute well spent.'
       }
     },
@@ -11372,10 +11372,10 @@
       minInclusive: 60,
       color: '#10B981',
       severity: 'good',
-      title: { 'zh-CN': 'B 级 · 均衡达标', 'zh-TW': 'B 級 · 均衡達標', en: 'Grade B · Balanced' },
+      title: { 'zh-CN': 'B 级 · 正常', 'zh-TW': 'B 級 · 正常', en: 'Grade B · Balanced' },
       comment: {
-        'zh-CN': '整体表现中规中矩. 如果任务本身很重. 这个耗时完全在情理之中.',
-        'zh-TW': '整體表現中規中矩. 如果任務本身很重. 這個耗時完全在情理之中.',
+        'zh-CN': '整体速度正常，符合这次任务的体量。',
+        'zh-TW': '整體速度正常，符合這次任務的體量。',
         en: 'Balanced overall; reasonable turnaround given task size.'
       }
     },
@@ -11385,10 +11385,10 @@
       minInclusive: 40,
       color: '#F59E0B',
       severity: 'warn',
-      title: { 'zh-CN': 'C 级 · 边际递减', 'zh-TW': 'C 級 · 邊際遞減', en: 'Grade C · Mediocre' },
+      title: { 'zh-CN': 'C 级 · 偏慢', 'zh-TW': 'C 級 · 偏慢', en: 'Grade C · Mediocre' },
       comment: {
-        'zh-CN': '效率开始打折了. 要么是任务确实吃重. 要么是前期思考等待磨蹭了半天.',
-        'zh-TW': '效率開始打折了. 要麼是任務確實吃重. 要麼是前期思考等待磨蹭了半天.',
+        'zh-CN': '速度有些拖沓，可能是任务较重或前期思考等得偏久。',
+        'zh-TW': '速度有些拖沓，可能是任務較重或前期思考等得偏久。',
         en: 'Noticeable friction from either heavy workload or long initial waiting.'
       }
     },
@@ -11398,10 +11398,10 @@
       minInclusive: 20,
       color: '#EF4444',
       severity: 'danger',
-      title: { 'zh-CN': 'D 级 · 低效失衡', 'zh-TW': 'D 級 · 低效失衡', en: 'Grade D · Inefficient' },
+      title: { 'zh-CN': 'D 级 · 较慢', 'zh-TW': 'D 級 · 較慢', en: 'Grade D · Inefficient' },
       comment: {
-        'zh-CN': '投入产出比偏低. 明显感觉在空转等进度. 体感已经开始烦躁了.',
-        'zh-TW': '投入產出比偏低. 明顯感覺在空轉等進度. 體感已經開始煩躁了.',
+        'zh-CN': '耗时明显偏长，不少时间花在等待上。',
+        'zh-TW': '耗時明顯偏長，不少時間花在等待上。',
         en: 'Low efficiency relative to wait time; frustrating idle ratio.'
       }
     },
@@ -11411,11 +11411,11 @@
       minInclusive: 0,
       color: '#DC2626',
       severity: 'critical',
-      title: { 'zh-CN': 'F 级 · 效能崩盘', 'zh-TW': 'F 級 · 效能崩盤', en: 'Grade F · Collapsed' },
+      title: { 'zh-CN': 'F 级 · 严重卡顿', 'zh-TW': 'F 級 · 嚴重卡頓', en: 'Grade F · Collapsed' },
       comment: {
-        'zh-CN': '极其抽象的表现——活没干多少. 时间全耗在干等上了. 这边建议直接打开 Claude、Codex 或豆包救救急吧.',
-        'zh-TW': '極其抽象的表現——事沒幹多少. 時間全耗在乾等上了. 這邊建議直接打開 Claude、Codex 或豆包應急吧.',
-        en: 'Severe wait-to-output imbalance; consider using Claude, Codex, or Doubao if stalled.'
+        'zh-CN': '等待太久但输出很少，建议检查网络或换个模型试试。',
+        'zh-TW': '等待太久但輸出很少，建議檢查網路或換個模型試試。',
+        en: 'Severe wait-to-output imbalance; consider checking connection or switching models.'
       }
     }
   ];

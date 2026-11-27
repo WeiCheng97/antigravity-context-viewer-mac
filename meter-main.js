@@ -1271,6 +1271,7 @@ function registerMeterIpcHandlers(ipcMain) {
   ipcMain.handle('context-meter:modules-status', handleModulesStatus);
   ipcMain.handle('context-meter:toggle-module', (event, name, enable, options) =>
     handleToggleModule(event, name, enable, {
+      asarPath: options?.asarPath,
       language: options?.language,
       brandTitle: options?.brandTitle,
       proxyUrl: options?.proxyUrl,
