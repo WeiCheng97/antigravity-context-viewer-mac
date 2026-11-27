@@ -17,7 +17,7 @@ const path = require('path');
 
 const rootDir = path.resolve(__dirname, '..');
 const srcDir = path.join(rootDir, 'src', 'renderer');
-const targetFile = path.join(rootDir, 'meter-renderer.js');
+const targetFile = path.join(rootDir, 'lib', 'meter-renderer.js');
 
 const TRUNCATION_PATTERN = /truncated for diff preview/i;
 
@@ -53,7 +53,11 @@ function readVerifiedRendererSource(dir, fileName) {
 function buildRenderer(options = {}) {
   const effRootDir = options.rootDir ? path.resolve(options.rootDir) : rootDir;
   const effSrcDir = options.srcDir ? path.resolve(options.srcDir) : path.join(effRootDir, 'src', 'renderer');
-  const effTargetFile = options.targetFile ? path.resolve(options.targetFile) : path.join(effRootDir, 'meter-renderer.js');
+  const effTargetFile = options.targetFile
+    ? path.resolve(options.targetFile)
+    : (fs.existsSync(path.join(effRootDir, 'lib'))
+      ? path.join(effRootDir, 'lib', 'meter-renderer.js')
+      : path.join(effRootDir, 'meter-renderer.js'));
 
   const pkg = JSON.parse(fs.readFileSync(path.join(effRootDir, 'package.json'), 'utf8'));
   const meterVersion = pkg.version || '0.8.5';

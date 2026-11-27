@@ -1,7 +1,5 @@
 # Antigravity 对话上下文查看器与 Token 用量看板
 
-**简体中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
-
 给 Antigravity 桌面客户端补上上下文和用量信息. 方便查看当前会话用了多少上下文. 各模型还剩多少额度. 以及历史 Token 消耗.
 
 ## 功能
@@ -53,8 +51,8 @@ node cli.js status
 ```
 
 > [!IMPORTANT] **AI 智能体执行与验证边界规范（见 [`AGENTS.md`](AGENTS.md)）**：
-> - **零外部依赖**：内置原生 Node.js ASAR 解包/封包引擎（[`asar-engine.js`](asar-engine.js)），无需执行 `npm install`。
-> - **`node cli.js live` 验证范围说明**：CDP 免改盘热注入（以及安装器附带的热挂载）**仅能加载前端渲染层，用来检查 UI 排版与静态/渲染文案**；无法更新运行中进程的主进程钩子 (`meter-main.js`)、预加载桥接接口 (`preload`) 或新后台模块 (`meter-enhance.js`)，切勿把 `live` 热注入当作完整升级验收。
+> - **零外部依赖**：内置原生 Node.js ASAR 解包/封包引擎（[`lib/asar-engine.js`](lib/asar-engine.js)），无需执行 `npm install`。
+> - **`node cli.js live` 验证范围说明**：CDP 免改盘热注入（以及安装器附带的热挂载）**仅能加载前端渲染层，用来检查 UI 排版与静态/渲染文案**；无法更新运行中进程的主进程钩子 (`lib/meter-main.js`)、预加载桥接接口 (`preload`) 或新后台模块 (`lib/meter-enhance.js`)，切勿把 `live` 热注入当作完整升级验收。
 > - **严禁在对话内强杀宿主进程**：在 Antigravity 会话内执行时，切勿关闭或杀死 `Antigravity.exe`；持久化安装后需由用户手动完全退出并重启客户端后再核查 `status`。
 > - **汉化与上下文边界**：安装器检查未修改文件的 SHA-256，以检测对其他补丁内容的意外修改。显示预算变更与补丁加载均不等于真实超长请求已被服务端通过。
 
@@ -117,7 +115,7 @@ node cli.js enhance-restore
 npm test
 ```
 
-测试覆盖 Token 去重、服务端超限、会话切换、存储失败、代理配置、订阅设置与渲染层状态. 附件扫描测试可单独运行 `python -m unittest attachment_scan_test.py`. 单测不替代宿主客户端中的安装与界面验证.
+测试覆盖 Token 去重、服务端超限、会话切换、存储失败、代理配置、订阅设置与渲染层状态. 附件扫描测试可单独运行 `python3 -m unittest tests/attachment_scan_test.py`. 单测不替代宿主客户端中的安装与界面验证.
 
 ---
 
@@ -125,29 +123,16 @@ npm test
 
 ```text
 antigravity-context-viewer/
-├── assets/                                 # 界面实拍截图
-│   ├── panel-context-main.png              # 实拍 1：会话上下文与生成监控主视图
-│   ├── panel-context-audit-expanded.png    # 实拍 2：会话上下文全展开：外观调色与底层审计
-│   ├── capsule-speed-and-tooltip.png       # 实拍 3：顶栏环形胶囊、实时速度与原生气泡提示
-│   └── panel-token-heatmap-customizer.png  # 实拍 4：Token 用量总览与 5 档热力图逐格独立自定义
-├── asar-engine.js                          # 零外部依赖的纯原生 Node.js ASAR 打包/解包引擎
-├── cli.js                                  # 统一命令行接口 (install / live / status / check / restore / enhance*)
-├── install.js                              # ASAR 注入与运行时热挂载调度器
-├── restore.js                              # 原始备份校验与无损还原调度器
-├── meter-main.js                           # Electron 主进程窗口钩子与只读 IPC 通道
-├── meter-core.js                           # 上下文估算、Token 统计与分词引擎
-├── meter-context-unlock.js                 # 桌面端/CLI 上下文长度模式改写与安全还原引擎
-├── meter-enhance.js                        # 系统提示词 0~4 档、防幻觉与中文标题等长替换引擎
-├── i18n/                                   # 客户端简体中文化词典与运行时 (zh-CN.json / i18n-runtime.js)
-├── unlock/                                 # PR #3 跨平台解锁工具与文档 (language-server & agy-cli)
-├── meter-renderer.js                       # 渲染层构建产物
-├── src/renderer/                           # 渲染层源码
-├── scripts/                                # 构建、发布打包与基准测试
-├── meter-collector.js                      # 本地会话归档读取与附件提取收集器
-├── attachment_scan.py                      # 全格式附件只读分析核心脚本 (Office / PDF / Code)
-├── AGENTS.md                               # AI 智能体专用一键安装与校验指南
-├── install.bat / install.sh                # 一键安装入口脚本
-└── uninstall.bat / .sh                     # 一键卸载与还原入口脚本
+├── cli.js                        # 根目录统一命令行入口（转发至 lib/cli.js）
+├── install.sh / install.bat      # 一键安装入口脚本
+├── uninstall.sh / uninstall.bat  # 一键卸载与还原入口脚本
+├── package.json / plugin.json    # 项目配置与插件清单
+├── AGENTS.md / README.md         # 开发、安装与使用说明
+├── lib/                          # 运行时核心模块（安装器、主进程钩子、采集器、账号/额度、CLI、ASAR 引擎及渲染产物 meter-renderer.js）
+├── src/renderer/                 # 渲染层源码（styles.css / template.html / i18n.js / main.js 等）
+├── resources/                    # 随包静态资源（i18n 客户端词典、rehydrate 恢复脚本、unlock 内核脚本）
+├── scripts/                      # 构建、清单校验、macOS CI 验证与发布打包脚本
+└── tests/                        # 全部自动化单元测试与集成测试
 ```
 
 ---

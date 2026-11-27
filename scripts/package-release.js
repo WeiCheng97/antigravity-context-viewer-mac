@@ -49,23 +49,13 @@ const COMMON_FILES = [
   'modular-installer.js',
   'i18n/zh-CN.json',
   'i18n/i18n-runtime.js',
-  'rehydrate/README.md',
   'rehydrate/rehydrate_after_compact.py',
-  'unlock/README.md',
-  'unlock/language-server/README.md',
   'unlock/language-server/patch-language_server.py',
-  'unlock/agy-cli/README.md',
-  'unlock/agy-cli/README-Windows.md',
-  'unlock/agy-cli/FINDINGS.md',
   'unlock/agy-cli/agy-patch.py',
   'unlock/agy-cli/apply.sh',
   'unlock/agy-cli/verify_tui.py',
   'package.json',
   'README.md',
-  'README.en.md',
-  'README.ja.md',
-  'README.ko.md',
-  'README.es.md',
   'AGENTS.md',
   'THIRD_PARTY_NOTICES.md',
   'LICENSE'
@@ -258,8 +248,13 @@ function createReleaseZip(fileList, helperPath) {
 
   for (const relative of fileList) {
     const file = relative === 'scripts/cli-window-helper.exe' && helperPath
-      ? path.resolve(helperPath) : path.join(ROOT_DIR, relative);
-    if (!fs.existsSync(file)) throw new Error(`缺少必需的发布文件: ${relative}`);
+      ? path.resolve(helperPath)
+      : [
+        path.join(ROOT_DIR, 'lib', relative),
+        path.join(ROOT_DIR, 'resources', relative),
+        path.join(ROOT_DIR, relative)
+      ].find(p => fs.existsSync(p));
+    if (!file || !fs.existsSync(file)) throw new Error(`缺少必需的发布文件: ${relative}`);
     let raw = fs.readFileSync(file);
     if (!relative.endsWith('.exe')) {
       const lf = raw.toString('utf8').replace(/\r\n/g, '\n');

@@ -65,7 +65,7 @@ jobs:
       - name: Run Python Attachment Scanner Tests
         shell: bash
         run: |
-          python3 -m unittest attachment_scan_test.py 2>&1 | tee /tmp/py-test.log
+          python3 -m unittest tests/attachment_scan_test.py 2>&1 | tee /tmp/py-test.log
           echo "::notice title=Python test passed (${{ matrix.runner }})::$(tail -n 3 /tmp/py-test.log | tr '\n' ' ')"
 
       - name: Run macOS Real Mach-O Codesign & Execution Verification (Isolated /tmp)

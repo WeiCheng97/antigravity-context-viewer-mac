@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const pack = fs.readFileSync(path.join(__dirname, 'package-release.js'), 'utf8');
-const install = fs.readFileSync(path.join(root, 'install.js'), 'utf8');
+const install = fs.readFileSync(path.join(root, 'lib', 'install.js'), 'utf8');
 function files(source, pattern) {
   const match = source.match(pattern);
   if (!match) throw new Error('Release file list not found');
@@ -11,7 +11,7 @@ function files(source, pattern) {
 }
 const common = files(pack, /const COMMON_FILES = \[([\s\S]*?)\];/);
 const required = files(install, /const additions = \[([\s\S]*?)\];/);
-const collector = fs.readFileSync(path.join(root, 'meter-collector.js'), 'utf8');
+const collector = fs.readFileSync(path.join(root, 'lib', 'meter-collector.js'), 'utf8');
 const liveRuntime = files(collector, /const LIVE_RUNTIME_FILES = \[([\s\S]*?)\];/);
 const mandatoryRuntimeModules = [
   'meter-cli-monitor.js',
@@ -31,7 +31,15 @@ for (const file of mandatoryRuntimeModules) {
 for (const file of required) {
   if (!common.includes(file)) throw new Error('Missing installer dependency in release manifest. ' + file);
 }
+function resolveReleaseSource(file) {
+  const candidates = [
+    path.join(root, 'lib', file),
+    path.join(root, 'resources', file),
+    path.join(root, file)
+  ];
+  return candidates.find(p => fs.existsSync(p));
+}
 for (const file of common) {
-  if (!fs.existsSync(path.join(root, file))) throw new Error('Missing release source. ' + file);
+  if (!resolveReleaseSource(file)) throw new Error('Missing release source. ' + file);
 }
 console.log('Release manifest includes all ' + required.length + ' installer dependencies.');

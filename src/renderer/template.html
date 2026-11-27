@@ -1,7 +1,6 @@
 <!-- 顶部基本单元 0: 模型额度圆环入口（工具组最左侧） -->
 <button id="badge-quota" class="ag-unit ag-unit-quota" type="button" aria-label="模型剩余额度与重置状态"
-  data-i18n-aria="badge.quota.aria" aria-expanded="false" data-quota-state="unknown" title="模型额度看板"
-  data-i18n-title="quota.panel.aria">
+  data-i18n-aria="badge.quota.aria" aria-expanded="false" data-quota-state="unknown">
   <svg id="quota-ring-svg" class="quota-ring-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
     <circle id="quota-ring-track" class="quota-ring-track" cx="9" cy="9" r="6.5" fill="none" stroke-width="2.1">
     </circle>
@@ -3985,12 +3984,12 @@
   <div class="pop-det" id="heat-pop-det"></div>
 </div>
 
-<!-- 弹出式面板 3: 模型额度看板 (#panel-quota, 460px) -->
-<section id="panel-quota" class="ag-panel ag-panel-flex" hidden aria-label="模型额度看板" data-i18n-aria="quota.panel.aria">
+<!-- 弹出式面板 3: 模型额度 (#panel-quota, 460px) -->
+<section id="panel-quota" class="ag-panel ag-panel-flex" hidden aria-label="模型额度" data-i18n-aria="quota.panel.aria">
   <div class="panel-header-bar">
     <div class="panel-title">
       <span class="panel-title-text" style="font-size:13px;font-weight:600;color:var(--ag-text-primary)"
-        data-i18n="quota.panel.title">◔ 模型额度看板</span>
+        data-i18n="quota.panel.title">◔ 模型额度</span>
       <span id="quota-plan-tier-pill" class="key-pill pill-muted" hidden></span>
     </div>
     <div class="panel-header-actions">
@@ -4014,34 +4013,34 @@
         data-i18n="quota.restartBtn">重启客户端</button>
     </div>
 
-    <!-- 独立三时间分列展示（数据更新时间 / 下次自动刷新 / 当前额度重置） -->
+    <!-- 独立三时间分列展示（上次更新 / 下次刷新 / 下次重置） -->
     <div id="quota-times-grid" class="quota-times-grid">
       <div class="quota-time-cell">
-        <div class="quota-time-label" data-i18n="quota.time.updated">数据更新时间</div>
+        <div class="quota-time-label" data-i18n="quota.time.updated">上次更新</div>
         <div id="quota-time-updated" class="quota-time-val">—</div>
       </div>
       <div class="quota-time-cell">
-        <div class="quota-time-label" data-i18n="quota.time.nextRefresh">下次自动刷新</div>
+        <div class="quota-time-label" data-i18n="quota.time.nextRefresh">下次刷新</div>
         <div id="quota-time-next" class="quota-time-val">—</div>
       </div>
       <div class="quota-time-cell">
-        <div class="quota-time-label" data-i18n="quota.time.reset">当前额度重置</div>
+        <div class="quota-time-label" data-i18n="quota.time.reset">下次重置</div>
         <div id="quota-time-reset" class="quota-time-val">—</div>
       </div>
     </div>
 
-    <!-- 当前会话模型额度总览 -->
+    <!-- 当前模型额度总览 -->
     <div id="quota-current-card" class="quota-current-card">
       <div class="key-header">
         <div style="min-width:0;flex:1">
-          <div style="font-size:10.5px;color:var(--ag-text-muted)" data-i18n="quota.current.label">当前会话模型</div>
+          <div style="font-size:10.5px;color:var(--ag-text-muted)" data-i18n="quota.current.label">当前模型</div>
           <div id="quota-cur-model" class="quota-cur-model-name">—</div>
           <div id="quota-cur-pool" class="quota-cur-pool-sub"></div>
           <div id="quota-cur-est" class="quota-cur-est" hidden></div>
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
           <button id="quota-basis-help" class="quota-help-btn" type="button" data-i18n-title="quota.basisNote"
-            data-i18n-aria="quota.basisNote" title="百分比和重置时间直接取自客户端接口；「约剩余 Token」是根据本机消耗粗略推算的参考值，如果多台设备共用账号或同池混用不同模型会有偏差，数据不足时不会强行估算。">?</button>
+            data-i18n-aria="quota.basisNote" title="百分比和重置时间直接来自客户端接口；「约剩 Token」是按本机消耗推算的参考值，如果多设备共用账号或同池混用不同模型会有偏差，样本不足时不强行估算。">?</button>
           <span id="quota-cur-status" class="key-pill pill-muted" data-i18n="quota.state.unknown">未知</span>
           <span id="quota-cur-pace-pill" class="quota-pace-tier-pill" hidden></span>
         </div>
@@ -4051,19 +4050,19 @@
       <div id="quota-cur-models-chips" class="quota-models-chips" hidden></div>
     </div>
 
-    <!-- 共享额度池清单（主池仅显示上方唯一双轨，此处展示其余共享额度池并支持点击展开） -->
+    <!-- 其他模型额度池列表 -->
     <div class="quota-pools-header">
       <span id="quota-pools-heading" style="font-size:11.5px;font-weight:600;color:var(--ag-text-secondary)"
-        data-i18n="quota.pools.othersHeading">其他共享额度池</span>
+        data-i18n="quota.pools.othersHeading">其他模型额度</span>
       <span id="quota-pools-browse-hint" style="font-size:10.5px;color:var(--ag-text-muted)"
-        data-i18n="quota.pools.browseHint">点击可查看详情（不切换当前会话模型）</span>
+        data-i18n="quota.pools.browseHint">点击展开查看（不会切换当前模型）</span>
     </div>
     <div id="quota-pools-list" class="quota-pools-list"></div>
 
-    <!-- 多账号与自动切号摘要直达入口（共用设置页账号状态与未保存草稿） -->
+    <!-- 多账号与自动切号摘要直达入口 -->
     <div id="quota-accounts-entry-card" class="quota-subcard quota-accounts-entry-card">
       <div class="quota-subcard-row">
-        <span class="quota-subsec-title" data-i18n="accounts.panelTitle">👤 多账号切换与阈值自动切号</span>
+        <span class="quota-subsec-title" data-i18n="accounts.panelTitle">👤 多账号与自动切号</span>
         <span id="quota-entry-autoswitch-pill" class="key-pill pill-muted"
           data-i18n="accounts.status.disabled">已关闭</span>
       </div>
@@ -4074,23 +4073,6 @@
           data-i18n="accounts.manageBtn">管理账号</button>
         <button id="btn-quota-entry-refresh-accts" class="switch-pill-btn" type="button"
           data-i18n="accounts.refreshEntry">刷新账号</button>
-      </div>
-    </div>
-
-    <!-- 模型 Prompt Cache 保活协议与保障（保留在额度面板内作为诊断信息） -->
-    <div id="quota-keepalive-section" class="quota-accounts-section">
-      <div class="quota-subsec-header">
-        <span class="quota-subsec-title" data-i18n="keepalive.title">🧊 缓存保活状态说明</span>
-        <span id="keepalive-status-pill" class="key-pill pill-muted" data-i18n="accounts.keepaliveOff">默认关闭</span>
-      </div>
-      <div class="quota-subcard">
-        <div id="keepalive-protocol-summary" class="quota-muted-note"></div>
-        <div id="keepalive-experiment-summary" class="quota-muted-note" style="margin-top:4px"></div>
-        <div class="quota-subcard-row" style="margin-top:6px">
-          <span id="keepalive-runtime-note" class="quota-muted-note"></span>
-          <button id="btn-keepalive-stop" class="switch-pill-btn" type="button" hidden
-            data-i18n="keepalive.stopBtn">立即停止保活</button>
-        </div>
       </div>
     </div>
   </div>

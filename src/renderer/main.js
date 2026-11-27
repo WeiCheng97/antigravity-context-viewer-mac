@@ -4142,9 +4142,17 @@
     return !el('panel').hidden || !el('panel-tokens').hidden || Boolean(el('panel-quota') && !el('panel-quota').hidden);
   }
 
-  function showPanel(target) {
+  function showPanel(target, opts = null) {
     if (target !== 'none' && enforceMarketplaceAvoidance()) {
       target = 'none';
+    }
+    const openQuotaViaHover = Boolean(target === 'quota' && opts?.viaHover === true);
+    if (openQuotaViaHover) {
+      quotaPanelHoverMode = true;
+      cancelHideQuotaHoverPanel();
+    } else {
+      quotaPanelHoverMode = false;
+      cancelHideQuotaHoverPanel();
     }
     // PR #83：切页或收起额度看板时立即取消待恢复任务，与 #81 切页滚动记忆互不干扰
     if (target !== 'quota' && typeof cancelQuotaScrollRestore === 'function') {
@@ -4291,8 +4299,36 @@
   let activeQuotaAnchorId = 'badge-quota';
   let activePickerAnchorId = 'badge-overflow';
   let panelPickerCloseTimer = null;
+  let quotaPanelHoverMode = false;
+  let quotaHoverCloseTimer = null;
   let suppressFocusPickerUntil = 0;
   let lastPickerHoverOpen = { anchorId: '', ts: 0 };
+
+  function cancelHideQuotaHoverPanel() {
+    if (quotaHoverCloseTimer) {
+      clearTimeout(quotaHoverCloseTimer);
+      quotaHoverCloseTimer = null;
+    }
+  }
+
+  function scheduleHideQuotaHoverPanel(delayMs = 220) {
+    cancelHideQuotaHoverPanel();
+    if (!quotaPanelHoverMode) return;
+    quotaHoverCloseTimer = setTimeout(() => {
+      quotaHoverCloseTimer = null;
+      if (!quotaPanelHoverMode) return;
+      const pQuota = el('panel-quota');
+      if (pQuota && !pQuota.hidden) {
+        showPanel('none');
+      } else {
+        quotaPanelHoverMode = false;
+      }
+    }, delayMs);
+  }
+  earlyDisposeHooks.push(() => {
+    cancelHideQuotaHoverPanel();
+    quotaPanelHoverMode = false;
+  });
 
   function canOpenPickerOnFocus(elm) {
     if (Date.now() < suppressFocusPickerUntil) return false;
@@ -4532,7 +4568,13 @@
       showPanel('none');
       return;
     }
-    if (el('panel-quota') && !el('panel-quota').hidden && activeQuotaAnchorId === anchorId) {
+    const pQuota = el('panel-quota');
+    if (pQuota && !pQuota.hidden && activeQuotaAnchorId === anchorId) {
+      if (quotaPanelHoverMode) {
+        quotaPanelHoverMode = false;
+        cancelHideQuotaHoverPanel();
+        return;
+      }
       showPanel('none');
     } else {
       activeQuotaAnchorId = anchorId || 'badge-quota';
@@ -9061,12 +9103,37 @@
     if (!triggerEl) continue;
     triggerEl.addEventListener('mouseenter', () => {
       hideContextTooltip();
-      // 额度和上下文独立：常规浮层模式下悬停 #badge-quota 不再弹出通用统计切换菜单（仅右侧栏停靠切换或点击省略号时展开）
-      if (pickerTriggerId === 'badge-quota' && !isAuxDockedSwitchActive()) return;
+      if (pickerTriggerId === 'badge-quota') {
+        cancelHideQuotaHoverPanel();
+        if (isAuxDockedSwitchActive()) {
+          openPanelPicker(pickerTriggerId, { viaHover: true });
+          return;
+        }
+        if (enforceMarketplaceAvoidance() || state.radialMenuOpen || state.radialClosing) return;
+        const pQuota = el('panel-quota');
+        if (pQuota && pQuota.hidden && !isAnyPanelOpen()) {
+          activeQuotaAnchorId = 'badge-quota';
+          showPanel('quota', { viaHover: true });
+        }
+        return;
+      }
       openPanelPicker(pickerTriggerId, { viaHover: true });
     });
-    triggerEl.addEventListener('mouseleave', () => {
-      if (pickerTriggerId === 'badge-quota' && !isAuxDockedSwitchActive()) return;
+    triggerEl.addEventListener('mouseleave', (e) => {
+      if (pickerTriggerId === 'badge-quota') {
+        if (isAuxDockedSwitchActive()) {
+          scheduleClosePanelPicker();
+          return;
+        }
+        if (quotaPanelHoverMode) {
+          if (e && typeof e.clientX === 'number') {
+            scheduleHideQuotaHoverPanel(220);
+          } else {
+            scheduleHideQuotaHoverPanel(220);
+          }
+        }
+        return;
+      }
       scheduleClosePanelPicker();
     });
     triggerEl.addEventListener('focus', () => {
@@ -9078,6 +9145,17 @@
     triggerEl.addEventListener('blur', () => {
       if (pickerTriggerId === 'badge-quota' && !isAuxDockedSwitchActive()) return;
       scheduleClosePanelPicker(120);
+    });
+  }
+  const quotaPanelHoverEl = el('panel-quota');
+  if (quotaPanelHoverEl) {
+    quotaPanelHoverEl.addEventListener('mouseenter', () => {
+      cancelHideQuotaHoverPanel();
+    });
+    quotaPanelHoverEl.addEventListener('mouseleave', () => {
+      if (quotaPanelHoverMode) {
+        scheduleHideQuotaHoverPanel(200);
+      }
     });
   }
   el('close').addEventListener('click', () => showPanel('none'));
@@ -27615,14 +27693,19 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       }
       const mainPart = t('quota.est.approx', { tokens: est.estRemainingShort });
       const basisPart = t(basisKey);
-      const mixedPart = est.mixedPoolModels ? ` (${t('quota.est.mixedModels')})` : '';
+      const mixedLabel = est.mixedPoolModels ? t('quota.est.mixedModels') : '';
+      const isEn = currentPanelLanguage === 'en';
+      const noteText = mixedLabel
+        ? (isEn ? `${mixedLabel}, ${basisPart}` : `${mixedLabel}，${basisPart}`)
+        : basisPart;
       const core = typeof __AGContextMeterCore !== 'undefined' ? __AGContextMeterCore : null;
       const usedShort = est.cycleTokensUsed > 0 && core?.formatApproxTokensShort
         ? core.formatApproxTokensShort(est.cycleTokensUsed)
         : null;
+      const noteWrap = isEn ? ` (${noteText})` : `（${noteText}）`;
       return usedShort
-        ? `${mainPart} · ${basisPart}${mixedPart} · ${t('quota.est.cycleUsed', { used: usedShort })}`
-        : `${mainPart} · ${basisPart}${mixedPart}`;
+        ? `${mainPart} · ${t('quota.est.cycleUsed', { used: usedShort })}${noteWrap}`
+        : `${mainPart}${noteWrap}`;
     }
     return t('quota.est.waiting');
   }
@@ -28546,13 +28629,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const tipReset = view.activeReset?.hasResetTime
         ? `${view.activeReset.resetTimeText} (${formatCountdownMsCompact((view.activeReset.resetAtMs || 0) - nowMs)})`
         : t('quota.time.unknown');
-      const nextTitle = [
-        `${tipModel}${poolHeader} · ${view.activeStatusLabel} (${view.badge.text})${selNote ? ` [${selNote}]` : ''} · [${modeTag}]`,
-        winLines.length ? winLines.join(' | ') : `${t('quota.time.reset')}: ${tipReset}`,
-        `${currentPanelLanguage === 'en' ? 'Updated' : '更新'}: ${updatedStr}`,
-        t('settings.quotaBadgeMode.desc')
-      ].filter(Boolean).join('\n');
-      if (bQuota.title !== nextTitle) bQuota.title = nextTitle;
+      if (bQuota.title) bQuota.title = '';
       setQuotaAttrIfChanged(bQuota, 'aria-label', `${t('badge.quota.aria')}: ${view.badge.text} (${view.activeStatusLabel})`);
     }
     if (qPaceDot) {
@@ -28878,7 +28955,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       if (curPrimaryPace) {
         setQuotaHiddenIfChanged(curPacePillEl, false);
         setQuotaAttrIfChanged(curPacePillEl, 'data-pace-tier', String(curPrimaryPace.tier));
-        setQuotaTextIfChanged(curPacePillEl, `${t('quota.pace.labelPrefix')} · ${formatQuotaPaceDeltaText(curPrimaryPace)}`);
+        setQuotaTextIfChanged(curPacePillEl, formatQuotaPaceDeltaText(curPrimaryPace));
       } else {
         setQuotaHiddenIfChanged(curPacePillEl, true);
         removeQuotaAttrIfPresent(curPacePillEl, 'data-pace-tier');
@@ -28896,7 +28973,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       ) {
         setQuotaHiddenIfChanged(curAlertEl, false);
         setQuotaAttrIfChanged(curAlertEl, 'data-kind', 'notice');
-        setQuotaTextIfChanged(curAlertEl, `Notice: ${view.currentModel.noticeText}`);
+        const noticePrefix = currentPanelLanguage === 'en' ? 'Note: ' : '提示：';
+        setQuotaTextIfChanged(curAlertEl, `${noticePrefix}${view.currentModel.noticeText}`);
       } else {
         setQuotaHiddenIfChanged(curAlertEl, true);
       }
@@ -29954,12 +30032,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       } else if (activeTokenAccountFilter !== 'all') {
         const b = usageMap[activeTokenAccountFilter];
         const bTot = Number(b?.totalTokens || 0);
-        const kaReqs = Number(b?.keepaliveRequests || 0);
-        const kaTok = Number(b?.keepaliveTokens || 0);
-        if (bTot <= 0 && kaReqs <= 0) {
+        if (bTot <= 0) {
           noteEl.textContent = t('accounts.filterNoData');
-        } else if (kaReqs > 0) {
-          noteEl.textContent = t('accounts.filterKeepaliveNote', { reqs: kaReqs, tok: formatTokensK(kaTok) });
         } else {
           noteEl.textContent = isEn ? 'Isolated account ledger (zero cross-account mixing).' : (isTw ? '僅統計此帳號用量（不與其他帳號混算）。' : '仅统计该账号用量（不与其他账号混算）。');
         }
@@ -30459,9 +30533,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         ? (accountsUiState.autoSwitchDraft?.values || ov.autoSwitch || {})
         : (ov.autoSwitch || {});
       const ruleSummary = buildAutoSwitchRuleSummary(ruleCfg, ov);
+      const isEnLang = currentPanelLanguage === 'en';
+      const isTwLang = currentPanelLanguage === 'zh-TW';
       ruleEl.textContent = disp.hasDraft
         ? t('accounts.entryRuleUnsaved')
-        : `${disp.label} · ${ruleSummary.shortText}`;
+        : (disp.key === 'disabled'
+          ? (isEnLang ? `Rule: ${ruleSummary.shortText}` : (isTwLang ? `規則：${ruleSummary.shortText}` : `规则：${ruleSummary.shortText}`))
+          : `${disp.label} · ${ruleSummary.shortText}`);
     }
   }
 
@@ -30480,19 +30558,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       accounts: [],
       autoSwitch: {},
       autoSwitchStatus: { state: 'disabled' },
-      keepalive: {},
-      keepaliveState: {},
-      quotaIntervals: [],
-      protocolEvidence: {
-        checkedVersion: '2.32.1',
-        rpcCountChecked: 375,
-        conclusion: '在已检查的 Antigravity 2.32.1 语言服务 375 个 RPC 和响应中，未发现明确的 Prompt Cache 续期或 TTL 接口，响应亦未见 cacheWriteTokens 或 cacheTtl；因此不展示虚构到期倒计时，缓存保活保持待验证/默认关闭。',
-        minimalExperimentPlan: {
-          targetModel: 'Gemini 4 Hydrogen (High)',
-          totalRequestsPlanned: 5,
-          groupB: '实验组（3 次请求，含 1 次 "ok" 心跳）对比对照组（2 次请求，无保活），约 20K 固定只读前缀、预计总输出 60~150 tok，待维护者确认后再发实验请求。'
-        }
-      }
+      quotaIntervals: []
     };
     const isEn = currentPanelLanguage === 'en';
     const isTw = currentPanelLanguage === 'zh-TW';
@@ -30888,42 +30954,6 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       }
     }
 
-    // 5. ELV-52 保活协议证据与安全控制
-    const kaPill = el('keepalive-status-pill');
-    const kaProto = el('keepalive-protocol-summary');
-    const kaExp = el('keepalive-experiment-summary');
-    const kaRun = el('keepalive-runtime-note');
-    const kaStopBtn = el('btn-keepalive-stop');
-    const ka = ov.keepalive || {};
-    const ks = ov.keepaliveState || {};
-    if (kaPill) {
-      kaPill.textContent = ks.running
-        ? (isEn ? 'Running' : (isTw ? '保活執行中' : '保活运行中'))
-        : (isEn ? 'Unverified · Off' : (isTw ? '待驗證 · 預設關閉' : '待验证 · 默认关闭'));
-      kaPill.className = `key-pill ${ks.running ? 'pill-warn' : 'pill-muted'}`;
-    }
-    if (kaProto && ov.protocolEvidence) {
-      kaProto.textContent = t('keepalive.protocolSummary', {
-        ver: ov.protocolEvidence.checkedVersion || '2.32.1',
-        rpcs: ov.protocolEvidence.rpcCountChecked || 375
-      });
-    }
-    if (kaExp && ov.protocolEvidence?.minimalExperimentPlan) {
-      const plan = ov.protocolEvidence.minimalExperimentPlan;
-      kaExp.textContent = t('keepalive.experimentSummary', {
-        reqs: plan.totalRequestsPlanned || 5,
-        model: plan.targetModel || 'Gemini 4 Hydrogen (High)'
-      });
-    }
-    if (kaRun) {
-      const blockedTxt = ks.blockedReason && typeof translateBackendText === 'function' ? translateBackendText(ks.blockedReason) : ks.blockedReason;
-      const stopTxt = ks.stopReason && typeof translateBackendText === 'function' ? translateBackendText(ks.stopReason) : ks.stopReason;
-      kaRun.textContent = blockedTxt
-        ? t('keepalive.blockedReason', { reason: blockedTxt })
-        : (stopTxt ? t('keepalive.stopReason', { reason: stopTxt }) : t('keepalive.defaultNote'));
-    }
-    if (kaStopBtn) kaStopBtn.hidden = !ks.running;
-
     syncQuotaAccountsSummaryCard(ov);
     syncTokenAccountFilterOptions(ANTIGRAVITY_TOKEN_DATA.rawPayload);
     if (accountsUiState.removeModal?.open) renderAccountRemoveModal();
@@ -31190,7 +31220,6 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   el('btn-ctx-open-quota-board')?.addEventListener('click', () => showPanel('quota'));
   el('btn-quota-open-accounts-settings')?.addEventListener('click', () => openPluginAccountsTab());
   el('btn-quota-entry-refresh-accts')?.addEventListener('click', () => void refreshAccountsOverview({ silent: false, refreshAllRemote: true }));
-  el('btn-keepalive-stop')?.addEventListener('click', () => void performAccountAction('stop_keepalive', { reason: 'manual_button' }));
   async function onAutoSwitchMasterToggle(e) {
     const chk = el('chk-auto-switch-enabled');
     const ov = accountsUiState.overview || { autoSwitch: {} };
@@ -32394,8 +32423,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       feedbackTone: accountsUiState.feedbackTone || 'info',
       accountCount: el('quota-accounts-list')?.children?.length || 0,
       compareCount: el('quota-compare-list')?.children?.length || 0,
-      autoSwitchStatus: el('auto-switch-status-pill')?.textContent || '',
-      keepaliveStatus: el('keepalive-status-pill')?.textContent || ''
+      autoSwitchStatus: el('auto-switch-status-pill')?.textContent || ''
     }),
     getSettingsRouteStateForTest: () => ({
       ...settingsRouteState,

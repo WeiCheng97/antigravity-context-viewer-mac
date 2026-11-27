@@ -82,7 +82,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ steps.meta.outputs.release_title }}
-          body_path: RELEASE_NOTES.md
+          generate_release_notes: true
           files: |
             dist/release/*.zip
             dist/release/checksums.txt
@@ -90,9 +90,3 @@ jobs:
           prerelease: ${{ steps.meta.outputs.is_prerelease }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Force Update Release Notes Body
-        run: |
-          gh release edit "${{ github.ref_name }}" --title "${{ steps.meta.outputs.release_title }}" --notes-file RELEASE_NOTES.md
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

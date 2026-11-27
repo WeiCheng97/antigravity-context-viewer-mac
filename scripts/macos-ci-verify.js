@@ -11,9 +11,9 @@ const crypto = require('crypto');
 const assert = require('node:assert/strict');
 const { execFileSync, spawnSync } = require('child_process');
 
-const { parseMachO64 } = require('../macos-binary-utils');
-const unlock = require('../meter-context-unlock');
-const enhance = require('../meter-enhance');
+const { parseMachO64 } = require('../lib/macos-binary-utils');
+const unlock = require('../lib/meter-context-unlock');
+const enhance = require('../lib/meter-enhance');
 
 function sha256File(p) {
   return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
@@ -306,7 +306,7 @@ async function main() {
     // 8. 隔离目录下测试 node cli.js check 与 node cli.js status 不抛未预期崩溃且尊重 --path
     const cli = path.join(__dirname, '..', 'cli.js');
     const dummyAsar = path.join(workDir, 'app.asar');
-    const asar = require('../asar-engine');
+    const asar = require('../lib/asar-engine');
     const asarFixtureDir = path.join(workDir, 'asar_src');
     fs.mkdirSync(path.join(asarFixtureDir, 'dist'), { recursive: true });
     fs.writeFileSync(path.join(asarFixtureDir, 'package.json'), JSON.stringify({ name: 'antigravity', version: '2.99.0' }));
